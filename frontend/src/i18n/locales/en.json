@@ -782,14 +782,20 @@
     }
   },
   "topology": {
-    "subtitle": "How your sites, switches and devices are actually cabled together.",
-    "layout": "Layout",
-    "layouts": {
-      "dagre": "Hierarchical",
-      "cose": "Force-directed",
-      "breadthfirst": "Breadth-first",
-      "circle": "Circle",
-      "grid": "Grid"
+    "band": {
+      "unplaced": "No site",
+      "switches": "{count} sw.",
+      "expand": "Unfold site",
+      "collapse": "Fold site",
+      "foldAll": "Fold every site",
+      "unfoldAll": "Unfold every site"
+    },
+    "group": {
+      "devices": "1 device | {count} devices",
+      "unassigned": "No attachment",
+      "expand": "Show or hide the devices",
+      "collapse": "Hide devices",
+      "servers": "1 server | {count} servers"
     },
     "view": {
       "label": "View mode",
@@ -815,7 +821,8 @@
       "site": "Site",
       "room": "Room",
       "switch": "Switch",
-      "device": "Device"
+      "device": "Device",
+      "server": "Server"
     },
     "edgeKinds": {
       "link": "Cable",
@@ -829,7 +836,9 @@
     },
     "legend": {
       "title": "Legend",
-      "isolated": "Nothing attached"
+      "isolated": "Nothing attached",
+      "crossSite": "Between sites",
+      "server": "Server"
     },
     "table": {
       "nodesHeading": "Switches and devices",
@@ -856,6 +865,12 @@
       "title": "Nothing to map yet",
       "body": "The graph draws switches, the devices plugged into them and the cables between them. Add a switch to get started.",
       "cta": "Go to switches"
+    },
+    "edge": {
+      "bundle": "1 cable | {count} cables"
+    },
+    "server": {
+      "noUplink": "No port recorded"
     }
   },
   "cable": {

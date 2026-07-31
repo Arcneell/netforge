@@ -91,7 +91,7 @@ Per page: list view + detail view + edit modals.
 
 ## Phase 8 — Topology (3-4 HD)
 
-- [ ] `TopologyCanvas.vue` (Cytoscape + dagre + fcose).
+- [ ] `TopologyFlow.vue` (Vue Flow + dagre; devices aggregated into expandable plates).
 - [ ] `TopologyView.vue` with side panel.
 - [ ] Filter by site.
 - [ ] PNG export.

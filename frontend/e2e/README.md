@@ -7,8 +7,9 @@ Three smoke tests covering the critical user flows called out in
    new IP with a hostname.
 2. **`create-switch.spec.ts`** — admin creates a switch and confirms the
    backend auto-generated its ports.
-3. **`topology.spec.ts`** — `/topology` renders the Cytoscape canvas with
-   data (no empty state).
+3. **`topology.spec.ts`** — `/topology` renders the Vue Flow graph with data
+   (no empty state); plates are real DOM, so the spec also selects a switch
+   from the graph and expands a device-group plate.
 
 ## Running
 

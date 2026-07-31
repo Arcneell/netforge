@@ -9,7 +9,7 @@ plugged into a switch port (`ports.connected_device_id`).
 
 Grouping is what makes a network graph readable — a flat mesh of 40 switches
 tells you nothing, the same 40 switches boxed by site and room tells you the
-shape of the estate. Cytoscape draws that from the `parent` field, so the
+shape of the estate. The frontend draws that from the `parent` field, so the
 hierarchy is computed here rather than reassembled in the browser.
 
 Group nodes are only emitted for rooms that actually hold something, and for
@@ -59,7 +59,7 @@ logger = logging.getLogger("netforge.topology")
 
 # Render-side caps. 10x the perf-notes baseline (~50 switches / ~500 links) —
 # generous enough that no real deployment should hit it in normal use, tight
-# enough to keep the response bounded and the cytoscape.js render inside
+# enough to keep the response bounded and the graph render inside
 # territory it has actually been exercised at. Devices share the node cap:
 # they are leaves and can outnumber switches by an order of magnitude, so
 # they get their own slice rather than pushing switches out of the payload.

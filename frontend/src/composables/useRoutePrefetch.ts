@@ -4,8 +4,8 @@
  * The problem this solves
  * ----------------------
  * Every route in `router/index.ts` is `component: () => import('...')`, which is
- * the right call for bundle size — `TopologyView` alone pulls cytoscape and
- * builds to ~590 kB. The cost is that **Vue Router does not change the route
+ * the right call for bundle size — `TopologyView` alone pulls Vue Flow + dagre
+ * and builds to ~270 kB. The cost is that **Vue Router does not change the route
  * until that dynamic import resolves.** So between the click and anything
  * appearing on screen, the old page sits there fully rendered and completely
  * inert. No spinner, no fade, nothing: the router simply has not navigated yet.

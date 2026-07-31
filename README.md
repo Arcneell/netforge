@@ -29,8 +29,10 @@ view. Runs on your own hardware. No SaaS tier, no telemetry, no account.
   containment enforced by trigger, free-IP calculation in SQL.
 - **Switches, ports, VLANs** — auto-generated ports, access / trunk / hybrid,
   native + tagged VLANs, connected devices, cable records.
-- **Topology** — Cytoscape.js graph, sites and rooms as compound groups,
-  server-side filters, PNG export, plus a List view as the accessible equivalent.
+- **Topology** — Vue Flow graph that folds: one strip per site with the
+  inter-site cables between them, unfold a site for its core→access flow,
+  servers on their own rack plates with their patch point, other devices folded into per-switch slots. Server-side filters, PNG export, plus
+  a List view as the accessible equivalent.
 - **Audit trail** — every mutation with a before/after diff, written in the same
   transaction as the change it describes so it cannot drift. Outbound webhooks
   (Slack / Mattermost / Teams) delivered via an outbox that survives a crash.
@@ -50,7 +52,7 @@ disabled. Enabling it sends the inventory snapshot to your chosen provider —
 
 Python 3.12 · FastAPI · SQLAlchemy 2.0 async · PostgreSQL 16 (`INET`/`CIDR`,
 GiST exclusion, triggers) · Vue 3 · Vite · TypeScript · Tailwind ·
-Cytoscape.js · Docker Compose. Redis is optional — it caches sessions and the
+Vue Flow · Docker Compose. Redis is optional — it caches sessions and the
 expensive reads; without it everything falls back to PostgreSQL.
 
 ## Deploy

@@ -175,22 +175,26 @@ netforge/
 ### Why Vue 3 over React
 - SFC syntax (`<template>/<script>/<style>`) readable for a sysadmin who isn't a full-time frontend dev.
 - More compact ecosystem (Pinia for state, official Vue Router).
-- Cytoscape.js integrates as well as with React.
 
-### Why Cytoscape.js for topology
-- Built-in layout engines (dagre, breadthfirst, cose).
-- **Compound nodes** — a node can name a `parent`, which is what lets sites
-  and rooms render as group boxes around the switches and devices they hold.
-  The hierarchy is computed in `services/topology.py` and shipped in the
-  payload, so the browser never rebuilds it.
-- Performance on 100+ nodes without slowing down.
-- Clear events API (click, hover, drag).
-- No React dependency like `react-flow`.
+### Why Vue Flow for topology
+- **Nodes are Vue components in the DOM** — design tokens (CSS custom
+  properties) style them directly in both themes, plates are keyboard-focusable
+  with real `aria-label`s, and Playwright can assert on the graph itself.
+  (v1 used Cytoscape.js: a canvas that could not read CSS vars, needed a
+  hand-mirrored hex palette, and had to be `aria-hidden`.)
+- **Nested containers** (`parentNode` + `extent`) — sites and rooms render as
+  group boxes around the switches and devices they hold. The hierarchy is
+  computed in `services/topology.py` and shipped in the payload, so the
+  browser never rebuilds it.
+- **Readability at scale** comes from aggregation, not raw canvas throughput:
+  devices collapse into one expandable "N devices" plate per switch
+  (see [09-topology.md](09-topology.md)), so the DOM stays proportional to
+  switch count.
+- Layout is plain `@dagrejs/dagre`, synchronous, run per room.
 
-The canvas is pointer-driven and has no keyboard model, so it is marked
-`aria-hidden`. The accessible path is the topology page's **List view**, which
-renders the same nodes and edges as two real tables — the graph is a second
-presentation of that data, never the only one.
+The topology page's **List view** stays as the fully accessible parity path —
+it renders the same nodes and edges as two real tables, and the graph is a
+second presentation of that data, never the only one.
 
 ## Typical flow — looking up a port
 

@@ -11,13 +11,25 @@ test.afterAll(async ({ request }) => {
 /**
  * Topology view smoke tests.
  *
- * Cytoscape paints to a <canvas> Playwright cannot introspect, and the canvas
- * is `aria-hidden` besides — it is a decorative duplicate of the List view. So
- * the graph assertions are on the side channels (toolbar, empty-state
- * sentinel), and the data assertions run against the List view, which renders
- * the same nodes and edges as real tables. That split is the point: anything a
- * test cannot reach here is also something a keyboard user cannot reach.
+ * The graph is Vue Flow: every plate is a real DOM element with a role and an
+ * aria-label, so the graph itself is assertable — no more canvas side
+ * channels. The List view keeps its own coverage as the keyboard/AT parity
+ * path: anything a test cannot reach there is also something a keyboard user
+ * cannot reach.
+ *
+ * A multi-site estate — which the dev database is — opens with every site
+ * folded to a summary strip, so tests that want plates unfold first.
  */
+
+/** Unfold every site band, so the switch plates are on the canvas. */
+async function unfoldSites(page: Page) {
+  // The control only exists once the payload has produced bands, and it is
+  // absent entirely on a single-site deployment.
+  await expect(page.locator('.vue-flow__node-band').first()).toBeVisible()
+  const unfold = page.getByRole('button', { name: /unfold every site|déplier tous les sites/i })
+  if (await unfold.count()) await unfold.click()
+  await expect.poll(async () => page.locator('.vue-flow__node-switch').count()).toBeGreaterThan(0)
+}
 
 /** Switch to the list and return the row for `name`, scrolled into view.
  *
@@ -48,6 +60,103 @@ test('graph view loads with a working toolbar and real data', async ({ page, req
   // The permanent legend is part of the redesign: media styles carry meaning,
   // so the key has to be on screen while scanning, not only on selection.
   await expect(page.getByText(/^(Legend|Légende)$/)).toBeVisible()
+})
+
+test('graph plates are real DOM: selecting a switch fills the inspector', async ({
+  page,
+  request,
+}) => {
+  const { a } = await seedTopologyPair(request)
+  await page.goto('/topology')
+  await unfoldSites(page)
+
+  // The seeded switch renders as a focusable plate with an aria-label —
+  // exactly what the old canvas could never offer Playwright or a keyboard.
+  const plate = page.getByRole('button', { name: new RegExp(`^(Switch|Commutateur) ${a.name}$`) })
+  await expect(plate).toBeVisible()
+  await plate.click()
+
+  const inspector = page.getByRole('complementary', {
+    name: /selection details|détails de la sélection/i,
+  })
+  await expect(inspector).toContainText(a.name)
+})
+
+test('device group plates unfold and fold back', async ({ page, request }) => {
+  await seedTopologyPair(request)
+  await page.goto('/topology')
+  await unfoldSites(page)
+
+  // The dev database has attached devices, so at least one aggregation plate
+  // ("N devices") must be on the canvas.
+  const group = page.getByRole('button', { name: /(devices|équipements) —/ }).first()
+  await expect(group).toBeVisible()
+  const before = await page.locator('.vue-flow__node-device').count()
+
+  await group.click()
+  await expect
+    .poll(async () => page.locator('.vue-flow__node-device').count())
+    .toBeGreaterThan(before)
+
+  // The plate stays put and folds them back — without it, unfolding was a
+  // one-way door and the canvas only ever grew.
+  await page
+    .getByRole('button', { name: /(devices|équipements) —/ })
+    .first()
+    .click()
+  await expect.poll(async () => page.locator('.vue-flow__node-device').count()).toBe(before)
+})
+
+test('a multi-site estate opens folded, one strip per site', async ({ page, request }) => {
+  await seedTopologyPair(request)
+  await page.goto('/topology')
+
+  // Folded is the readable "everything" view: strips, not four hundred
+  // plates. The seeded switches live inside one of them.
+  await expect(page.locator('.vue-flow__node-band').first()).toBeVisible()
+  await expect(page.locator('.vue-flow__node-switch')).toHaveCount(0)
+
+  await unfoldSites(page)
+  await expect.poll(async () => page.locator('.vue-flow__node-switch').count()).toBeGreaterThan(0)
+})
+
+test('a site strip unfolds by clicking it, and stays draggable', async ({ page, request }) => {
+  await seedTopologyPair(request)
+  await page.goto('/topology')
+  const strip = page.locator('.vue-flow__node-band').first()
+  await expect(strip).toBeVisible()
+
+  // Sites are draggable, so the header has to keep working as a plain click —
+  // a gesture that only ever moved the site would hide the fold entirely.
+  await strip.locator('.nf-band-header').click()
+  await expect.poll(async () => page.locator('.vue-flow__node-switch').count()).toBeGreaterThan(0)
+
+  const before = await strip.boundingBox()
+  await page.mouse.move(before!.x + 40, before!.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(before!.x + 160, before!.y + 68, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(async () => (await strip.boundingBox())!.x).toBeGreaterThan(before!.x + 40)
+})
+
+test('servers bundle apart from desk devices and carry their patch point', async ({
+  page,
+  request,
+}) => {
+  await seedTopologyPair(request)
+  await page.goto('/topology')
+  await unfoldSites(page)
+
+  // A server bundle is its own plate — a count that mixed servers with
+  // printers could never answer "where are my servers".
+  const servers = page.getByRole('button', { name: /(servers?|serveurs?) —/ }).first()
+  await expect(servers).toBeVisible()
+  await servers.click()
+
+  const plate = page.locator('.vue-flow__node-server').first()
+  await expect(plate).toBeVisible()
+  // The plate names the switch it is patched into.
+  await expect(plate).toContainText(/sw-/)
 })
 
 test('list view exposes the same graph as keyboard-reachable tables', async ({ page, request }) => {

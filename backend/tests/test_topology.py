@@ -131,7 +131,7 @@ async def test_topology_emits_one_node_per_switch() -> None:
 async def test_switch_in_a_room_is_parented_to_room_and_site() -> None:
     """Grouping is the whole point of the compound payload: the switch names
     its room as parent, the room names its site, and both group nodes are
-    emitted so Cytoscape can draw the boxes."""
+    emitted so the frontend can draw the boxes."""
     db = _mock_db(
         switches=[_switch(1, "SW-A", room_id=7)],
         ports=[_port(10, 1, 1)],
