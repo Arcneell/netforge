@@ -30,7 +30,7 @@ withDefaults(
         <slot name="help" />
       </p>
     </div>
-    <div v-if="$slots.actions" class="flex items-center gap-2 flex-shrink-0">
+    <div v-if="$slots.actions" class="flex items-center gap-2 shrink-0">
       <slot name="actions" />
     </div>
   </header>

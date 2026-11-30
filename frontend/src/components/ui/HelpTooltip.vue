@@ -228,7 +228,7 @@ const bubbleTransform = computed(() => {
     <button
       ref="triggerRef"
       type="button"
-      class="inline-flex items-center justify-center w-4 h-4 rounded-full text-fg-muted hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
+      class="inline-flex items-center justify-center w-4 h-4 rounded-full text-fg-muted hover:text-fg focus:outline-clear focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
       :aria-label="label ?? 'Help'"
       :aria-describedby="open ? tooltipId : undefined"
       :aria-expanded="open"

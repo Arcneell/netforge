@@ -145,7 +145,7 @@ const lastRunDisplay = computed(() => (kind: AIScheduleKind): string => {
   <section class="nf-card p-5 sm:p-6">
     <header class="flex items-start gap-3 mb-5">
       <span
-        class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary-600 text-white flex-shrink-0 shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.18)]"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary-600 text-white shrink-0 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18)]"
       >
         <CalendarClock class="w-4 h-4" aria-hidden="true" />
       </span>

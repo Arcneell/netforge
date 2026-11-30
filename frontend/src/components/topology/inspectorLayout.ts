@@ -9,6 +9,6 @@ export type InspectorMode = 'graph' | 'list'
  */
 export function inspectorLayoutClass(mode: InspectorMode): string {
   return mode === 'graph'
-    ? 'absolute top-3 end-3 z-10 w-[22rem] max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] overflow-y-auto bg-surface/95 backdrop-blur-sm'
-    : 'flex-shrink-0 w-[22rem] max-w-[40%] m-3 ms-0 self-start max-h-[calc(100%-1.5rem)] overflow-y-auto'
+    ? 'absolute top-3 inset-e-3 z-10 w-88 max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] overflow-y-auto bg-surface/95 backdrop-blur-xs'
+    : 'shrink-0 w-88 max-w-[40%] m-3 ms-0 self-start max-h-[calc(100%-1.5rem)] overflow-y-auto'
 }

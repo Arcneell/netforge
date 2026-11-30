@@ -36,7 +36,7 @@ defineEmits<{ (e: 'update:modelValue', v: T): void }>()
       <component
         :is="opt.icon"
         v-if="opt.icon"
-        class="w-3.5 h-3.5 flex-shrink-0"
+        class="w-3.5 h-3.5 shrink-0"
         :stroke-width="1.9"
         aria-hidden="true"
       />

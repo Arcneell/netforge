@@ -196,14 +196,10 @@ function statusFor(token: ApiToken): { key: string; tone: BadgeTone } {
     <!-- Shown-once secret. Amber, not green: the point of this panel is not
          "well done", it is "act now or lose it". `role="alert"` so a screen
          reader announces it the moment the token comes back. -->
-    <div
-      v-if="justCreated"
-      class="nf-card border-warning/45 bg-warning/[0.06] p-5 mb-6"
-      role="alert"
-    >
+    <div v-if="justCreated" class="nf-card border-warning/45 bg-warning/6 p-5 mb-6" role="alert">
       <div class="flex items-start gap-3">
         <span
-          class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-warning/15 text-warning flex-shrink-0"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-warning/15 text-warning shrink-0"
         >
           <KeyRound class="w-4 h-4" aria-hidden="true" />
         </span>

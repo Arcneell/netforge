@@ -342,7 +342,7 @@ function statusTone(status: string): 'success' | 'primary' | 'warning' | 'danger
           <span class="tabular-nums font-mono">{{ row.actions_count }}</span>
         </template>
         <template #cell-fields_changed="{ row }">
-          <span class="text-sm text-fg-muted font-mono break-words">
+          <span class="text-sm text-fg-muted font-mono wrap-break-word">
             {{ row.fields_changed.join(', ') || '—' }}
           </span>
         </template>

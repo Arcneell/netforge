@@ -240,7 +240,7 @@ watch(
       </span>
       <ChevronDown
         :class="[
-          'w-4 h-4 flex-shrink-0 text-fg-subtle transition-transform duration-150 ease-soft',
+          'w-4 h-4 shrink-0 text-fg-subtle transition-transform duration-150 ease-soft',
           open ? 'rotate-180' : '',
         ]"
         aria-hidden="true"
@@ -262,7 +262,7 @@ watch(
           ref="listRef"
           role="listbox"
           :aria-activedescendant="activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined"
-          class="fixed z-[70] max-h-72 overflow-y-auto py-1 rounded-lg border border-border bg-surface shadow-lg"
+          class="fixed z-70 max-h-72 overflow-y-auto py-1 rounded-lg border border-border bg-surface shadow-lg"
           :style="{
             top: pos.top !== undefined ? `${pos.top}px` : undefined,
             bottom: pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
@@ -291,7 +291,7 @@ watch(
             <span class="flex-1 truncate">{{ opt.label }}</span>
             <Check
               v-if="opt.value === modelValue"
-              class="w-3.5 h-3.5 flex-shrink-0"
+              class="w-3.5 h-3.5 shrink-0"
               aria-hidden="true"
             />
           </li>

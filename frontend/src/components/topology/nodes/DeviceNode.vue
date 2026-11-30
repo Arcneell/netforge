@@ -33,7 +33,7 @@ const ariaLabel = computed(() => `${t('topology.kinds.device')} ${props.data.top
   <div
     role="button"
     tabindex="0"
-    class="nf-node relative flex items-center gap-2.5 rounded-md border border-border bg-surface shadow-xs cursor-pointer outline-none focus-visible:shadow-ring"
+    class="nf-node relative flex items-center gap-2.5 rounded-md border border-border bg-surface shadow-xs cursor-pointer outline-clear focus-visible:shadow-ring"
     :class="`is-${state}`"
     :style="{ width: `${PLATE_DEVICE.w}px`, height: `${PLATE_DEVICE.h}px` }"
     :aria-label="ariaLabel"
@@ -41,7 +41,7 @@ const ariaLabel = computed(() => `${t('topology.kinds.device')} ${props.data.top
     @keydown.space.prevent="api.select(id)"
   >
     <span
-      class="ms-2.5 flex-shrink-0 grid place-items-center w-7 h-7 rounded-md bg-muted"
+      class="ms-2.5 shrink-0 grid place-items-center w-7 h-7 rounded-md bg-muted"
       aria-hidden="true"
     >
       <component :is="icon" class="w-3.5 h-3.5 text-fg-muted" :stroke-width="1.9" />

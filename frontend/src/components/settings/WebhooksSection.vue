@@ -246,14 +246,10 @@ const editorTitle = computed(() => (editing.value ? t('webhooks.edit') : t('webh
   <section>
     <!-- Shown-once signing secret (fresh webhook or rotation). Amber, not
          green: this is a deadline, not a congratulation. -->
-    <div
-      v-if="justCreated"
-      class="nf-card border-warning/45 bg-warning/[0.06] p-5 mb-6"
-      role="alert"
-    >
+    <div v-if="justCreated" class="nf-card border-warning/45 bg-warning/6 p-5 mb-6" role="alert">
       <div class="flex items-start gap-3">
         <span
-          class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-warning/15 text-warning flex-shrink-0"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-warning/15 text-warning shrink-0"
         >
           <KeyRound class="w-4 h-4" aria-hidden="true" />
         </span>
@@ -416,10 +412,10 @@ const editorTitle = computed(() => (editing.value ? t('webhooks.edit') : t('webh
         <!-- Re-targeting a live webhook: say so before Save, not after. -->
         <p
           v-if="urlChanged"
-          class="-mt-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/[0.06] px-3 py-2.5 text-sm text-fg"
+          class="-mt-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/6 px-3 py-2.5 text-sm text-fg"
           role="status"
         >
-          <AlertTriangle class="w-4 h-4 text-warning flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertTriangle class="w-4 h-4 text-warning shrink-0 mt-0.5" aria-hidden="true" />
           <span>{{ t('webhooks.urlChangedWarning') }}</span>
         </p>
 

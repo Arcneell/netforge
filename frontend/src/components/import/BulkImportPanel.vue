@@ -68,7 +68,7 @@ function onDrop(ev: DragEvent) {
         role="button"
         tabindex="0"
         :aria-disabled="submitting"
-        class="flex flex-col items-center justify-center gap-3 px-6 py-10 rounded-lg border-2 border-dashed text-center cursor-pointer focus:outline-none focus-visible:shadow-ring transition-colors duration-150 ease-soft"
+        class="flex flex-col items-center justify-center gap-3 px-6 py-10 rounded-lg border-2 border-dashed text-center cursor-pointer focus:outline-clear focus-visible:shadow-ring transition-colors duration-150 ease-soft"
         :class="[
           dragOver
             ? 'border-primary-500 bg-primary-500/10'
@@ -133,7 +133,7 @@ function onDrop(ev: DragEvent) {
             class="flex items-center gap-3 px-3 py-2.5 bg-surface transition-colors duration-150 ease-soft hover:bg-surface-hover"
           >
             <span
-              class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-primary-500/10 text-primary-600 dark:text-primary-400 flex-shrink-0"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-primary-500/10 text-primary-600 dark:text-primary-400 shrink-0"
             >
               <Archive
                 v-if="slot.file.name.toLowerCase().endsWith('.zip')"
@@ -242,7 +242,7 @@ function onDrop(ev: DragEvent) {
           :key="key"
           class="flex items-start gap-2"
         >
-          <span class="mt-1.5 w-1 h-1 rounded-full bg-fg-subtle flex-shrink-0" aria-hidden="true" />
+          <span class="mt-1.5 w-1 h-1 rounded-full bg-fg-subtle shrink-0" aria-hidden="true" />
           <span>{{ t(`import.bulk.${key}`) }}</span>
         </li>
       </ul>

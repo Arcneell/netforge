@@ -271,7 +271,7 @@ function bucketLabel(b: UsageBucket, dimension: 'kind' | 'provider'): string {
             <li
               v-for="b in report.by_kind"
               :key="b.key"
-              class="nf-list-row justify-between !py-2.5"
+              class="nf-list-row justify-between py-2.5!"
             >
               <span class="text-base font-medium text-fg min-w-0 truncate">
                 {{ bucketLabel(b, 'kind') }}
@@ -290,7 +290,7 @@ function bucketLabel(b: UsageBucket, dimension: 'kind' | 'provider'): string {
             <li
               v-for="b in report.by_provider"
               :key="b.key"
-              class="nf-list-row justify-between !py-2.5"
+              class="nf-list-row justify-between py-2.5!"
             >
               <span class="text-base font-medium text-fg min-w-0 truncate">
                 {{ bucketLabel(b, 'provider') }}

@@ -181,7 +181,7 @@ watch(
               // floating dialog on desktop. Radius matches the rest of the
               // design system (`rounded-lg`, same as `.nf-card`) instead of
               // the larger `2xl`/`xl` this used to carry on its own.
-              'bg-surface w-full focus:outline-none shadow-xl',
+              'bg-surface w-full focus:outline-clear shadow-xl',
               'rounded-t-lg sm:rounded-lg',
               'border-t border-x sm:border border-border',
               sizeClass[size],

@@ -70,14 +70,14 @@ const toggleLabel = computed(() =>
          so making the strip itself the button keeps the target big. -->
     <button
       type="button"
-      class="nf-band-header w-full flex items-center gap-2.5 px-4 text-start outline-none focus-visible:shadow-ring rounded-lg"
+      class="nf-band-header w-full flex items-center gap-2.5 px-4 text-start outline-clear focus-visible:shadow-ring rounded-lg"
       :class="data.collapsed ? 'h-full py-3' : 'h-[34px] pt-2.5'"
       :aria-expanded="!data.collapsed"
       :aria-label="`${title} — ${toggleLabel}`"
       @click.stop="api.toggleBand(id)"
     >
       <ChevronDown
-        class="nf-band-chevron w-4 h-4 flex-shrink-0 text-fg-muted"
+        class="nf-band-chevron w-4 h-4 shrink-0 text-fg-muted"
         :class="{ '-rotate-90': data.collapsed }"
         :stroke-width="2"
         aria-hidden="true"
@@ -86,7 +86,7 @@ const toggleLabel = computed(() =>
       <div class="min-w-0 flex-1">
         <div class="flex items-baseline gap-2.5">
           <span class="nf-display text-sm font-bold text-fg truncate">{{ title }}</span>
-          <span v-if="!data.collapsed" class="nf-legend tabular-nums flex-shrink-0">
+          <span v-if="!data.collapsed" class="nf-legend tabular-nums shrink-0">
             {{ t('topology.band.switches', { count: n(data.switchCount) }) }}
           </span>
         </div>

@@ -64,7 +64,7 @@ function entityLabel(e: QueryEntityRef): string {
         >
           <component
             :is="entityIcon[e.type] ?? Server"
-            class="w-3 h-3 flex-shrink-0"
+            class="w-3 h-3 shrink-0"
             aria-hidden="true"
           />
           {{ entityLabel(e) }}

@@ -146,7 +146,7 @@ const columns = computed<DataTableColumn[]>(() => [
     <!-- Same toolbar shape as the other list pages: search first, then the
          filters, then the result count pushed right. -->
     <div class="nf-toolbar">
-      <div class="relative flex-1 min-w-[14rem] max-w-sm">
+      <div class="relative flex-1 min-w-56 max-w-sm">
         <Search
           class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle pointer-events-none z-10"
           aria-hidden="true"

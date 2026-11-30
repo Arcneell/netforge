@@ -266,7 +266,7 @@ function applyMapping() {
               class="p-3 rounded-lg border border-border bg-surface flex items-start gap-2.5"
             >
               <AlertTriangle
-                class="w-4 h-4 mt-0.5 flex-shrink-0"
+                class="w-4 h-4 mt-0.5 shrink-0"
                 :class="
                   issue.severity === 'critical'
                     ? 'text-danger'

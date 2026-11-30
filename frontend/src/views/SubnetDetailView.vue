@@ -405,7 +405,7 @@ function statusKey(status: string): StatusKey {
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <template v-if="view === 'table'">
-              <div class="min-w-[9rem]">
+              <div class="min-w-36">
                 <Select
                   v-model="ipStatusFilter"
                   :options="ipStatusOptions"
@@ -436,7 +436,7 @@ function statusKey(status: string): StatusKey {
              fault. Same LED vocabulary the dashboard capacity buckets use. -->
         <div v-if="tooLarge" class="nf-card p-5 flex items-start gap-4" role="status">
           <span
-            class="inline-flex items-center justify-center w-9 h-9 rounded-md flex-shrink-0 bg-warning/10 border border-warning/30 text-warning"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-md shrink-0 bg-warning/10 border border-warning/30 text-warning"
             aria-hidden="true"
           >
             <AlertTriangle class="w-4 h-4" />

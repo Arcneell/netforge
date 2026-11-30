@@ -77,7 +77,7 @@ function titleFor(port: Port): string {
     <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pb-3 mb-4 border-b border-border">
       <span v-for="state in STATES" :key="state" class="inline-flex items-center gap-2">
         <span
-          :class="['inline-block w-3 h-3 rounded border flex-shrink-0', legendSwatchClass[state]]"
+          :class="['inline-block w-3 h-3 rounded border shrink-0', legendSwatchClass[state]]"
           aria-hidden="true"
         />
         <span class="nf-label">{{ stateLabel[state] }}</span>

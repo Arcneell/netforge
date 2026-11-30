@@ -63,7 +63,7 @@ function stepStateLabel(state: StepState): string {
       :aria-current="stepState(s.n) === 'current' ? 'step' : undefined"
     >
       <span
-        class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums flex-shrink-0 mt-0.5 transition-colors duration-150 ease-soft"
+        class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums shrink-0 mt-0.5 transition-colors duration-150 ease-soft"
         :class="stepBadgeClass(stepState(s.n))"
       >
         <Check v-if="stepState(s.n) === 'done'" class="w-3.5 h-3.5" aria-hidden="true" />

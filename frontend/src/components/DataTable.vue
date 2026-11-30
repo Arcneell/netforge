@@ -262,7 +262,7 @@ function cellValue(row: T, key: DataTableColumn<T>['key']): unknown {
                 {{ cellValue(row, primaryCol.key) ?? '—' }}
               </slot>
             </div>
-            <div v-if="actionsCol" class="flex-shrink-0" @click.stop>
+            <div v-if="actionsCol" class="shrink-0" @click.stop>
               <slot
                 :name="`cell-${String(actionsCol.key)}`"
                 :row="row"
@@ -271,7 +271,7 @@ function cellValue(row: T, key: DataTableColumn<T>['key']): unknown {
             </div>
             <ChevronRight
               v-else-if="clickable"
-              class="w-4 h-4 text-fg-muted flex-shrink-0 mt-1"
+              class="w-4 h-4 text-fg-muted shrink-0 mt-1"
               aria-hidden="true"
             />
           </div>
@@ -283,7 +283,7 @@ function cellValue(row: T, key: DataTableColumn<T>['key']): unknown {
           >
             <template v-for="col in detailCols" :key="col.key">
               <dt class="text-fg-muted whitespace-nowrap">{{ col.label }}</dt>
-              <dd class="text-fg min-w-0 break-words text-right">
+              <dd class="text-fg min-w-0 wrap-break-word text-right">
                 <slot :name="`cell-${String(col.key)}`" :row="row" :value="cellValue(row, col.key)">
                   {{ cellValue(row, col.key) ?? '—' }}
                 </slot>

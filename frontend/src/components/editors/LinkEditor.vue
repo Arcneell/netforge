@@ -464,13 +464,17 @@ async function onSubmit(e: Event) {
           <p class="nf-label">
             {{ t('link.endpointA') }}
           </p>
-          <p class="font-mono text-base text-fg mt-1 break-words">{{ endpointALabel || '—' }}</p>
+          <p class="font-mono text-base text-fg mt-1 wrap-break-word">
+            {{ endpointALabel || '—' }}
+          </p>
         </div>
         <div class="rounded-md border border-border bg-muted/30 p-3">
           <p class="nf-label">
             {{ t('link.endpointB') }}
           </p>
-          <p class="font-mono text-base text-fg mt-1 break-words">{{ endpointBLabel || '—' }}</p>
+          <p class="font-mono text-base text-fg mt-1 wrap-break-word">
+            {{ endpointBLabel || '—' }}
+          </p>
         </div>
         <p class="sm:col-span-2 -mt-2 text-xs text-fg-muted">
           {{ t('link.endpointsImmutableHint') }}

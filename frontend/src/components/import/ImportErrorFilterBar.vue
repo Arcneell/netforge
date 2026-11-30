@@ -21,7 +21,7 @@ const { t } = useI18n()
   <div class="bg-danger/5 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
     <div class="min-w-0">
       <p class="inline-flex items-center gap-2 text-base font-medium text-danger">
-        <AlertTriangle class="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+        <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
         {{ t('import.report.errorsTitle') }} ({{ formatNumber(count) }})
       </p>
       <p class="text-xs text-fg-muted mt-0.5">{{ t('import.report.errorsHint') }}</p>

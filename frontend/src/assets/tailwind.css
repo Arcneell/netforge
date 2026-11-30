@@ -1,6 +1,163 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+
+/* Scan exactly what the Tailwind 3 `content` globs scanned. */
+@source '../../index.html';
+@source '..';
+
+/* Class-based dark mode, driven by `.dark` on <html> (see index.html and the
+   `ui` store). Same selector the v3 `darkMode: 'class'` strategy produced. */
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------------------
+   Theme. Migrated from tailwind.config.js (Tailwind 3).
+   --------------------------------------------------------------------------- */
+
+/* Semantic colour tokens. `inline` makes utilities embed the `rgb(var(--rgb-*))`
+   value directly instead of going through a `--color-*` root variable, so the
+   light/dark swap of `--rgb-*` below applies wherever the class is used. */
+@theme inline {
+  --color-bg: rgb(var(--rgb-bg));
+  --color-surface: rgb(var(--rgb-surface));
+  --color-surface-hover: rgb(var(--rgb-surface-hover));
+  --color-border: rgb(var(--rgb-border));
+  --color-border-strong: rgb(var(--rgb-border-strong));
+  --color-muted: rgb(var(--rgb-muted));
+  --color-fg: rgb(var(--rgb-fg));
+  --color-fg-muted: rgb(var(--rgb-fg-muted));
+  --color-fg-subtle: rgb(var(--rgb-fg-subtle));
+  --color-plate: rgb(var(--rgb-plate));
+  --color-plate-raised: rgb(var(--rgb-plate-raised));
+  --color-plate-fg: rgb(var(--rgb-plate-fg));
+  --color-plate-fg-muted: rgb(var(--rgb-plate-fg-muted));
+  --color-plate-border: rgb(var(--rgb-plate-border));
+  --color-primary-50: rgb(var(--rgb-primary-50));
+  --color-primary-100: rgb(var(--rgb-primary-100));
+  --color-primary-200: rgb(var(--rgb-primary-200));
+  --color-primary-300: rgb(var(--rgb-primary-300));
+  --color-primary-400: rgb(var(--rgb-primary-400));
+  --color-primary-500: rgb(var(--rgb-primary-500));
+  --color-primary-600: rgb(var(--rgb-primary-600));
+  --color-primary-700: rgb(var(--rgb-primary-700));
+  --color-primary-800: rgb(var(--rgb-primary-800));
+  --color-primary-900: rgb(var(--rgb-primary-900));
+  --color-primary-950: rgb(var(--rgb-primary-950));
+  --color-success: rgb(var(--rgb-success));
+  --color-warning: rgb(var(--rgb-warning));
+  --color-danger: rgb(var(--rgb-danger));
+}
+
+@theme {
+  /* Three faces, three jobs. The pairing is by *width*, not by style:
+     Archivo runs expanded for display, Plex Sans runs normal for reading,
+     Plex Mono runs tracked-out for legends.
+
+     Archivo — display only. Never set it directly; use `.nf-display`, which
+     also pushes the variable `wdth` axis to 118%. That expanded cut is the
+     silkscreen on an equipment front panel, and it is the single most
+     recognisable thing about this interface. */
+  --font-display: 'Archivo Variable', 'Archivo', ui-sans-serif, 'Segoe UI', Helvetica, sans-serif;
+  /* IBM Plex Sans for the body. Chosen over a neutral grotesque because it was
+     drawn for technical documentation — and because it makes the mono face a
+     sibling rather than a foreign guest. */
+  --font-sans:
+    'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
+  /* Mono is promoted. Beyond code-like values (CIDRs, MACs, firmware) it now
+     carries every legend and column header — see `.nf-legend`. */
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Panels don't float — they sit flush and catch a line of light on the
+     bottom lip. `xs`/`sm` are that lip, not a drop shadow. */
+  --shadow-xs: 0 1px 0 0 rgb(var(--rgb-border-strong) / 0.38);
+  --shadow-sm: 0 1px 0 0 rgb(var(--rgb-border-strong) / 0.55);
+  /* Reserved for things that genuinely leave the surface: dropdowns, modals,
+     toasts. Tight and dark rather than wide and soft. */
+  --shadow-md: 0 6px 16px -6px rgb(10 14 13 / 0.3);
+  --shadow-lg: 0 12px 28px -8px rgb(10 14 13 / 0.36);
+  --shadow-xl: 0 20px 48px -12px rgb(10 14 13 / 0.46);
+  /* Recessed: inputs and the search field read as milled slots. */
+  --shadow-inset: inset 0 1px 2px 0 rgb(10 14 13 / 0.13);
+  /* Focus ring drawn as a shadow so it doesn't shift layout. */
+  --shadow-ring: 0 0 0 3px rgb(var(--rgb-primary-500) / 0.3);
+
+  /* Equipment has square corners. 2px is the tool radius of a milled edge, not
+     a decorative round. Where a corner needs to be interesting it gets a 45°
+     chamfer instead — see `.nf-chamfer`. `rounded` and `rounded-sm` are the
+     same 2px tool radius, as is `rounded-xs` (its Tailwind default). */
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px; /* inputs, buttons, badges */
+  --radius-lg: 3px; /* cards, dropdowns */
+  --radius-xl: 4px; /* modals */
+  --radius-2xl: 8px; /* mobile sheets — thumb-friendly, the one exception */
+
+  /* Body is 14px; anything smaller is metadata only. Unchanged from the
+     previous scale so table densities across 20+ views stay put. */
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem; /* 12px */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem; /* 14px */
+  --text-base--line-height: 1.375rem;
+  --text-md: 0.9375rem; /* 15px */
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.0625rem; /* 17px */
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem; /* 20px */
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem; /* 24px — page titles */
+  --text-2xl--line-height: 1.875rem;
+  --text-3xl: 1.875rem; /* 30px */
+  --text-3xl--line-height: 2.125rem;
+  --text-4xl: 2.25rem; /* 36px — hero figures */
+  --text-4xl--line-height: 2.375rem;
+  --text-5xl: 3rem; /* 48px */
+  --text-5xl--line-height: 3rem;
+
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Mechanical: fast off the mark, hard stop. A relay, not a spring. */
+  --ease-panel: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  /* All three on the panel curve — fast off the mark, hard stop. Overlays and
+     menus arriving with the same mechanical timing as the panels underneath
+     them is most of what makes the motion read as one system. */
+  --animate-fade-in: fade-in 130ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --animate-slide-up-fade: slide-up-fade 150ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --animate-scale-fade: scale-fade 140ms cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  @keyframes fade-in {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes slide-up-fade {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-fade {
+    /* 0.99, not 0.98: a modal that is visibly the wrong size for a frame reads
+       as elastic, and nothing in this interface is elastic. */
+    0% {
+      opacity: 0;
+      transform: scale(0.99);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
 
 /* ---------------------------------------------------------------------------
    NetForge design tokens — "Rack & Plate".
@@ -21,50 +178,52 @@
    Light is the primary theme. Dark is the honest anodised counterpart, not
    the headline.
 
-   Tailwind reads these via rgb(var(--...) / <alpha-value>).
+   The channels are stored as space-separated RGB triplets under `--rgb-*`;
+   the `@theme inline` block above maps them to Tailwind colour tokens, so
+   `bg-surface`, `text-fg/60` etc. work in both themes without a `dark:` prefix.
    --------------------------------------------------------------------------- */
 :root {
   /* Cabinet grey. Deliberately not off-white — the page is the painted panel,
      and the content sits on it as label stock. This is the one real risk in
      the palette: a mid-grey ground is heavier than the SaaS default, and it is
      what stops six white cards from dissolving into the background. */
-  --color-bg: 220 222 216;
-  --color-surface: 246 246 243;
-  --color-surface-hover: 237 238 233;
-  --color-muted: 208 211 204;
-  --color-border: 193 197 189;
-  --color-border-strong: 154 160 149;
-  --color-fg: 22 25 24;
-  --color-fg-muted: 86 92 88;
-  --color-fg-subtle: 124 130 125;
+  --rgb-bg: 220 222 216;
+  --rgb-surface: 246 246 243;
+  --rgb-surface-hover: 237 238 233;
+  --rgb-muted: 208 211 204;
+  --rgb-border: 193 197 189;
+  --rgb-border-strong: 154 160 149;
+  --rgb-fg: 22 25 24;
+  --rgb-fg-muted: 86 92 88;
+  --rgb-fg-subtle: 124 130 125;
 
   /* The engraved plate. Same values in both themes — recessed is recessed. */
-  --color-plate: 20 23 22;
-  --color-plate-raised: 31 35 34;
-  --color-plate-fg: 233 236 230;
-  --color-plate-fg-muted: 150 158 153;
-  --color-plate-border: 43 48 46;
+  --rgb-plate: 20 23 22;
+  --rgb-plate-raised: 31 35 34;
+  --rgb-plate-fg: 233 236 230;
+  --rgb-plate-fg-muted: 150 158 153;
+  --rgb-plate-border: 43 48 46;
 
   /* Teal — OM4 patch fibre. The single accent: primary action, active nav,
      links, focus, and the fill in the address band. Never decoration. */
-  --color-primary-50: 228 244 242;
-  --color-primary-100: 195 232 228;
-  --color-primary-200: 150 216 210;
-  --color-primary-300: 98 195 188;
-  --color-primary-400: 47 173 166;
-  --color-primary-500: 18 149 142;
-  --color-primary-600: 11 122 116;
-  --color-primary-700: 10 98 94;
-  --color-primary-800: 10 78 75;
-  --color-primary-900: 10 62 60;
-  --color-primary-950: 6 38 36;
+  --rgb-primary-50: 228 244 242;
+  --rgb-primary-100: 195 232 228;
+  --rgb-primary-200: 150 216 210;
+  --rgb-primary-300: 98 195 188;
+  --rgb-primary-400: 47 173 166;
+  --rgb-primary-500: 18 149 142;
+  --rgb-primary-600: 11 122 116;
+  --rgb-primary-700: 10 98 94;
+  --rgb-primary-800: 10 78 75;
+  --rgb-primary-900: 10 62 60;
+  --rgb-primary-950: 6 38 36;
 
   /* Status. Reserved for state — never borrowed for emphasis. Green is the
      link LED, amber the activity LED; both are quiet next to the teal so a
      row of status dots doesn't compete with the accent. */
-  --color-success: 16 113 63;
-  --color-warning: 154 99 4;
-  --color-danger: 179 36 28;
+  --rgb-success: 16 113 63;
+  --rgb-warning: 154 99 4;
+  --rgb-danger: 179 36 28;
 
   color-scheme: light;
 }
@@ -74,107 +233,173 @@
      to it, and the plate drops *below* the page — because in this theme the
      recess is the only thing darker than the cabinet itself. No text is pure
      white; #E6E9E5 on near-black is readable for a full shift. */
-  --color-bg: 18 20 21;
-  --color-surface: 27 30 31;
-  --color-surface-hover: 36 40 41;
-  --color-muted: 33 37 38;
-  --color-border: 47 52 53;
-  --color-border-strong: 74 81 82;
-  --color-fg: 230 233 229;
-  --color-fg-muted: 152 160 156;
-  --color-fg-subtle: 112 120 117;
+  --rgb-bg: 18 20 21;
+  --rgb-surface: 27 30 31;
+  --rgb-surface-hover: 36 40 41;
+  --rgb-muted: 33 37 38;
+  --rgb-border: 47 52 53;
+  --rgb-border-strong: 74 81 82;
+  --rgb-fg: 230 233 229;
+  --rgb-fg-muted: 152 160 156;
+  --rgb-fg-subtle: 112 120 117;
 
   /* Pushed further below the page than the light theme needs to. At only four
      steps under `bg` the plate stopped reading as a separate object in dark
      mode — the sidebar survived on content alone, but the address band
      dissolved into the page. Twelve steps plus the lip highlight below restores
      the edge. */
-  --color-plate: 7 9 8;
-  --color-plate-raised: 21 25 24;
-  --color-plate-fg: 226 230 224;
-  --color-plate-fg-muted: 148 156 151;
-  --color-plate-border: 36 41 40;
+  --rgb-plate: 7 9 8;
+  --rgb-plate-raised: 21 25 24;
+  --rgb-plate-fg: 226 230 224;
+  --rgb-plate-fg-muted: 148 156 151;
+  --rgb-plate-border: 36 41 40;
 
   /* Same ramp in both themes — components pick the right stop per theme via
      `dark:`. Inverting the scale would break every existing `text-primary-700`. */
-  --color-primary-50: 228 244 242;
-  --color-primary-100: 195 232 228;
-  --color-primary-200: 150 216 210;
-  --color-primary-300: 98 195 188;
-  --color-primary-400: 47 173 166;
-  --color-primary-500: 18 149 142;
-  --color-primary-600: 11 122 116;
-  --color-primary-700: 10 98 94;
-  --color-primary-800: 10 78 75;
-  --color-primary-900: 10 62 60;
-  --color-primary-950: 6 38 36;
+  --rgb-primary-50: 228 244 242;
+  --rgb-primary-100: 195 232 228;
+  --rgb-primary-200: 150 216 210;
+  --rgb-primary-300: 98 195 188;
+  --rgb-primary-400: 47 173 166;
+  --rgb-primary-500: 18 149 142;
+  --rgb-primary-600: 11 122 116;
+  --rgb-primary-700: 10 98 94;
+  --rgb-primary-800: 10 78 75;
+  --rgb-primary-900: 10 62 60;
+  --rgb-primary-950: 6 38 36;
 
-  --color-success: 76 201 138;
-  --color-warning: 224 163 20;
-  --color-danger: 240 98 95;
+  --rgb-success: 76 201 138;
+  --rgb-warning: 224 163 20;
+  --rgb-danger: 240 98 95;
 
   color-scheme: dark;
 }
 
+@layer base {
+  /* ---------------------------------------------------------------------------
+     Base
+     --------------------------------------------------------------------------- */
+
+  html,
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Slashed zero in the mono face: 10.0.0.0/8 must never be ambiguous. */
+  code,
+  kbd,
+  pre,
+  samp,
+  .font-mono {
+    font-variant-numeric: slashed-zero tabular-nums;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-color: rgb(var(--rgb-border));
+  }
+
+  ::selection {
+    background: rgb(var(--rgb-primary-500) / 0.24);
+  }
+
+  /* Square, theme-aware scrollbars. A rounded pill thumb is the one detail that
+     would give the whole thing away as a web app. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--rgb-border-strong)) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--rgb-border-strong));
+    border-radius: 0;
+    border: 4px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--rgb-fg-subtle));
+    background-clip: padding-box;
+    border: 4px solid transparent;
+  }
+}
+
 /* ---------------------------------------------------------------------------
-   Base
+   Tailwind 3 -> 4 compatibility. Each rule restores a v3 preflight default
+   that v4 dropped, so the migration changes no pixel.
    --------------------------------------------------------------------------- */
-
-html,
-body {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer base {
+  /* v3 preflight gave buttons a pointer; v4 leaves the UA default. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  /* v4 preflight sets `font: inherit` on form controls, which also inherits
+     numeric variants and stretch. v3 only inherited family/size/weight/leading,
+     leaving the UA's `normal` for these two. */
+  button,
+  input,
+  select,
+  optgroup,
+  textarea,
+  ::file-selector-button {
+    font-variant-numeric: normal;
+    font-stretch: normal;
+  }
+  /* v3 preflight reset search inputs; v4 leaves the UA appearance. */
+  [type='search'] {
+    -webkit-appearance: textfield;
+    appearance: textfield;
+    outline-offset: -2px;
+  }
+  /* v3 placeholders were gray-400 (#9ca3af); v4 uses currentColor at 50%. */
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
 }
 
-/* Slashed zero in the mono face: 10.0.0.0/8 must never be ambiguous. */
-code,
-kbd,
-pre,
-samp,
-.font-mono {
-  font-variant-numeric: slashed-zero tabular-nums;
-}
-
-*,
-*::before,
-*::after {
-  border-color: rgb(var(--color-border));
-}
-
-::selection {
-  background: rgb(var(--color-primary-500) / 0.24);
-}
-
-/* Square focus ring — this interface has no round corners to follow. */
-:focus-visible {
-  outline: 2px solid rgb(var(--color-primary-600));
+/* v3's `outline-none` was a *transparent 2px outline* (so it still drew, and
+   could be recoloured); v4 renamed that to `outline-hidden` and made
+   `outline-none` mean `outline-style: none`. A transparent outline changes how
+   Chromium paints and anti-aliases neighbouring text, and the dark-mode focus
+   rule below recolours it, so the v3 behaviour is kept under its own name.
+   (Redefining `outline-none` itself would just emit a second rule next to the
+   built-in one.) */
+@utility outline-clear {
+  outline: 2px solid transparent;
   outline-offset: 2px;
-  border-radius: 0;
+}
+
+/* Square focus ring — this interface has no round corners to follow.
+
+   Deliberately NOT in a cascade layer. In v3 this rule sat after the utilities
+   and won every tie at equal specificity: a bare `rounded-*` or `outline-none`
+   lost to it on keyboard focus, while `focus:outline-none` /
+   `focus-visible:outline-none` (higher specificity) beat it. Unlayered CSS
+   beats every layered rule in v4, so the opt-outs are spelled out in `:not()`:
+   `.nf-input` is there because its focus outline is applied through
+   the component class, not as a utility class on the element.
+
+   The dark rule is intentionally unguarded: in v3 it tied with those opt-outs
+   (both specificity 0,2,0) and won on order, so in dark mode a
+   `focus:outline-none` element still drew a teal outline on keyboard focus,
+   because v3's `outline-none` was a transparent 2px outline, not `none`.
+   Light mode never did. That asymmetry is existing behaviour, kept as is. */
+:focus-visible:not(.focus\:outline-clear, .focus-visible\:outline-clear, .nf-input) {
+  outline: 2px solid rgb(var(--rgb-primary-600));
+  outline-offset: 2px;
 }
 .dark :focus-visible {
-  outline-color: rgb(var(--color-primary-400));
+  outline: 2px solid rgb(var(--rgb-primary-400));
+  outline-offset: 2px;
 }
-
-/* Square, theme-aware scrollbars. A rounded pill thumb is the one detail that
-   would give the whole thing away as a web app. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--color-border-strong)) transparent;
-}
-*::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
-}
-*::-webkit-scrollbar-thumb {
-  background: rgb(var(--color-border-strong));
+:focus-visible {
   border-radius: 0;
-  border: 4px solid transparent;
-  background-clip: padding-box;
-}
-*::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--color-fg-subtle));
-  background-clip: padding-box;
-  border: 4px solid transparent;
 }
 
 @layer components {
@@ -216,6 +441,8 @@ samp,
      override this with `text-plate-fg-muted` and are unaffected. */
   .nf-legend {
     @apply font-mono text-2xs font-medium uppercase text-fg-muted;
+    /* v3 `@apply font-mono` also pulled in the base `.font-mono` rule above. */
+    font-variant-numeric: slashed-zero tabular-nums;
     letter-spacing: 0.14em;
   }
 
@@ -223,6 +450,8 @@ samp,
      a column. */
   .nf-label {
     @apply font-mono text-2xs font-medium uppercase text-fg-muted;
+    /* v3 `@apply font-mono` also pulled in the base `.font-mono` rule above. */
+    font-variant-numeric: slashed-zero tabular-nums;
     letter-spacing: 0.12em;
   }
 
@@ -260,7 +489,7 @@ samp,
      rather than a border so `.nf-chamfer` can clip it — a real border would be
      sliced off at the cut corner and leave a visible stub. */
   .nf-plate-lip {
-    box-shadow: inset 0 1px 0 0 rgb(var(--color-plate-fg) / 0.11);
+    box-shadow: inset 0 1px 0 0 rgb(var(--rgb-plate-fg) / 0.11);
   }
 
   /* One chamfered corner — the milled 45° cut on a rack panel. Reserved for
@@ -274,27 +503,6 @@ samp,
      Controls
      ------------------------------------------------------------------------- */
 
-  /* Inputs are milled slots: recessed, square, with the accent taking the
-     border on focus. */
-  .nf-input {
-    @apply w-full px-3 py-2 text-base bg-surface border border-border-strong rounded-md shadow-inset
-           text-fg placeholder:text-fg-subtle
-           focus:outline-none focus:border-primary-600 focus:shadow-ring
-           disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted
-           transition-[border-color,box-shadow] duration-150 ease-panel;
-  }
-  .nf-input-control {
-    @apply h-9 py-0;
-  }
-  /* Invalid state. Overrides both the resting border and the focus ring so a
-     field that failed validation stays red while it has focus. */
-  .nf-input-invalid {
-    @apply border-danger focus:border-danger;
-  }
-  .nf-input-invalid:focus {
-    box-shadow: 0 0 0 3px rgb(var(--color-danger) / 0.28);
-  }
-
   /* Segmented control — the two-or-three-way view switch that recurs on the
      subnet, switch, insights and settings pages. The selected segment becomes
      an engraved plate, which is the same "you are here" language the sidebar
@@ -302,47 +510,9 @@ samp,
   .nf-segmented {
     @apply inline-flex items-center gap-0.5 p-0.5 rounded-md border border-border-strong bg-muted shadow-inset;
   }
-  .nf-segmented-item {
-    @apply inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-sm font-medium
-           text-fg-muted hover:text-fg
-           transition-colors duration-150 ease-panel whitespace-nowrap;
-  }
-  .nf-segmented-item-active {
-    @apply bg-plate text-plate-fg;
-  }
-  .nf-segmented-item-active:hover {
-    @apply text-plate-fg;
-  }
-
   /* Filter / action bar above a table or list. */
   .nf-toolbar {
     @apply flex flex-wrap items-center gap-2 mb-4;
-  }
-
-  .nf-link {
-    @apply text-primary-700 dark:text-primary-300
-           hover:text-primary-800 dark:hover:text-primary-200
-           hover:underline underline-offset-2 decoration-1
-           transition-colors duration-150 ease-panel;
-  }
-
-  /* A row in a list that navigates somewhere. */
-  .nf-list-row {
-    @apply flex items-center gap-3 px-4 py-3
-           transition-colors duration-150 ease-panel
-           hover:bg-surface-hover focus-within:bg-surface-hover;
-  }
-
-  /* Tab in a horizontal tab bar. The active state is a 2px accent underline —
-     the lightest way to say "you are here" in a row of peers. */
-  .nf-tab {
-    @apply relative inline-flex items-center gap-2 h-9 px-1 text-base font-medium
-           text-fg-muted hover:text-fg
-           border-b-2 border-transparent -mb-px
-           transition-colors duration-150 ease-panel whitespace-nowrap;
-  }
-  .nf-tab-active {
-    @apply text-fg border-primary-600 dark:border-primary-400;
   }
 
   /* -------------------------------------------------------------------------
@@ -405,40 +575,13 @@ samp,
     }
   }
 
-  /* Interactive panel. Nothing lifts — a panel is bolted down. Instead the
-     accent takes the leading edge, the way a selected module lights its rail
-     contact. */
-  .nf-interactive {
-    @apply relative transition-[background-color,border-color] duration-150 ease-panel
-           hover:bg-surface-hover hover:border-border-strong;
-  }
-  .nf-interactive::after {
-    content: '';
-    position: absolute;
-    top: -1px;
-    bottom: -1px;
-    left: -1px;
-    width: 2px;
-    background: rgb(var(--color-primary-600));
-    opacity: 0;
-    transition: opacity 150ms cubic-bezier(0.2, 0.9, 0.25, 1);
-    pointer-events: none;
-  }
-  .nf-interactive:hover::after,
-  .nf-interactive:focus-visible::after {
-    opacity: 1;
-  }
-  .dark .nf-interactive::after {
-    background: rgb(var(--color-primary-400));
-  }
-
   /* -------------------------------------------------------------------------
      Loading
      ------------------------------------------------------------------------- */
   .nf-skeleton {
     position: relative;
     overflow: hidden;
-    background: rgb(var(--color-muted));
+    background: rgb(var(--rgb-muted));
   }
   .nf-skeleton::after {
     content: '';
@@ -448,7 +591,7 @@ samp,
     background: linear-gradient(
       90deg,
       transparent 0,
-      rgb(var(--color-surface) / 0.75) 50%,
+      rgb(var(--rgb-surface) / 0.75) 50%,
       transparent 100%
     );
     animation: nf-skeleton-shimmer 1.5s ease-in-out infinite;
@@ -457,6 +600,107 @@ samp,
     100% {
       transform: translateX(100%);
     }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   State-bearing component classes.
+
+   Every class below carries a state rule (`:focus`, `:hover`, `.dark`). In v3
+   these were components that beat a plain utility on the same element through
+   specificity (`.nf-input:focus` over `.border-primary-500`). A real
+   `@layer components` would now lose to every utility regardless of
+   specificity, so they are `@utility` rules: same cascade layer as the
+   utilities, where specificity decides again.
+   --------------------------------------------------------------------------- */
+
+/* Inputs are milled slots: recessed, square, with the accent taking the
+   border on focus. */
+@utility nf-input {
+  @apply w-full px-3 py-2 text-base bg-surface border border-border-strong rounded-md shadow-inset
+           text-fg placeholder:text-fg-subtle
+           focus:outline-clear focus:border-primary-600 focus:shadow-ring
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted
+           transition-[border-color,box-shadow] duration-150 ease-panel;
+}
+@utility nf-input-control {
+  /* Doubled class: utilities sort by property, and `nf-input`'s `py-2` would
+     otherwise land after this rule. Specificity settles it instead. */
+  && {
+    @apply h-9 py-0;
+  }
+}
+/* Invalid state. Overrides both the resting border and the focus ring so a
+   field that failed validation stays red while it has focus. */
+@utility nf-input-invalid {
+  @apply border-danger focus:border-danger;
+  &:focus {
+    box-shadow: 0 0 0 3px rgb(var(--rgb-danger) / 0.28);
+  }
+}
+
+@utility nf-segmented-item {
+  @apply inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-sm font-medium
+           text-fg-muted hover:text-fg
+           transition-colors duration-150 ease-panel whitespace-nowrap;
+}
+@utility nf-segmented-item-active {
+  @apply bg-plate text-plate-fg;
+  &:hover {
+    @apply text-plate-fg;
+  }
+}
+
+@utility nf-link {
+  @apply text-primary-700 dark:text-primary-300
+           hover:text-primary-800 dark:hover:text-primary-200
+           hover:underline underline-offset-2 decoration-1
+           transition-colors duration-150 ease-panel;
+}
+
+/* A row in a list that navigates somewhere. */
+@utility nf-list-row {
+  @apply flex items-center gap-3 px-4 py-3
+           transition-colors duration-150 ease-panel
+           hover:bg-surface-hover focus-within:bg-surface-hover;
+}
+
+/* Tab in a horizontal tab bar. The active state is a 2px accent underline —
+   the lightest way to say "you are here" in a row of peers. */
+@utility nf-tab {
+  @apply relative inline-flex items-center gap-2 h-9 px-1 text-base font-medium
+           text-fg-muted hover:text-fg
+           border-b-2 border-transparent -mb-px
+           transition-colors duration-150 ease-panel whitespace-nowrap;
+}
+@utility nf-tab-active {
+  @apply text-fg border-primary-600 dark:border-primary-400;
+}
+
+/* Interactive panel. Nothing lifts — a panel is bolted down. Instead the
+   accent takes the leading edge, the way a selected module lights its rail
+   contact. */
+@utility nf-interactive {
+  @apply relative transition-[background-color,border-color] duration-150 ease-panel
+           hover:bg-surface-hover hover:border-border-strong;
+  &::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: -1px;
+    width: 2px;
+    background: rgb(var(--rgb-primary-600));
+    opacity: 0;
+    transition: opacity 150ms cubic-bezier(0.2, 0.9, 0.25, 1);
+    pointer-events: none;
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+  }
+  .dark &::after {
+    background: rgb(var(--rgb-primary-400));
   }
 }
 

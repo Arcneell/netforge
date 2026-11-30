@@ -24,7 +24,7 @@ const props = defineProps<{
     <span class="tabular-nums">{{ props.vlan.vlan_id }}</span>
     <template v-if="!compact">
       <span class="opacity-50" aria-hidden="true">·</span>
-      <span class="font-sans font-medium truncate max-w-[10rem]">{{ props.vlan.name }}</span>
+      <span class="font-sans font-medium truncate max-w-40">{{ props.vlan.name }}</span>
     </template>
   </Badge>
 </template>

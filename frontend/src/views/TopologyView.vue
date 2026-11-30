@@ -481,7 +481,7 @@ async function onLinkSaved() {
   <div class="h-full flex flex-col min-h-0 nf-stagger">
     <!-- ---------------------------- Command bar --------------------------- -->
     <header
-      class="flex items-center gap-3 sm:gap-4 h-14 px-4 sm:px-6 border-b border-border bg-surface flex-shrink-0"
+      class="flex items-center gap-3 sm:gap-4 h-14 px-4 sm:px-6 border-b border-border bg-surface shrink-0"
     >
       <h1 class="nf-display text-lg font-bold text-fg whitespace-nowrap">
         {{ t('nav.topology') }}
@@ -528,7 +528,7 @@ async function onLinkSaved() {
 
     <!-- ---------------------------- Control bar --------------------------- -->
     <div
-      class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:px-6 py-2 border-b border-border flex-shrink-0"
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:px-6 py-2 border-b border-border shrink-0"
     >
       <TopologyFilters
         v-model:site="siteFilter"
@@ -630,7 +630,7 @@ async function onLinkSaved() {
           @toggle-band="toggleBand"
           @select-clear="clearSelection"
         />
-        <TopologyLegend class="flex-shrink-0" />
+        <TopologyLegend class="shrink-0" />
       </div>
 
       <!-- ------------------------------ List ------------------------------- -->

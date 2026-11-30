@@ -18,7 +18,7 @@ const { t } = useI18n()
         class="flex items-center justify-between gap-4 py-2 px-2 rounded-md hover:bg-surface-hover transition-colors duration-150 ease-soft"
       >
         <span class="text-base text-fg">{{ t(s.descriptionKey) }}</span>
-        <span class="flex items-center gap-1 flex-shrink-0">
+        <span class="flex items-center gap-1 shrink-0">
           <template v-for="(part, i) in s.display.split(' ')" :key="i">
             <span v-if="part === '/'" class="text-xs text-fg-subtle">/</span>
             <kbd

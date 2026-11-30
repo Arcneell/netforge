@@ -100,9 +100,9 @@ const isDisabled = computed(() => !loading.value && status.value?.enabled === fa
            whole app — say what it costs and where the switch lives. -->
       <p
         v-if="isDisabled"
-        class="mt-5 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/[0.06] px-3 py-2.5 text-sm text-fg"
+        class="mt-5 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/6 px-3 py-2.5 text-sm text-fg"
       >
-        <AlertTriangle class="w-4 h-4 text-warning flex-shrink-0 mt-0.5" aria-hidden="true" />
+        <AlertTriangle class="w-4 h-4 text-warning shrink-0 mt-0.5" aria-hidden="true" />
         <span>{{ t('ai.settings.envHint') }}</span>
       </p>
 
@@ -141,10 +141,10 @@ const isDisabled = computed(() => !loading.value && status.value?.enabled === fa
         >
           <CheckCircle2
             v-if="lastTest.ok"
-            class="w-5 h-5 text-success flex-shrink-0 mt-0.5"
+            class="w-5 h-5 text-success shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <XCircle v-else class="w-5 h-5 text-danger flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <XCircle v-else class="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
           <div class="min-w-0 flex-1">
             <p class="text-base font-medium" :class="lastTest.ok ? 'text-success' : 'text-danger'">
               {{ lastTest.ok ? t('ai.settings.testOk') : t('ai.settings.testKo') }}
@@ -152,7 +152,7 @@ const isDisabled = computed(() => !loading.value && status.value?.enabled === fa
                 · {{ lastTest.latency_ms }} ms
               </span>
             </p>
-            <p v-if="lastTest.error" class="text-xs text-fg-muted mt-1 font-mono break-words">
+            <p v-if="lastTest.error" class="text-xs text-fg-muted mt-1 font-mono wrap-break-word">
               {{ lastTest.error }}
             </p>
           </div>

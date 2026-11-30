@@ -360,7 +360,7 @@ function entityLabel(e: InsightEntityRef): string {
         class="text-xs flex items-center gap-1.5"
         :class="stale ? 'text-warning' : 'text-fg-muted'"
       >
-        <RefreshCw class="w-3 h-3 flex-shrink-0" aria-hidden="true" />
+        <RefreshCw class="w-3 h-3 shrink-0" aria-hidden="true" />
         <span>{{ t('ai.advisor.runAge', { age: ageLabel(runCreatedAt) }) }}</span>
         <span v-if="stale" class="font-medium">· {{ t('ai.advisor.staleHint') }}</span>
       </p>
@@ -379,7 +379,7 @@ function entityLabel(e: InsightEntityRef): string {
       <div v-for="s in summary" :key="s.severity" class="flex items-center gap-2">
         <component
           :is="severityIcon[s.severity]"
-          class="w-4 h-4 flex-shrink-0"
+          class="w-4 h-4 shrink-0"
           :class="severityText[s.severity]"
           :stroke-width="1.9"
           aria-hidden="true"
@@ -476,7 +476,7 @@ function entityLabel(e: InsightEntityRef): string {
           <h2 class="nf-section-title flex items-center gap-2 mb-3">
             <component
               :is="severityIcon[group.severity]"
-              class="w-4 h-4 flex-shrink-0"
+              class="w-4 h-4 shrink-0"
               :class="severityText[group.severity]"
               :stroke-width="1.9"
               aria-hidden="true"
@@ -552,7 +552,7 @@ function entityLabel(e: InsightEntityRef): string {
                     >
                       <component
                         :is="entityIcon[e.type] ?? Server"
-                        class="w-3 h-3 flex-shrink-0"
+                        class="w-3 h-3 shrink-0"
                         aria-hidden="true"
                       />
                       {{ entityLabel(e) }}

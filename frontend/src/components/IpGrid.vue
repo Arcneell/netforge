@@ -249,7 +249,7 @@ watch(
     <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pb-3 mb-4 border-b border-border">
       <span v-for="status in STATUSES" :key="status" class="inline-flex items-center gap-2">
         <span
-          :class="['inline-block w-3 h-3 rounded flex-shrink-0', legendSwatchClass[status]]"
+          :class="['inline-block w-3 h-3 rounded shrink-0', legendSwatchClass[status]]"
           aria-hidden="true"
         />
         <span class="nf-label">{{ statusLabel[status] }}</span>

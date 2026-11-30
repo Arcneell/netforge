@@ -138,13 +138,13 @@ const errorQuery = ref('')
         v-model="mode"
         :options="modeOptions"
         :aria-label="t('import.modeAria')"
-        class="flex-shrink-0"
+        class="shrink-0"
       />
       <p
         v-if="pendingMapping && pendingMappingEntity === entity"
         class="inline-flex items-center gap-2 text-xs text-primary-700 dark:text-primary-300 bg-primary-500/10 border border-primary-500/30 rounded-md px-3 py-1.5"
       >
-        <Wand2 class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+        <Wand2 class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         {{ t('ai.csvMapping.pendingNotice') }}
       </p>
     </div>

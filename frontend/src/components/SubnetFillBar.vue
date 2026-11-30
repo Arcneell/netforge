@@ -73,7 +73,7 @@ const barWidth = computed(() => ({ width: `${ratio.value * 100}%` }))
 
   <span v-else class="inline-flex items-center gap-2.5" :title="`${used} / ${usable}`">
     <span
-      :class="['h-1.5 rounded-full bg-border overflow-hidden flex-shrink-0', barClass]"
+      :class="['h-1.5 rounded-full bg-border overflow-hidden shrink-0', barClass]"
       role="progressbar"
       :aria-valuenow="percent"
       :aria-valuetext="`${used} / ${usable}`"

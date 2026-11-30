@@ -129,7 +129,7 @@ function renderMarkdown(src: string): string {
   <!-- eslint-disable vue/no-v-html -->
   <div
     :class="[
-      'text-base leading-relaxed max-w-[70ch] break-words',
+      'text-base leading-relaxed max-w-[70ch] wrap-break-word',
       role === 'assistant' ? 'text-fg' : 'text-fg rounded-lg bg-muted px-3.5 py-2.5 inline-block',
     ]"
     @click="onInlineClick"

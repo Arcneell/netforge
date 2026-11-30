@@ -75,7 +75,7 @@ const { t } = useI18n()
            primary action must never be somewhere you have to go looking for.
            The negative margins let the bar span the page gutters. -->
       <div
-        class="sticky bottom-0 z-10 -mx-4 sm:-mx-8 mt-8 px-4 sm:px-8 py-4 border-t border-border bg-bg/90 backdrop-blur-sm flex items-center gap-2"
+        class="sticky bottom-0 z-10 -mx-4 sm:-mx-8 mt-8 px-4 sm:px-8 py-4 border-t border-border bg-bg/90 backdrop-blur-xs flex items-center gap-2"
       >
         <div v-if="$slots['actions-start']" class="mr-auto flex items-center gap-2">
           <slot name="actions-start" />

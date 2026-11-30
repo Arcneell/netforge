@@ -366,11 +366,11 @@ function pct(n: number): string {
       <!-- Key. Two swatches, because the band carries exactly two signals. -->
       <div class="flex items-center gap-4">
         <span class="nf-legend text-plate-fg-muted flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 bg-primary-700 flex-shrink-0" aria-hidden="true" />
+          <span class="w-2.5 h-2.5 bg-primary-700 shrink-0" aria-hidden="true" />
           {{ t('dashboard.band.legendBlocks') }}
         </span>
         <span class="nf-legend text-plate-fg-muted flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 bg-primary-400 flex-shrink-0" aria-hidden="true" />
+          <span class="w-2.5 h-2.5 bg-primary-400 shrink-0" aria-hidden="true" />
           {{ t('dashboard.band.legendUsed') }}
         </span>
       </div>
@@ -383,7 +383,7 @@ function pct(n: number): string {
         <span
           v-for="i in CELLS"
           :key="`sk-${i}`"
-          class="flex-1 min-w-0 self-end h-1.5 bg-plate-fg/[0.10]"
+          class="flex-1 min-w-0 self-end h-1.5 bg-plate-fg/10"
           aria-hidden="true"
         />
       </div>
@@ -481,7 +481,7 @@ function pct(n: number): string {
       <!-- The readout. Fixed position, fixed height, never empty: with no cursor
            it reports the whole estate. -->
       <div
-        class="mt-4 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 border-t border-plate-border min-h-[2.75rem] flex items-center"
+        class="mt-4 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 border-t border-plate-border min-h-11 flex items-center"
         aria-live="polite"
       >
         <p v-if="activeCell" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-base">

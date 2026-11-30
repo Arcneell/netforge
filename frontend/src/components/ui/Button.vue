@@ -55,7 +55,7 @@ const classes = computed(() => [
   // The press. A real button travels; 1px is enough to feel it and little
   // enough that it never disturbs the row it sits in.
   'active:translate-y-px active:shadow-none',
-  'focus:outline-none focus-visible:outline-none focus-visible:shadow-ring focus-visible:border-primary-600',
+  'focus:outline-clear focus-visible:outline-clear focus-visible:shadow-ring focus-visible:border-primary-600',
   'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
   variantClasses[props.variant],
   sizeClasses[props.size],

@@ -92,7 +92,7 @@ async function onPickConversation(id: number): Promise<void> {
         class="nf-card border-l-[3px] border-l-warning p-4 mb-4 flex items-start gap-3"
       >
         <AlertTriangle
-          class="w-4 h-4 text-warning flex-shrink-0 mt-0.5"
+          class="w-4 h-4 text-warning shrink-0 mt-0.5"
           :stroke-width="1.9"
           aria-hidden="true"
         />

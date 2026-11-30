@@ -273,7 +273,7 @@ const breadcrumb = computed(() => [
       </template>
       <Skeleton v-if="loading" width="100%" height="4rem" rounded="md" />
       <template v-else>
-        <div class="flex flex-wrap items-center gap-1.5 min-h-[1.5rem]">
+        <div class="flex flex-wrap items-center gap-1.5 min-h-6">
           <span
             v-for="vlanId in taggedVlanIds"
             :key="vlanId"
