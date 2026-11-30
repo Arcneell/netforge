@@ -31,8 +31,9 @@ view. Runs on your own hardware. No SaaS tier, no telemetry, no account.
   native + tagged VLANs, connected devices, cable records.
 - **Topology** — Vue Flow graph that folds: one strip per site with the
   inter-site cables between them, unfold a site for its core→access flow,
-  servers on their own rack plates with their patch point, other devices folded into per-switch slots. Server-side filters, PNG export, plus
-  a List view as the accessible equivalent.
+  servers on their own rack plates with their patch point, other devices
+  folded into per-switch slots. Server-side filters, PNG export, plus a List
+  view as the accessible equivalent.
 - **Audit trail** — every mutation with a before/after diff, written in the same
   transaction as the change it describes so it cannot drift. Outbound webhooks
   (Slack / Mattermost / Teams) delivered via an outbox that survives a crash.

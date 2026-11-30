@@ -180,7 +180,7 @@ netforge/
 - **Nodes are Vue components in the DOM** — design tokens (CSS custom
   properties) style them directly in both themes, plates are keyboard-focusable
   with real `aria-label`s, and Playwright can assert on the graph itself.
-  (v1 used Cytoscape.js: a canvas that could not read CSS vars, needed a
+  (The v1 engine was a canvas: it could not read CSS vars, needed a
   hand-mirrored hex palette, and had to be `aria-hidden`.)
 - **Nested containers** (`parentNode` + `extent`) — sites and rooms render as
   group boxes around the switches and devices they hold. The hierarchy is

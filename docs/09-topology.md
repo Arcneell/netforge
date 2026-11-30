@@ -14,9 +14,9 @@ The core design constraint is **readability under load**: a mid-size estate has 
 - `@dagrejs/dagre`: synchronous layered layout, run per site band.
 - `html-to-image`: PNG export of the rendered DOM.
 
-Why not Cytoscape.js anymore (the v1 engine):
+Why not a canvas anymore (the v1 engine):
 
-- **Nodes are Vue components in the DOM.** Design tokens (CSS custom properties) apply directly, so both themes work with zero duplicated colour tables, and the theme flip costs nothing. Cytoscape painted to a canvas that could not read CSS vars, forcing a hand-mirrored hex palette.
+- **Nodes are Vue components in the DOM.** Design tokens (CSS custom properties) apply directly, so both themes work with zero duplicated colour tables, and the theme flip costs nothing. The old canvas painted pixels that could not read CSS vars, forcing a hand-mirrored hex palette.
 - **Accessibility.** Every plate is a focusable `role="button"` with an `aria-label`; the old canvas was `aria-hidden` and pointer-only.
 - **Testability.** Playwright asserts on the graph itself now, not on side channels.
 - **Bundle.** The topology chunk dropped from ~565 kB to ~270 kB minified.
