@@ -40,7 +40,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.1",
     "@vitejs/plugin-vue": "^6.0.8",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/eslint-config-prettier": "^10.1.0",
     "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/test-utils": "^2.4.11",
@@ -53,7 +53,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "vite": "^8.1.5",
-    "vitest": "^4.1.10",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   }
 }
