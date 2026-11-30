@@ -28,6 +28,8 @@ import TopologyFlow from '@/components/topology/TopologyFlow.vue'
 import TopologyFilters from '@/components/topology/TopologyFilters.vue'
 import TopologyLegend from '@/components/topology/TopologyLegend.vue'
 import TopologyInspector from '@/components/topology/TopologyInspector.vue'
+import { inspectorLayoutClass } from '@/components/topology/inspectorLayout'
+import { toggleBandState, useBandFoldInit } from '@/components/topology/bandFold'
 import TopologyListView from '@/components/topology/TopologyListView.vue'
 import { useTopologyGraph } from '@/components/topology/useTopologyGraph'
 import LinkEditor from '@/components/editors/LinkEditor.vue'
@@ -121,6 +123,8 @@ const {
   bandIds,
   deviceGroupOf,
   bandOf,
+  revealedBandId,
+  revealedGroupId,
 } = useTopologyGraph({ response: graph, expandedGroups, collapsedBands, selectedId })
 
 // ---------------------------------------------------------------------------
@@ -216,18 +220,16 @@ watch([siteFilter, roomFilter, vlanFilter, showDevices], () => {
  * site you came for. A single-site deployment has nothing to summarise, so
  * it opens straight onto its switches.
  *
- * `bandIds` is derived from the same build as the fold state, so the guard
- * on the payload identity is what stops this from re-running on every fold.
+ * A reload with the same filters (a saved link) keeps the user's fold state;
+ * only a changed filter set starts over.
  */
-let bandsInitialisedFor: TopologyResponse | null = null
-watch(
-  [bandIds, graph],
-  () => {
-    if (bandsInitialisedFor === graph.value) return
-    bandsInitialisedFor = graph.value
-    collapsedBands.value = bandIds.value.length > 1 ? new Set(bandIds.value) : new Set()
-  },
-  { immediate: true },
+useBandFoldInit(
+  graph,
+  bandIds,
+  computed(() =>
+    [siteFilter.value, roomFilter.value, vlanFilter.value, showDevices.value].join(':'),
+  ),
+  collapsedBands,
 )
 
 const allBandsFolded = computed(
@@ -338,6 +340,12 @@ function clearSelection() {
 }
 
 function toggleGroup(id: string) {
+  // A plate the selection is revealing looks open; folding it means dropping
+  // the selection, the stored state is already "folded".
+  if (id === revealedGroupId.value) {
+    selectedId.value = null
+    return
+  }
   const next = new Set(expandedGroups.value)
   if (next.has(id)) {
     next.delete(id)
@@ -356,15 +364,10 @@ function toggleGroup(id: string) {
  * have not been measured yet.
  */
 function toggleBand(id: string) {
-  const next = new Set(collapsedBands.value)
-  if (next.has(id)) {
-    next.delete(id)
-  } else {
-    next.add(id)
-    if (selectedId.value && bandOf(selectedId.value) === id) selectedId.value = null
-  }
+  const { collapsed, folds } = toggleBandState(collapsedBands.value, id, revealedBandId.value)
+  if (folds && selectedId.value && bandOf(selectedId.value) === id) selectedId.value = null
   flowRef.value?.refit()
-  collapsedBands.value = next
+  collapsedBands.value = collapsed
 }
 
 function setAllBands(folded: boolean) {
@@ -612,9 +615,9 @@ async function onLinkSaved() {
       </EmptyState>
     </div>
 
-    <div v-else class="relative flex-1 min-h-0">
+    <div v-else class="relative flex-1 min-h-0 flex">
       <!-- ------------------------------ Graph ------------------------------ -->
-      <div v-if="viewMode === 'graph'" class="h-full flex flex-col">
+      <div v-if="viewMode === 'graph'" class="h-full flex flex-col flex-1 min-w-0">
         <TopologyFlow
           ref="flowRef"
           class="flex-1 min-h-0"
@@ -631,7 +634,7 @@ async function onLinkSaved() {
       </div>
 
       <!-- ------------------------------ List ------------------------------- -->
-      <div v-else class="h-full overflow-y-auto px-4 sm:px-6 py-4">
+      <div v-else class="h-full flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-4">
         <TopologyListView
           :nodes="nodes"
           :edges="edges"
@@ -644,9 +647,8 @@ async function onLinkSaved() {
       </div>
 
       <!-- ---------------------------- Inspector ---------------------------- -->
-      <!-- A floating panel that exists only while something is selected — an
-           always-reserved column was a fifth of the screen spent mostly on
-           "nothing selected". -->
+      <!-- Exists only while something is selected. Floats over the graph; a
+           reserved side column next to the list so it never covers the tables. -->
       <Transition
         enter-active-class="transition duration-150 ease-panel"
         enter-from-class="opacity-0 translate-x-2"
@@ -657,7 +659,7 @@ async function onLinkSaved() {
       >
         <TopologyInspector
           v-if="hasSelection"
-          class="absolute top-3 end-3 z-10 w-[22rem] max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] overflow-y-auto bg-surface/95 backdrop-blur-sm"
+          :class="inspectorLayoutClass(viewMode)"
           :node="selectedNode"
           :edge="selectedEdge"
           :neighbours="selectedNeighbours"

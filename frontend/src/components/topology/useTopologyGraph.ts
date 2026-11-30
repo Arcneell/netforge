@@ -70,6 +70,10 @@ export interface UseTopologyGraph {
   deviceGroupOf: (id: string) => string | null
   /** Band holding this node or edge, if any. */
   bandOf: (id: string) => string | null
+  /** Band the selection is showing open although the user folded it. */
+  revealedBandId: ComputedRef<string | null>
+  /** Device-group plate the selection is showing open although it is folded. */
+  revealedGroupId: ComputedRef<string | null>
 }
 
 // ---------------------------------------------------------------------------
@@ -1113,5 +1117,7 @@ export function useTopologyGraph(options: UseTopologyGraphOptions): UseTopologyG
     bandIds: computed(() => built.value.bandIds),
     deviceGroupOf,
     bandOf: (id: string) => built.value.bandOfElement.get(id) ?? null,
+    revealedBandId: revealBandId,
+    revealedGroupId: revealGroupId,
   }
 }

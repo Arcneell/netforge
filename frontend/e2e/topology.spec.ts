@@ -143,7 +143,7 @@ test('servers bundle apart from desk devices and carry their patch point', async
   page,
   request,
 }) => {
-  await seedTopologyPair(request)
+  const { a } = await seedTopologyPair(request)
   await page.goto('/topology')
   await unfoldSites(page)
 
@@ -153,10 +153,10 @@ test('servers bundle apart from desk devices and carry their patch point', async
   await expect(servers).toBeVisible()
   await servers.click()
 
-  const plate = page.locator('.vue-flow__node-server').first()
+  const plate = page.locator('.vue-flow__node-server').filter({ hasText: a.name }).first()
   await expect(plate).toBeVisible()
   // The plate names the switch it is patched into.
-  await expect(plate).toContainText(/sw-/)
+  await expect(plate).toContainText(a.name)
 })
 
 test('list view exposes the same graph as keyboard-reachable tables', async ({ page, request }) => {

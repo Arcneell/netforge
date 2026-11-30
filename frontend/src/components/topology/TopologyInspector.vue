@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Network, Pencil, Trash2, X as XIcon } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -37,6 +37,17 @@ const formatSpeed = useSpeedFormat()
 
 const hasSelection = computed(() => !!(props.node || props.edge))
 
+// Escape closes the panel from anywhere on the page: in list mode focus sits
+// on the row that was clicked, not inside the panel. A key press a dialog or
+// dropdown already handled (or that happens inside a dialog) is left alone.
+function onKeydown(ev: KeyboardEvent) {
+  if (ev.key !== 'Escape' || ev.defaultPrevented || !hasSelection.value) return
+  if ((ev.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return
+  emit('close')
+}
+onMounted(() => document.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
 /** Port utilisation: the number that decides if this switch can take another drop. */
 const portUtilisation = computed(() => {
   if (!props.node?.ports_total) return null
@@ -50,7 +61,7 @@ const portUtilisation = computed(() => {
        coin toss for whoever is trying to reach the details panel. -->
   <!-- Positioning (floating panel, column, …) is the parent's business —
        this component only owns its card surface. -->
-  <aside class="nf-card p-5" aria-live="polite" :aria-label="t('topology.inspector.region')">
+  <aside class="nf-card p-5" :aria-label="t('topology.inspector.region')">
     <div v-if="!hasSelection" class="text-center py-8">
       <Network class="w-5 h-5 text-fg-subtle mx-auto" :stroke-width="1.75" aria-hidden="true" />
       <p class="nf-legend mt-3">{{ t('topology.inspector.title') }}</p>
@@ -59,7 +70,9 @@ const portUtilisation = computed(() => {
 
     <template v-else>
       <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
+        <!-- Only the title announces: the rest of the panel is reference
+             data, re-reading it all on every selection is noise. -->
+        <div class="min-w-0" aria-live="polite">
           <span class="nf-legend">
             {{ node ? t(`topology.kinds.${node.kind}`) : t(`topology.edgeKinds.${edge!.kind}`) }}
           </span>
