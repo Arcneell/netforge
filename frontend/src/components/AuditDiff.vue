@@ -168,8 +168,7 @@ const isSingleSided = computed(() => onlyCreate.value || onlyDelete.value)
           <pre
             v-if="d.hasBefore"
             class="font-mono text-xs text-fg whitespace-pre-wrap break-words m-0 max-h-64 overflow-auto"
-            >{{ fmt(d.before) }}</pre
-          >
+            >{{ fmt(d.before) }}</pre>
           <span v-else class="text-fg-subtle text-xs italic">—</span>
         </div>
 
@@ -201,8 +200,7 @@ const isSingleSided = computed(() => onlyCreate.value || onlyDelete.value)
           <pre
             v-if="d.hasAfter"
             class="font-mono text-xs text-fg whitespace-pre-wrap break-words m-0 max-h-64 overflow-auto"
-            >{{ fmt(d.after) }}</pre
-          >
+            >{{ fmt(d.after) }}</pre>
           <span v-else class="text-fg-subtle text-xs italic">—</span>
         </div>
       </div>
