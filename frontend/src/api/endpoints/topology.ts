@@ -20,7 +20,7 @@ export interface TopologyQuery {
 
 export const topologyApi = {
   /**
-   * Returns the graph in Cytoscape element shape: `{ nodes, edges, stats }`.
+   * Returns the graph as `{ nodes, edges, stats }` element wrappers.
    * Nodes carry a `parent` id so sites and rooms render as compound group
    * boxes without the client reconstructing the hierarchy.
    */

@@ -163,7 +163,7 @@ Physical cable inventory, one-to-one with a `Link` via `link_id` (`null` = in st
 
 | Method | Path | Description |
 |---------|--------|-------------|
-| GET | `/api/topology` | Graph in Cytoscape element format: `{ nodes, edges, stats, truncated }` |
+| GET | `/api/topology` | Graph as element wrappers: `{ nodes, edges, stats, truncated }` |
 
 Query parameters, all optional:
 
@@ -174,9 +174,9 @@ Query parameters, all optional:
 | `vlan_id` | Keep only switches carrying this VLAN (native or tagged) on at least one port. Every link **between** those switches is still returned — filtering edges too would hide the cable that actually carries the VLAN |
 | `include_devices` | Default `true`. Set `false` for a switch-only backbone view |
 
-Four node kinds share one payload. `site` and `room` are compound *group*
+Four node kinds share one payload. `site` and `room` are *group*
 nodes; `switch` and `device` are leaves that name their room in `parent`, so
-Cytoscape draws the grouping without the client rebuilding the hierarchy.
+the client draws the grouping without rebuilding the hierarchy.
 `id` is prefixed because element ids share one namespace across four tables;
 `entity_id` carries the un-prefixed PK for navigation.
 

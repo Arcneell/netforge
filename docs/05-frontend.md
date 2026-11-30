@@ -9,7 +9,7 @@
 - **Pinia** for state
 - **Tailwind CSS** for styling (no heavyweight component library — everything is simple and custom)
 - **Axios** for HTTP
-- **Cytoscape.js** for topology
+- **Vue Flow** (`@vue-flow/core` + `@dagrejs/dagre`) for topology
 - **openapi-typescript** to generate TS types from the FastAPI OpenAPI schema
 
 ## `frontend/src/` layout
@@ -53,7 +53,8 @@ src/
 │   ├── PortEditor.vue         # port CRUD modal
 │   ├── VlanBadge.vue          # colored VLAN pill
 │   ├── SwitchCard.vue         # switch summary card
-│   ├── TopologyCanvas.vue     # Cytoscape wrapper
+│   ├── topology/              # Vue Flow graph: TopologyFlow, nodes/, edges/,
+│   │                          #   filters, legend, inspector, list view, transform
 │   ├── AuditDiff.vue          # before/after JSON diff display
 │   ├── CsvDropzone.vue        # drag & drop upload
 │   ├── ConfirmDialog.vue      # generic confirmation modal
@@ -139,6 +140,14 @@ transform underneath. `prefers-reduced-motion` disables all of it globally.
 **Page shell.** Every view opens with
 `<div class="px-4 py-8 sm:px-8 max-w-[1400px] mx-auto nf-stagger">` and a
 `<PageHeader>`.
+
+The one exception is `TopologyView`, which is a full-bleed console: a 56 px
+command bar (title, stat chips, warnings, actions), a 48 px control bar
+(filters, canvas tools, view switch), the canvas taking every remaining
+pixel, and a legend rail on the bottom edge. The inspector floats over the
+canvas only while something is selected. A centred column with stat tiles and
+a permanently reserved side panel spent roughly 40% of the window on chrome
+for a view whose entire job is the drawing.
 
 ## Creating and editing
 
@@ -242,12 +251,16 @@ Sortable table with:
 
 ### TopologyView
 
-Full page, `TopologyCanvas.vue` Cytoscape:
+Full page, `components/topology/` (Vue Flow):
 
-- Switch nodes (icons per vendor).
-- Edges: links with thickness proportional to speed.
-- Right-hand side panel: details of the selected node/edge.
-- Controls: layout (dagre / cose / breadthfirst), filter by site, zoom/fit, PNG export.
+- One band per site, folded to a summary strip until you open it; switch
+  plates flowing left to right by tier; devices folded into "N devices"
+  slots that open and close in place.
+- Edges: cables with thickness by speed and dash by media; port/speed label
+  on hover.
+- Right-hand inspector: details of the selected node/edge.
+- Controls: filters (site / room / VLAN / devices), zoom/fit, re-layout,
+  PNG export.
 
 ### ImportView
 

@@ -1,14 +1,14 @@
-"""Topology graph response — Cytoscape.js element format.
+"""Topology graph response — `{ data: {...} }` element wrappers.
 
 Shape notes
 -----------
-Nodes carry a `parent` id, which is how Cytoscape draws compound (grouped)
-nodes: a switch whose `parent` is `"room-3"` renders inside that room's box,
+Nodes carry a `parent` id, which is how the frontend draws grouped nodes:
+a switch whose `parent` is `"room-3"` renders inside that room's box,
 and the room's own `parent` puts that box inside its site. The frontend needs
 no grouping logic of its own — the hierarchy is in the payload.
 
 `id` is a prefixed string rather than the raw integer PK because a single
-graph mixes four entity tables, and Cytoscape element ids share one
+graph mixes four entity tables, and element ids share one
 namespace. `entity_id` carries the un-prefixed PK for callers that need to
 navigate to the entity's own page.
 """

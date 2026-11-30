@@ -782,14 +782,20 @@
     }
   },
   "topology": {
-    "subtitle": "Comment vos sites, commutateurs et équipements sont réellement câblés.",
-    "layout": "Disposition",
-    "layouts": {
-      "dagre": "Hiérarchique",
-      "cose": "Forces dirigées",
-      "breadthfirst": "Largeur d'abord",
-      "circle": "Cercle",
-      "grid": "Grille"
+    "band": {
+      "unplaced": "Sans site",
+      "switches": "{count} comm.",
+      "expand": "Déplier le site",
+      "collapse": "Replier le site",
+      "foldAll": "Replier tous les sites",
+      "unfoldAll": "Déplier tous les sites"
+    },
+    "group": {
+      "devices": "1 équipement | {count} équipements",
+      "unassigned": "Sans raccordement",
+      "expand": "Afficher ou masquer les équipements",
+      "collapse": "Masquer les équipements",
+      "servers": "1 serveur | {count} serveurs"
     },
     "view": {
       "label": "Mode d'affichage",
@@ -815,7 +821,8 @@
       "site": "Site",
       "room": "Salle",
       "switch": "Commutateur",
-      "device": "Équipement"
+      "device": "Équipement",
+      "server": "Serveur"
     },
     "edgeKinds": {
       "link": "Câble",
@@ -829,7 +836,9 @@
     },
     "legend": {
       "title": "Légende",
-      "isolated": "Rien de raccordé"
+      "isolated": "Rien de raccordé",
+      "crossSite": "Entre sites",
+      "server": "Serveur"
     },
     "table": {
       "nodesHeading": "Commutateurs et équipements",
@@ -856,6 +865,12 @@
       "title": "Rien à cartographier pour l'instant",
       "body": "Le graphe dessine les commutateurs, les équipements qui y sont branchés et les câbles entre eux. Ajoutez un commutateur pour commencer.",
       "cta": "Aller aux commutateurs"
+    },
+    "edge": {
+      "bundle": "1 câble | {count} câbles"
+    },
+    "server": {
+      "noUplink": "Aucun port enregistré"
     }
   },
   "cable": {

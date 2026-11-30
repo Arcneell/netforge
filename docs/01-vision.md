@@ -35,7 +35,7 @@ Netforge centralizes all of this in a single web interface, with a graph view fo
 - Management of **switches** (model, location, management IP, port count).
 - Management of **ports** per switch (number, label, access/trunk VLAN, state, connected device).
 - Management of **links** between switches (uplink/downlink) to compute topology.
-- **Topology view** rendered with Cytoscape.js (drag, zoom, click on a node → details).
+- **Topology view** rendered with Vue Flow (drag, zoom, click on a node → details, devices aggregated into expandable groups).
 - **CSV import** per entity type (quick bootstrap from existing Excel files).
 - **CSV export** for every table (backup / sharing outside the tool).
 - **Pluggable SSO auth** (generic OIDC — Entra ID, Keycloak, Authentik, Google Workspace, … — or GitHub OAuth; see [06-auth.md](06-auth.md)) multi-user, 2 roles: `viewer` (read) and `admin` (write). Personal access tokens (`Authorization: Bearer`) cover scripted/CI access.
