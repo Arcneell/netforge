@@ -14,7 +14,7 @@ from collections.abc import AsyncIterator, Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -101,11 +101,9 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
 
     buf = io.StringIO()
     writer = csv.writer(buf, delimiter=";", quoting=csv.QUOTE_MINIMAL)
-
-    # Declared once up front: each `elif` branch below reuses these two names
-    # for a differently-shaped query and result set, and without a widening
-    # declaration the checker pins them to whichever branch it reads first.
-    q: Select[Any]
+    # Declared once up front: each `elif` branch below reuses `rows` for a
+    # differently-shaped result set; each query gets its own name because
+    # SQLAlchemy 2.1 types `Select` per column tuple, so no one annotation fits.
     rows: Sequence[Any]
 
     if entity == "sites":
@@ -116,12 +114,12 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
 
     elif entity == "rooms":
         yield "﻿" + _line(writer, buf, ["site_code", "code", "description"])
-        q = (
+        rooms_q = (
             select(Room, Site.code)
             .join(Site, Room.site_id == Site.id)
             .order_by(Site.code, Room.code)
         )
-        for room, site_code in (await db.execute(q)).all():
+        for room, site_code in (await db.execute(rooms_q)).all():
             yield _line(
                 writer,
                 buf,
@@ -152,13 +150,13 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
                 "dhcp_enabled", "dhcp_range_start", "dhcp_range_end",
             ],
         )
-        q = (
+        subnets_q = (
             select(Subnet, Site.code, Vlan.vlan_id)
             .join(Site, Subnet.site_id == Site.id)
             .outerjoin(Vlan, Subnet.vlan_id == Vlan.id)
             .order_by(Subnet.cidr)
         )
-        for subnet, site_code, vlan_public_id in (await db.execute(q)).all():
+        for subnet, site_code, vlan_public_id in (await db.execute(subnets_q)).all():
             yield _line(
                 writer,
                 buf,
@@ -180,12 +178,12 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
             buf,
             ["address", "status", "hostname", "mac", "device_name", "description"],
         )
-        q = (
+        ips_q = (
             select(Ip, Device.name)
             .outerjoin(Device, Ip.device_id == Device.id)
             .order_by(Ip.address)
         )
-        for ip, device_name in (await db.execute(q)).all():
+        for ip, device_name in (await db.execute(ips_q)).all():
             yield _line(
                 writer,
                 buf,
@@ -205,13 +203,13 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
             buf,
             ["name", "type", "vendor", "model", "serial", "site_code", "room_code", "description"],
         )
-        q = (
+        devices_q = (
             select(Device, Site.code.label("site_code"), Room.code.label("room_code"))
             .outerjoin(Room, Device.room_id == Room.id)
             .outerjoin(Site, Room.site_id == Site.id)
             .order_by(Device.name)
         )
-        for device, site_code, room_code in (await db.execute(q)).all():
+        for device, site_code, room_code in (await db.execute(devices_q)).all():
             yield _line(
                 writer,
                 buf,
@@ -237,13 +235,13 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
                 "firmware_version",
             ],
         )
-        q = (
+        switches_q = (
             select(Switch, Site.code.label("site_code"), Room.code.label("room_code"))
             .outerjoin(Room, Switch.room_id == Room.id)
             .outerjoin(Site, Room.site_id == Site.id)
             .order_by(Switch.name)
         )
-        for sw, site_code, room_code in (await db.execute(q)).all():
+        for sw, site_code, room_code in (await db.execute(switches_q)).all():
             yield _line(
                 writer,
                 buf,
@@ -271,7 +269,7 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
                 "notes",
             ],
         )
-        q = (
+        ports_q = (
             select(Port, Switch.name)
             .join(Switch, Port.switch_id == Switch.id)
             .options(
@@ -282,7 +280,7 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
             )
             .order_by(Switch.name, Port.number)
         )
-        for port, switch_name in (await db.execute(q)).all():
+        for port, switch_name in (await db.execute(ports_q)).all():
             tagged = ",".join(
                 str(pv.vlan.vlan_id)
                 for pv in port.tagged_vlans
@@ -321,7 +319,7 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
         Port_b = Port.__table__.alias("port_b")
         Switch_a = Switch.__table__.alias("switch_a")
         Switch_b = Switch.__table__.alias("switch_b")
-        q = (
+        links_q = (
             select(
                 Link,
                 Switch_a.c.name.label("switch_a_name"),
@@ -335,7 +333,7 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
             .join(Switch_b, Port_b.c.switch_id == Switch_b.c.id)
             .order_by(Link.id)
         )
-        for link, sa, pa, sb, pb in (await db.execute(q)).all():
+        for link, sa, pa, sb, pb in (await db.execute(links_q)).all():
             yield _line(
                 writer,
                 buf,

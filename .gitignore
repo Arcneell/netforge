@@ -57,9 +57,6 @@ demo-bundle.zip
 # OS
 Thumbs.db
 
-# code-review-graph local index
-.code-review-graph/
-
 # Local MCP config (absolute machine paths)
 .mcp.json
 
@@ -80,4 +77,3 @@ GEMINI.md
 QODER.md
 opencode.jsonc
 .github/copilot-instructions.md
-.github/code-review-graph.instruction.md
