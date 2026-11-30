@@ -86,13 +86,22 @@ async function prepare(page: Page, theme: (typeof THEMES)[number]) {
 async function settle(page: Page) {
   await page.waitForLoadState('networkidle')
   await page.evaluate(() => document.fonts.ready)
-  // Let post-network renders (Vue Flow layout, lazy chunks) flush.
-  await page.waitForTimeout(400)
+  // Let post-network renders (Vue Flow layout, lazy chunks, form option lists
+  // that fill in after their own fetch) flush: wait until the DOM stops
+  // changing for three consecutive samples.
+  let last = -1
+  let stable = 0
+  for (let i = 0; i < 40 && stable < 3; i++) {
+    await page.waitForTimeout(150)
+    const size = await page.evaluate(() => document.body.innerHTML.length)
+    stable = size === last ? stable + 1 : 0
+    last = size
+  }
 }
 
 async function shot(page: Page, name: string, theme: string) {
   await settle(page)
-  await expect(page).toHaveScreenshot(`${name}-${theme}.png`, {
+  await expect.soft(page).toHaveScreenshot(`${name}-${theme}.png`, {
     animations: 'disabled',
     caret: 'hide',
     maxDiffPixelRatio: 0.01,
