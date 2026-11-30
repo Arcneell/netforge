@@ -77,3 +77,6 @@ GEMINI.md
 QODER.md
 opencode.jsonc
 .github/copilot-instructions.md
+
+# Playwright visual-regression baselines (OS-specific, local only; see frontend/e2e/visual.spec.ts)
+frontend/e2e/visual.spec.ts-snapshots/

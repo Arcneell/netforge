@@ -33,6 +33,11 @@ export default defineConfig({
   // flake for reasons unrelated to the code. Opt in explicitly:
   //   E2E_NAV_LATENCY=1 npx playwright test e2e/nav-latency.spec.ts --reporter=list
   testIgnore: process.env.E2E_NAV_LATENCY ? undefined : /nav-latency\.spec\.ts/,
+  // `visual.spec.ts` is a migration harness: its baselines are OS-specific and
+  // git-ignored, so it never runs by default or in CI. Opt in with
+  //   VISUAL=1 npx playwright test e2e/visual.spec.ts
+  // (see the header of that file).
+  grepInvert: process.env.VISUAL ? undefined : /@visual/,
   // Fails fast with a clear message if the docker-compose dev stack isn't up
   // — see e2e/global-setup.ts for why this is a globalSetup ping rather than
   // a `webServer` entry (docker-compose here, not a single spawnable process).
