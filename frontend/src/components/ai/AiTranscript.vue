@@ -38,7 +38,7 @@ defineExpose({ scrollToBottom })
 </script>
 
 <template>
-  <div ref="scrollerRef" class="nf-card overflow-y-auto min-h-[18rem] max-h-[min(60vh,42rem)] mb-3">
+  <div ref="scrollerRef" class="nf-card overflow-y-auto min-h-72 max-h-[min(60vh,42rem)] mb-3">
     <!-- Empty: explain + one-click examples -->
     <EmptyState
       v-if="turns.length === 0"
@@ -57,7 +57,7 @@ defineExpose({ scrollToBottom })
           >
             <span class="text-base text-fg leading-snug flex-1">{{ t(key) }}</span>
             <ArrowRight
-              class="w-3.5 h-3.5 text-fg-subtle flex-shrink-0 mt-0.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 ease-soft"
+              class="w-3.5 h-3.5 text-fg-subtle shrink-0 mt-0.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 ease-soft"
               aria-hidden="true"
             />
           </button>
@@ -74,7 +74,7 @@ defineExpose({ scrollToBottom })
            instant the first token lands (`pending` flips on delta #1). -->
       <div v-if="pending" class="flex gap-3 px-4 py-4 sm:px-5 sm:py-5" aria-busy="true">
         <span
-          class="flex-shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-600 text-white"
+          class="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-600 text-white"
           aria-hidden="true"
         >
           <Bot class="w-4 h-4" />

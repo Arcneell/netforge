@@ -48,7 +48,7 @@ describe('inspector layout', () => {
   it('is a reserved side column next to the list, never overlaying the tables', () => {
     const cls = inspectorLayoutClass('list')
     expect(cls).not.toContain('absolute')
-    expect(cls).toContain('flex-shrink-0')
+    expect(cls).toContain('shrink-0')
   })
 })
 

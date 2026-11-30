@@ -41,15 +41,15 @@ const nextStepMessage = computed(() => {
     <div class="flex items-start gap-3 flex-wrap">
       <CheckCircle2
         v-if="tone === 'success'"
-        class="w-5 h-5 text-success flex-shrink-0 mt-0.5"
+        class="w-5 h-5 text-success shrink-0 mt-0.5"
         aria-hidden="true"
       />
       <AlertTriangle
         v-else-if="tone === 'danger'"
-        class="w-5 h-5 text-danger flex-shrink-0 mt-0.5"
+        class="w-5 h-5 text-danger shrink-0 mt-0.5"
         aria-hidden="true"
       />
-      <Info v-else class="w-5 h-5 text-warning flex-shrink-0 mt-0.5" aria-hidden="true" />
+      <Info v-else class="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
       <div class="min-w-0 flex-1">
         <h2 class="nf-section-title">{{ title }}</h2>
         <p class="text-sm text-fg-muted mt-0.5">
@@ -71,7 +71,7 @@ const nextStepMessage = computed(() => {
       v-if="nextStepMessage"
       class="mt-4 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm text-fg"
     >
-      <ArrowRight class="w-4 h-4 text-fg-subtle flex-shrink-0 mt-0.5" aria-hidden="true" />
+      <ArrowRight class="w-4 h-4 text-fg-subtle shrink-0 mt-0.5" aria-hidden="true" />
       <span>{{ nextStepMessage }}</span>
     </p>
   </header>

@@ -90,7 +90,7 @@ function clear() {
       role="button"
       tabindex="0"
       :aria-disabled="disabled"
-      class="flex flex-col items-center justify-center gap-3 px-6 py-10 rounded-lg border-2 border-dashed text-center cursor-pointer focus:outline-none focus-visible:shadow-ring transition-colors duration-150 ease-soft"
+      class="flex flex-col items-center justify-center gap-3 px-6 py-10 rounded-lg border-2 border-dashed text-center cursor-pointer focus:outline-clear focus-visible:shadow-ring transition-colors duration-150 ease-soft"
       :class="[
         dragOver
           ? 'border-primary-500 bg-primary-500/10'
@@ -126,7 +126,7 @@ function clear() {
     <!-- Selected state: the file, its weight, and two ways out of it. -->
     <div v-else class="flex items-center gap-3 p-3 rounded-lg border border-border bg-surface">
       <span
-        class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary-500/10 text-primary-600 dark:text-primary-400 flex-shrink-0"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary-500/10 text-primary-600 dark:text-primary-400 shrink-0"
       >
         <FileSpreadsheet class="w-[18px] h-[18px]" aria-hidden="true" />
       </span>

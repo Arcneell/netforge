@@ -243,7 +243,7 @@ const pendingCount = computed(() => drafts.value.filter((d) => d.status === 'pen
               <dl class="mt-2 grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
                 <div v-for="f in payloadFields(d.payload)" :key="f.key" class="min-w-0">
                   <dt class="nf-label truncate">{{ f.key }}</dt>
-                  <dd class="text-base font-mono text-fg break-words">{{ f.value }}</dd>
+                  <dd class="text-base font-mono text-fg wrap-break-word">{{ f.value }}</dd>
                 </div>
               </dl>
               <details class="mt-3">
@@ -265,7 +265,7 @@ const pendingCount = computed(() => drafts.value.filter((d) => d.status === 'pen
             >
               <p class="text-xs text-fg-muted flex items-start gap-1.5 max-w-md">
                 <AlertTriangle
-                  class="w-3.5 h-3.5 text-warning flex-shrink-0 mt-px"
+                  class="w-3.5 h-3.5 text-warning shrink-0 mt-px"
                   :stroke-width="1.9"
                   aria-hidden="true"
                 />
@@ -307,12 +307,12 @@ const pendingCount = computed(() => drafts.value.filter((d) => d.status === 'pen
               class="border-t border-border bg-danger/5 px-5 py-3 flex items-start gap-2"
             >
               <AlertTriangle
-                class="w-3.5 h-3.5 text-danger flex-shrink-0 mt-0.5"
+                class="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
                 :stroke-width="1.9"
                 aria-hidden="true"
               />
               <div class="min-w-0">
-                <p class="text-sm text-danger break-words">{{ draftErrorMessage(d) }}</p>
+                <p class="text-sm text-danger wrap-break-word">{{ draftErrorMessage(d) }}</p>
                 <p class="text-xs text-fg-muted mt-0.5">{{ t('ai.drafts.failedHint') }}</p>
               </div>
             </div>
@@ -339,18 +339,14 @@ const pendingCount = computed(() => drafts.value.filter((d) => d.status === 'pen
           :key="f.key"
           class="flex items-baseline gap-3"
         >
-          <dt class="nf-label flex-shrink-0 w-32 truncate">{{ f.key }}</dt>
-          <dd class="text-base font-mono text-fg break-words min-w-0">{{ f.value }}</dd>
+          <dt class="nf-label shrink-0 w-32 truncate">{{ f.key }}</dt>
+          <dd class="text-base font-mono text-fg wrap-break-word min-w-0">{{ f.value }}</dd>
         </div>
       </dl>
       <p
         class="mt-4 text-sm text-warning bg-warning/10 rounded-md px-3 py-2 flex items-start gap-2"
       >
-        <AlertTriangle
-          class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-          :stroke-width="1.9"
-          aria-hidden="true"
-        />
+        <AlertTriangle class="w-3.5 h-3.5 shrink-0 mt-0.5" :stroke-width="1.9" aria-hidden="true" />
         <span>{{ t('ai.drafts.confirmApplyWarning') }}</span>
       </p>
     </ConfirmDialog>

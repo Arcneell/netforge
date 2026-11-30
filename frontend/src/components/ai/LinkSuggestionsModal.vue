@@ -136,7 +136,7 @@ const hasSuggestions = computed(() => suggestions.value.length > 0)
         <div class="flex-1 min-w-[16rem]">
           <p class="text-base font-semibold text-fg flex items-center gap-2">
             <Sparkles
-              class="w-4 h-4 text-primary-600 dark:text-primary-400 flex-shrink-0"
+              class="w-4 h-4 text-primary-600 dark:text-primary-400 shrink-0"
               :stroke-width="1.9"
               aria-hidden="true"
             />
@@ -178,7 +178,7 @@ const hasSuggestions = computed(() => suggestions.value.length > 0)
         size="sm"
       />
 
-      <ul v-else class="space-y-2.5 max-h-[28rem] overflow-y-auto pr-1 -mr-1">
+      <ul v-else class="space-y-2.5 max-h-112 overflow-y-auto pr-1 -mr-1">
         <li v-for="s in suggestions" :key="s.id" class="nf-card p-4">
           <div class="flex items-start justify-between gap-4 flex-wrap">
             <div class="flex-1 min-w-[18rem]">
@@ -188,7 +188,7 @@ const hasSuggestions = computed(() => suggestions.value.length > 0)
                   {{ endpointLabel(s.switch_a_name, s.port_a_label, s.port_a_id) }}
                 </span>
                 <ArrowLeftRight
-                  class="w-3.5 h-3.5 text-fg-subtle flex-shrink-0"
+                  class="w-3.5 h-3.5 text-fg-subtle shrink-0"
                   :stroke-width="1.9"
                   aria-hidden="true"
                 />
@@ -207,10 +207,10 @@ const hasSuggestions = computed(() => suggestions.value.length > 0)
 
               <!-- How sure the model is — label, bar, value. -->
               <div class="mt-2.5 flex items-center gap-2.5">
-                <span class="nf-label flex-shrink-0">
+                <span class="nf-label shrink-0">
                   {{ t('ai.suggestLinks.confidenceLabel') }}
                 </span>
-                <div class="h-1.5 flex-1 max-w-[12rem] rounded-full bg-muted overflow-hidden">
+                <div class="h-1.5 flex-1 max-w-48 rounded-full bg-muted overflow-hidden">
                   <div
                     class="h-full rounded-full transition-[width] duration-150 ease-soft"
                     :class="{
@@ -227,7 +227,7 @@ const hasSuggestions = computed(() => suggestions.value.length > 0)
               </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
               <Button
                 variant="secondary"
                 size="sm"

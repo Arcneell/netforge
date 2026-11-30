@@ -40,7 +40,7 @@ function onRemove(id: number, ev: Event) {
       {{ t('common.loading') }}
     </p>
     <div v-else-if="error" class="space-y-3">
-      <p class="text-base text-danger break-words">{{ error }}</p>
+      <p class="text-base text-danger wrap-break-word">{{ error }}</p>
       <p class="text-sm text-fg-muted">{{ t('ai.askView.historyErrorHint') }}</p>
       <Button variant="secondary" size="sm" @click="emit('refresh')">
         {{ t('common.refresh') }}
@@ -72,7 +72,7 @@ function onRemove(id: number, ev: Event) {
           :aria-current="c.id === activeId ? 'true' : undefined"
           @click="emit('pick', c.id)"
         >
-          <span class="line-clamp-2 break-words block">
+          <span class="line-clamp-2 wrap-break-word block">
             {{ c.title || c.preview || t('ai.askView.untitledConversation') }}
           </span>
           <span v-if="c.turn_count" class="nf-label block mt-0.5">
@@ -81,7 +81,7 @@ function onRemove(id: number, ev: Event) {
         </button>
         <button
           type="button"
-          class="flex-shrink-0 mt-1.5 inline-flex items-center justify-center w-7 h-7 rounded-md text-fg-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-danger hover:bg-surface-hover transition-colors duration-150 ease-soft"
+          class="shrink-0 mt-1.5 inline-flex items-center justify-center w-7 h-7 rounded-md text-fg-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-danger hover:bg-surface-hover transition-colors duration-150 ease-soft"
           :aria-label="t('common.delete')"
           @click="onRemove(c.id, $event)"
         >

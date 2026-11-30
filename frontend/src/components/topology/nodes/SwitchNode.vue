@@ -65,7 +65,7 @@ const ariaLabel = computed(() => `${t('topology.kinds.switch')} ${props.data.top
   <div
     role="button"
     tabindex="0"
-    class="nf-plate nf-plate-lip nf-node relative flex items-center gap-2.5 rounded-md overflow-hidden outline-none focus-visible:shadow-ring"
+    class="nf-plate nf-plate-lip nf-node relative flex items-center gap-2.5 rounded-md overflow-hidden outline-clear focus-visible:shadow-ring"
     :class="[`is-${state}`, data.isolated ? 'is-isolated' : '']"
     :style="{ width: `${plate.w}px`, height: `${plate.h}px` }"
     :aria-label="ariaLabel"
@@ -73,10 +73,10 @@ const ariaLabel = computed(() => `${t('topology.kinds.switch')} ${props.data.top
     @keydown.space.prevent="api.select(id)"
   >
     <!-- Mounting edge. -->
-    <span class="nf-node-tab absolute inset-y-0 start-0 w-1" aria-hidden="true" />
+    <span class="nf-node-tab absolute inset-y-0 inset-s-0 w-1" aria-hidden="true" />
 
     <span
-      class="ms-3.5 flex-shrink-0 grid place-items-center w-8 h-8 rounded-md bg-plate-raised border border-plate-border"
+      class="ms-3.5 shrink-0 grid place-items-center w-8 h-8 rounded-md bg-plate-raised border border-plate-border"
       aria-hidden="true"
     >
       <Router class="w-4 h-4 text-plate-fg-muted" :stroke-width="1.75" />
@@ -86,7 +86,7 @@ const ariaLabel = computed(() => `${t('topology.kinds.switch')} ${props.data.top
       <p class="text-sm font-semibold text-plate-fg truncate leading-tight">
         {{ data.topo.label }}
       </p>
-      <p v-if="caption" class="nf-detail nf-legend !text-plate-fg-muted truncate mt-0.5">
+      <p v-if="caption" class="nf-detail nf-legend text-plate-fg-muted! truncate mt-0.5">
         {{ caption }}
       </p>
     </div>

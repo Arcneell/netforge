@@ -269,7 +269,7 @@ export default { inheritAttrs: false }
     <EdgeLabelRenderer>
       <div
         v-if="showLabel"
-        class="nf-edge-label absolute z-10 px-2 py-1 rounded-md font-mono text-2xs nf-plate nf-plate-lip !text-plate-fg pointer-events-none whitespace-nowrap"
+        class="nf-edge-label absolute z-10 px-2 py-1 rounded-md font-mono text-2xs nf-plate nf-plate-lip text-plate-fg! pointer-events-none whitespace-nowrap"
         :style="{
           transform: `translate(-50%, -50%) translate(${geometry.labelX}px, ${geometry.labelY}px)`,
         }"

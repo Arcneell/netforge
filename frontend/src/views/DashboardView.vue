@@ -178,7 +178,7 @@ const actionTone = {
         </div>
         <component
           :is="c.icon"
-          class="w-4 h-4 flex-shrink-0 text-fg-subtle group-hover:text-fg-muted transition-colors duration-150 ease-panel"
+          class="w-4 h-4 shrink-0 text-fg-subtle group-hover:text-fg-muted transition-colors duration-150 ease-panel"
           :stroke-width="1.75"
           aria-hidden="true"
         />
@@ -202,7 +202,7 @@ const actionTone = {
         >
           <!-- min-height keeps the three headers the same height so the lists
                below them start on the same line. -->
-          <header class="px-5 pt-4 pb-3 min-h-[6.5rem]">
+          <header class="px-5 pt-4 pb-3 min-h-26">
             <p class="nf-legend">{{ t(bucket.titleKey) }}</p>
             <p class="nf-figure text-2xl mt-1" :class="bucket.figureClass">
               <Skeleton v-if="loading" width="1.5rem" height="1.25rem" rounded="md" />
@@ -237,7 +237,7 @@ const actionTone = {
                     :used="entry.used"
                     :usable="entry.usable"
                     bar-class="w-16"
-                    class="flex-shrink-0"
+                    class="shrink-0"
                   />
                 </div>
                 <p v-if="entry.description" class="text-xs text-fg-muted truncate mt-1">
@@ -276,14 +276,14 @@ const actionTone = {
         </div>
         <ul v-else class="divide-y divide-border">
           <li v-for="entry in recent" :key="entry.id" class="px-5 py-3.5 flex items-center gap-3">
-            <Badge :tone="actionTone[entry.action]" class="flex-shrink-0">
+            <Badge :tone="actionTone[entry.action]" class="shrink-0">
               {{ t(`audit.actions.${entry.action}`) }}
             </Badge>
             <span class="text-base text-fg truncate">
               {{ entry.entity }}
               <span v-if="entry.entity_id" class="text-fg-subtle">#{{ entry.entity_id }}</span>
             </span>
-            <span class="ml-auto text-xs text-fg-muted flex-shrink-0 tabular-nums">
+            <span class="ml-auto text-xs text-fg-muted shrink-0 tabular-nums">
               {{ formatRelativeTime(entry.created_at) }}
             </span>
           </li>

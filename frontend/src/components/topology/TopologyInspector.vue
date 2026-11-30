@@ -142,7 +142,7 @@ const portUtilisation = computed(() => {
                 @click="hop.other && emit('select', hop.other.id)"
               >
                 <span class="text-sm text-fg truncate">{{ hop.other?.label ?? '—' }}</span>
-                <span class="text-xs font-mono text-fg-subtle flex-shrink-0">
+                <span class="text-xs font-mono text-fg-subtle shrink-0">
                   {{
                     hop.edge.link_type
                       ? t(`link.types.${hop.edge.link_type}`)

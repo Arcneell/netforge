@@ -17,14 +17,14 @@ const { t } = useI18n()
   <article class="flex gap-3 px-4 py-4 sm:px-5 sm:py-5">
     <span
       v-if="turn.role === 'assistant'"
-      class="flex-shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-600 text-white"
+      class="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-600 text-white"
       aria-hidden="true"
     >
       <Bot class="w-4 h-4" />
     </span>
     <span
       v-else
-      class="flex-shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-muted text-fg-muted border border-border"
+      class="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-muted text-fg-muted border border-border"
       aria-hidden="true"
     >
       <UserIcon class="w-4 h-4" />

@@ -351,7 +351,7 @@ const columns = computed<DataTableColumn[]>(() => [
          the right. "Clear filters" only appears once something is filtering
          so the bar stays calm by default. -->
     <div class="nf-toolbar">
-      <div class="relative flex-1 min-w-[14rem] max-w-sm">
+      <div class="relative flex-1 min-w-56 max-w-sm">
         <Search
           class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle pointer-events-none z-10"
           aria-hidden="true"
@@ -379,7 +379,7 @@ const columns = computed<DataTableColumn[]>(() => [
       <!-- Scope filters. Each one is hidden when there's nothing to pick
            from (single-site / no-VLAN deployments) instead of rendering an
            empty dropdown. -->
-      <div class="min-w-[9rem]">
+      <div class="min-w-36">
         <Select
           :model-value="vrfFilter ?? FILTER_ALL"
           :options="vrfFilterOptions"
@@ -388,7 +388,7 @@ const columns = computed<DataTableColumn[]>(() => [
         />
       </div>
 
-      <div v-if="sites.length > 0" class="min-w-[9rem]">
+      <div v-if="sites.length > 0" class="min-w-36">
         <Select
           :model-value="siteFilter ?? FILTER_ALL"
           :options="siteFilterOptions"
@@ -397,7 +397,7 @@ const columns = computed<DataTableColumn[]>(() => [
         />
       </div>
 
-      <div v-if="vlans.length > 0" class="min-w-[9rem]">
+      <div v-if="vlans.length > 0" class="min-w-36">
         <Select
           :model-value="vlanFilter ?? FILTER_ALL"
           :options="vlanFilterOptions"

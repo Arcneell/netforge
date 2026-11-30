@@ -16,7 +16,7 @@ const MEDIA_KINDS = ['copper', 'fiber', 'dac', 'virtual'] as const
 
 <template>
   <div
-    class="flex items-center gap-x-5 gap-y-1 flex-wrap px-4 sm:px-6 h-8 border-t border-border bg-surface/80 backdrop-blur-sm"
+    class="flex items-center gap-x-5 gap-y-1 flex-wrap px-4 sm:px-6 h-8 border-t border-border bg-surface/80 backdrop-blur-xs"
   >
     <span class="nf-legend">{{ t('topology.legend.title') }}</span>
     <span
@@ -24,7 +24,7 @@ const MEDIA_KINDS = ['copper', 'fiber', 'dac', 'virtual'] as const
       :key="media"
       class="flex items-center gap-1.5 text-xs text-fg-muted"
     >
-      <svg width="20" height="6" aria-hidden="true" class="flex-shrink-0">
+      <svg width="20" height="6" aria-hidden="true" class="shrink-0">
         <line
           x1="0"
           y1="3"
@@ -39,7 +39,7 @@ const MEDIA_KINDS = ['copper', 'fiber', 'dac', 'virtual'] as const
     </span>
 
     <span class="flex items-center gap-1.5 text-xs text-fg-muted">
-      <svg width="20" height="6" aria-hidden="true" class="flex-shrink-0">
+      <svg width="20" height="6" aria-hidden="true" class="shrink-0">
         <line
           x1="0"
           y1="3"
@@ -54,7 +54,7 @@ const MEDIA_KINDS = ['copper', 'fiber', 'dac', 'virtual'] as const
     </span>
 
     <span class="flex items-center gap-1.5 text-xs text-fg-muted">
-      <svg width="20" height="10" aria-hidden="true" class="flex-shrink-0">
+      <svg width="20" height="10" aria-hidden="true" class="shrink-0">
         <rect
           x="0.75"
           y="1"
@@ -72,7 +72,7 @@ const MEDIA_KINDS = ['copper', 'fiber', 'dac', 'virtual'] as const
 
     <!-- Servers carry a hollow rail where a switch carries a solid tab. -->
     <span class="flex items-center gap-1.5 text-xs text-fg-muted">
-      <svg width="20" height="10" aria-hidden="true" class="flex-shrink-0">
+      <svg width="20" height="10" aria-hidden="true" class="shrink-0">
         <rect x="0.5" y="1" width="19" height="8" rx="2" class="fill-plate" />
         <rect x="1.5" y="1.5" width="2" height="7" fill="none" class="stroke-primary-500" />
       </svg>

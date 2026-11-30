@@ -284,7 +284,7 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
 /* Dot grid inherits the border token, so the theme flip is CSS-only — no
    colour prop for a script to keep in sync. */
 .vue-flow__background circle {
-  fill: rgb(var(--color-border));
+  fill: rgb(var(--rgb-border));
 }
 
 /* Handles exist because Vue Flow needs them to resolve an edge; the paths
@@ -354,10 +354,10 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
   z-index: 20 !important;
 }
 .vue-flow__node-band.dragging .nf-band {
-  border-color: rgb(var(--color-primary-500));
-  background: rgb(var(--color-surface));
+  border-color: rgb(var(--rgb-primary-500));
+  background: rgb(var(--rgb-surface));
   box-shadow:
-    0 0 0 1px rgb(var(--color-primary-500) / 0.45),
+    0 0 0 1px rgb(var(--rgb-primary-500) / 0.45),
     0 34px 60px -16px rgb(10 14 13 / 0.5);
   /* The tilt is what sells it: a shelf lying flat on the canvas versus one
      held in the air at an angle. Scale alone is barely readable on a band
@@ -365,9 +365,9 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
   transform: rotate(-0.8deg) scale(1.045);
 }
 .dark .vue-flow__node-band.dragging .nf-band {
-  border-color: rgb(var(--color-primary-400));
+  border-color: rgb(var(--rgb-primary-400));
   box-shadow:
-    0 0 0 1px rgb(var(--color-primary-400) / 0.5),
+    0 0 0 1px rgb(var(--rgb-primary-400) / 0.5),
     0 34px 60px -16px rgb(0 0 0 / 0.75);
 }
 
@@ -430,37 +430,37 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
 
 /* The accent tab down a plate's mounting edge. */
 .nf-node-tab {
-  background: rgb(var(--color-primary-500));
+  background: rgb(var(--rgb-primary-500));
   transition: background-color 180ms ease;
 }
 .dark .nf-node-tab {
-  background: rgb(var(--color-primary-400));
+  background: rgb(var(--rgb-primary-400));
 }
 
 /* The server's rail: an outline where a switch has a solid bar, so rack kit
    and the switch feeding it are told apart at a glance. */
 .nf-node-rail {
-  border-inline-start: 1px solid rgb(var(--color-primary-500));
-  border-inline-end: 1px solid rgb(var(--color-primary-500));
+  border-inline-start: 1px solid rgb(var(--rgb-primary-500));
+  border-inline-end: 1px solid rgb(var(--rgb-primary-500));
 }
 .dark .nf-node-rail {
-  border-color: rgb(var(--color-primary-400));
+  border-color: rgb(var(--rgb-primary-400));
 }
 .nf-node-server.is-unpatched .nf-node-rail {
-  border-color: rgb(var(--color-warning));
+  border-color: rgb(var(--rgb-warning));
 }
 
 .nf-node:hover {
   transform: translateY(-1px);
 }
 .nf-node-slot:hover {
-  border-color: rgb(var(--color-primary-500));
+  border-color: rgb(var(--rgb-primary-500));
   border-style: solid;
-  background: rgb(var(--color-surface));
+  background: rgb(var(--rgb-surface));
 }
 .nf-node-slot:hover .nf-node-chevron {
   transform: translateX(2px);
-  color: rgb(var(--color-primary-600));
+  color: rgb(var(--rgb-primary-600));
 }
 .nf-node-chevron {
   transition:
@@ -473,23 +473,23 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
 }
 
 .nf-node.is-neighbour {
-  border-color: rgb(var(--color-primary-500) / 0.7);
+  border-color: rgb(var(--rgb-primary-500) / 0.7);
 }
 .dark .nf-node.is-neighbour {
-  border-color: rgb(var(--color-primary-400) / 0.7);
+  border-color: rgb(var(--rgb-primary-400) / 0.7);
 }
 
 .nf-node.is-selected {
-  border-color: rgb(var(--color-primary-500));
+  border-color: rgb(var(--rgb-primary-500));
   box-shadow:
-    0 0 0 3px rgb(var(--color-primary-500) / 0.24),
+    0 0 0 3px rgb(var(--rgb-primary-500) / 0.24),
     0 6px 16px -6px rgb(10 14 13 / 0.3);
   transform: translateY(-1px);
 }
 .dark .nf-node.is-selected {
-  border-color: rgb(var(--color-primary-400));
+  border-color: rgb(var(--rgb-primary-400));
   box-shadow:
-    0 0 0 3px rgb(var(--color-primary-400) / 0.26),
+    0 0 0 3px rgb(var(--rgb-primary-400) / 0.26),
     0 6px 16px -6px rgb(0 0 0 / 0.5);
 }
 
@@ -498,10 +498,10 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
    so it reads as "unmounted" without needing a legend lookup. */
 .nf-node.is-isolated {
   border-style: dashed;
-  border-color: rgb(var(--color-plate-fg-muted) / 0.55);
+  border-color: rgb(var(--rgb-plate-fg-muted) / 0.55);
 }
 .nf-node.is-isolated .nf-node-tab {
-  background: rgb(var(--color-plate-fg-muted) / 0.45);
+  background: rgb(var(--rgb-plate-fg-muted) / 0.45);
 }
 
 /* -------------------------------------------------------------------------
@@ -515,13 +515,13 @@ defineExpose({ fit, refit, resetLayout, centerOn, exportPng })
   border-style: dashed;
 }
 .nf-band-rule {
-  background: rgb(var(--color-primary-500));
+  background: rgb(var(--rgb-primary-500));
 }
 .dark .nf-band-rule {
-  background: rgb(var(--color-primary-400));
+  background: rgb(var(--rgb-primary-400));
 }
 .nf-band.is-unplaced .nf-band-rule {
-  background: rgb(var(--color-fg-subtle));
+  background: rgb(var(--rgb-fg-subtle));
 }
 
 /* -------------------------------------------------------------------------

@@ -45,7 +45,7 @@ async function onLogout() {
   <!-- 52px, not 64: this is an instrument strip, and the height it doesn't take
        goes to the data below it. -->
   <header
-    class="h-[3.25rem] flex items-center gap-2 px-3 sm:gap-3 sm:px-5 border-b border-border bg-bg sticky top-0 z-20 flex-shrink-0"
+    class="h-13 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 border-b border-border bg-bg sticky top-0 z-20 shrink-0"
   >
     <!-- Mobile-only hamburger -->
     <button
@@ -65,7 +65,7 @@ async function onLogout() {
       :aria-label="$t('common.search')"
       @click="$emit('open-search')"
     >
-      <Search class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+      <Search class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span class="flex-1 text-left text-base truncate">{{ $t('common.search') }}…</span>
       <kbd class="hidden lg:inline-flex items-center px-1.5 h-5 rounded nf-legend bg-muted">
         Ctrl K
@@ -102,7 +102,7 @@ async function onLogout() {
         >
           {{ initials || '—' }}
         </span>
-        <span class="hidden md:inline text-sm font-medium text-fg max-w-[10rem] truncate">
+        <span class="hidden md:inline text-sm font-medium text-fg max-w-40 truncate">
           {{ user?.display_name || user?.email || '—' }}
         </span>
         <ChevronDown class="w-3.5 h-3.5 text-fg-subtle" aria-hidden="true" />

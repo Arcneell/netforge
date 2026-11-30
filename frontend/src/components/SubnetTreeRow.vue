@@ -71,7 +71,7 @@ const childAncestorOpen = computed<boolean[]>(() =>
   <li>
     <div
       :class="[
-        'relative group flex items-center min-h-[2.25rem] rounded-md',
+        'relative group flex items-center min-h-9 rounded-md',
         'transition-colors duration-150 ease-soft',
         isSynthetic
           ? 'cursor-default bg-muted/30 hover:bg-muted/50'
@@ -120,7 +120,7 @@ const childAncestorOpen = computed<boolean[]>(() =>
       <button
         v-if="hasChildren"
         type="button"
-        class="relative z-10 w-5 h-5 flex items-center justify-center rounded bg-surface border border-border text-fg-muted hover:text-fg hover:border-border-strong hover:bg-surface-hover transition-colors duration-150 ease-soft flex-shrink-0"
+        class="relative z-10 w-5 h-5 flex items-center justify-center rounded bg-surface border border-border text-fg-muted hover:text-fg hover:border-border-strong hover:bg-surface-hover transition-colors duration-150 ease-soft shrink-0"
         :aria-label="isCollapsed ? 'Expand' : 'Collapse'"
         :aria-expanded="!isCollapsed"
         @click.stop="emit('toggle', node.id)"
@@ -130,7 +130,7 @@ const childAncestorOpen = computed<boolean[]>(() =>
       </button>
       <span
         v-else
-        class="relative z-10 w-5 h-5 inline-flex items-center justify-center text-fg-subtle flex-shrink-0 bg-surface rounded"
+        class="relative z-10 w-5 h-5 inline-flex items-center justify-center text-fg-subtle shrink-0 bg-surface rounded"
       >
         <FolderTree v-if="isSynthetic" class="w-3 h-3" aria-hidden="true" />
         <Network v-else class="w-3 h-3" aria-hidden="true" />
@@ -146,11 +146,11 @@ const childAncestorOpen = computed<boolean[]>(() =>
           {{ node.cidr }}
         </span>
 
-        <Badge v-if="isSynthetic" tone="neutral" class="flex-shrink-0">
+        <Badge v-if="isSynthetic" tone="neutral" class="shrink-0">
           {{ t('subnet.tree.autoGroup') }}
         </Badge>
 
-        <VlanBadge v-if="vlan && !isSynthetic" :vlan="vlan" class="flex-shrink-0" />
+        <VlanBadge v-if="vlan && !isSynthetic" :vlan="vlan" class="shrink-0" />
 
         <span
           v-if="node.gateway && !isSynthetic"
@@ -166,7 +166,7 @@ const childAncestorOpen = computed<boolean[]>(() =>
           — {{ node.description }}
         </span>
 
-        <span class="ml-auto flex items-center gap-3 flex-shrink-0">
+        <span class="ml-auto flex items-center gap-3 shrink-0">
           <SubnetFillBar
             v-if="node.usable > 0 && !isSynthetic"
             :used="node.used"

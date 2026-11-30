@@ -40,7 +40,7 @@ function signIn() {
   <div class="min-h-screen flex flex-col bg-bg text-fg">
     <!-- No brand mark up here: the plate below carries the identity, and showing
          it twice on a page with one action is just noise. -->
-    <header class="flex items-center justify-end px-6 h-[3.25rem]">
+    <header class="flex items-center justify-end px-6 h-13">
       <div class="flex items-center gap-2">
         <LocaleSwitcher />
         <ThemeToggle />
@@ -48,7 +48,7 @@ function signIn() {
     </header>
 
     <main class="flex-1 flex items-center justify-center px-4 pb-20">
-      <div class="w-full max-w-[23rem] nf-enter">
+      <div class="w-full max-w-92 nf-enter">
         <!-- The front panel. Identity and the single action on one engraved
              plate, legends left-aligned the way they are on real equipment —
              the centred stack is the shape every SaaS login already has. -->

@@ -13,7 +13,7 @@ withDefaults(
   <span
     class="nf-skeleton inline-block align-middle"
     :class="{
-      'rounded-sm': rounded === 'sm',
+      'rounded-xs': rounded === 'sm',
       'rounded-md': rounded === 'md',
       'rounded-lg': rounded === 'lg',
       'rounded-full': rounded === 'full',

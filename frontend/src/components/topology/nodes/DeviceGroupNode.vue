@@ -56,12 +56,12 @@ const ariaLabel = computed(() =>
   <div
     role="button"
     tabindex="0"
-    class="nf-node nf-node-slot relative flex items-center gap-2.5 rounded-md border border-dashed cursor-pointer outline-none focus-visible:shadow-ring"
+    class="nf-node nf-node-slot relative flex items-center gap-2.5 rounded-md border border-dashed cursor-pointer outline-clear focus-visible:shadow-ring"
     :class="[
       `is-${state}`,
       { 'is-open': data.expanded },
       data.rack
-        ? 'nf-plate nf-plate-lip !border-dashed !border-plate-fg-muted/50'
+        ? 'nf-plate nf-plate-lip border-dashed! border-plate-fg-muted/50!'
         : 'border-border-strong bg-surface/70',
     ]"
     :style="{ width: `${PLATE_DEVICE_GROUP.w}px`, height: `${PLATE_DEVICE_GROUP.h}px` }"
@@ -71,7 +71,7 @@ const ariaLabel = computed(() =>
     @keydown.space.prevent="api.toggleGroup(id)"
   >
     <span
-      class="ms-2.5 flex-shrink-0 grid place-items-center w-7 h-7 rounded-md"
+      class="ms-2.5 shrink-0 grid place-items-center w-7 h-7 rounded-md"
       :class="data.rack ? 'bg-plate-raised border border-plate-border' : 'bg-muted'"
       aria-hidden="true"
     >
@@ -103,7 +103,7 @@ const ariaLabel = computed(() =>
 
     <!-- Rotates to point at the members it opened, and stays the way back. -->
     <ChevronRight
-      class="nf-node-chevron w-4 h-4 me-2 flex-shrink-0"
+      class="nf-node-chevron w-4 h-4 me-2 shrink-0"
       :class="[
         data.rack ? 'text-plate-fg-muted' : 'text-fg-subtle',
         { 'rotate-90': data.expanded },

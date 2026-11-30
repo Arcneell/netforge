@@ -194,7 +194,7 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] bg-plate/70 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] bg-plate/70 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         :aria-label="t('common.search')"
@@ -203,12 +203,12 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
       >
         <div class="nf-card shadow-xl w-full max-w-xl flex flex-col overflow-hidden nf-enter">
           <div class="flex items-center gap-2.5 px-4 border-b border-border">
-            <Search class="w-4 h-4 text-fg-subtle flex-shrink-0" aria-hidden="true" />
+            <Search class="w-4 h-4 text-fg-subtle shrink-0" aria-hidden="true" />
             <input
               ref="inputRef"
               v-model="query"
               type="search"
-              class="flex-1 bg-transparent border-0 px-0 py-3.5 text-base text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-0"
+              class="flex-1 bg-transparent border-0 px-0 py-3.5 text-base text-fg placeholder:text-fg-subtle focus:outline-clear focus:ring-0"
               :placeholder="t('common.search') + '…'"
               autocomplete="off"
               spellcheck="false"
@@ -267,7 +267,7 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
               >
                 <component
                   :is="iconFor[item.type]"
-                  class="w-4 h-4 flex-shrink-0"
+                  class="w-4 h-4 shrink-0"
                   :stroke-width="1.9"
                   aria-hidden="true"
                 />

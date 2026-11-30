@@ -44,7 +44,7 @@ defineProps<{
         </span>
         <ChevronRight
           v-if="i < items.length - 1"
-          class="w-3.5 h-3.5 text-fg-subtle flex-shrink-0"
+          class="w-3.5 h-3.5 text-fg-subtle shrink-0"
           aria-hidden="true"
         />
       </li>

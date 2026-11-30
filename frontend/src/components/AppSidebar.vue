@@ -126,7 +126,7 @@ watch(
       // 160ms on the width: the labels are toggled with `v-if` rather than
       // faded, so a slower collapse just gives the eye more time to notice
       // them pop. Snapping through it reads as one mechanical movement.
-      'flex flex-col bg-plate text-plate-fg transition-transform duration-200 ease-panel md:transition-[width] md:duration-[160ms]',
+      'flex flex-col bg-plate text-plate-fg transition-transform duration-200 ease-panel md:transition-[width] md:duration-160 md:ease-soft',
       'fixed md:static inset-y-0 left-0 z-40 w-64 md:w-auto',
       sidebarCollapsed ? 'md:w-14' : 'md:w-60',
       mobileNavOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
@@ -135,7 +135,7 @@ watch(
   >
     <div
       :class="[
-        'h-[3.25rem] flex items-center flex-shrink-0',
+        'h-13 flex items-center shrink-0',
         sidebarCollapsed && !mobileNavOpen ? 'md:justify-center md:px-0 px-4' : 'px-4',
       ]"
     >
@@ -197,7 +197,7 @@ watch(
                 />
                 <component
                   :is="item.icon"
-                  class="w-[17px] h-[17px] flex-shrink-0"
+                  class="w-[17px] h-[17px] shrink-0"
                   :stroke-width="1.75"
                   aria-hidden="true"
                 />

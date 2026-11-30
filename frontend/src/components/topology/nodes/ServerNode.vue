@@ -56,7 +56,7 @@ const ariaLabel = computed(() =>
   <div
     role="button"
     tabindex="0"
-    class="nf-plate nf-plate-lip nf-node nf-node-server relative flex items-center gap-2.5 rounded-md overflow-hidden outline-none focus-visible:shadow-ring"
+    class="nf-plate nf-plate-lip nf-node nf-node-server relative flex items-center gap-2.5 rounded-md overflow-hidden outline-clear focus-visible:shadow-ring"
     :class="[`is-${state}`, { 'is-unpatched': !data.uplink }]"
     :style="{ width: `${PLATE_SERVER.w}px`, height: `${PLATE_SERVER.h}px` }"
     :aria-label="ariaLabel"
@@ -64,10 +64,10 @@ const ariaLabel = computed(() =>
     @keydown.space.prevent="api.select(id)"
   >
     <!-- Hollow rail: rack kit, but not the switch that feeds it. -->
-    <span class="nf-node-rail absolute inset-y-0 start-0 w-1" aria-hidden="true" />
+    <span class="nf-node-rail absolute inset-y-0 inset-s-0 w-1" aria-hidden="true" />
 
     <span
-      class="ms-3.5 flex-shrink-0 grid place-items-center w-8 h-8 rounded-md bg-plate-raised border border-plate-border"
+      class="ms-3.5 shrink-0 grid place-items-center w-8 h-8 rounded-md bg-plate-raised border border-plate-border"
       aria-hidden="true"
     >
       <Server class="w-4 h-4 text-plate-fg" :stroke-width="1.75" />
@@ -94,13 +94,13 @@ const ariaLabel = computed(() =>
         v-else
         class="nf-detail text-2xs text-warning truncate leading-tight mt-1 flex items-center gap-1"
       >
-        <TriangleAlert class="w-3 h-3 flex-shrink-0" :stroke-width="2" aria-hidden="true" />
+        <TriangleAlert class="w-3 h-3 shrink-0" :stroke-width="2" aria-hidden="true" />
         {{ t('topology.server.noUplink') }}
       </p>
 
       <p
         v-if="data.roomLabel"
-        class="nf-detail nf-legend !text-plate-fg-muted truncate leading-tight"
+        class="nf-detail nf-legend text-plate-fg-muted! truncate leading-tight"
       >
         {{ data.roomLabel }}
       </p>

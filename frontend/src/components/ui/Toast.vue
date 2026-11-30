@@ -50,7 +50,7 @@ const assertiveToasts = computed(() =>
        end up at the bottom (most visually prominent).
   -->
   <div
-    class="fixed z-[60] bottom-4 right-4 flex flex-col-reverse gap-2 w-full max-w-sm pointer-events-none"
+    class="fixed z-60 bottom-4 right-4 flex flex-col-reverse gap-2 w-full max-w-sm pointer-events-none"
   >
     <!-- Assertive region (rendered first so it sits at the bottom
          under `flex-col-reverse`) for warnings + errors. -->
@@ -70,12 +70,12 @@ const assertiveToasts = computed(() =>
           :class="['nf-card pointer-events-auto flex items-start gap-3 p-3 pr-2']"
           role="alert"
         >
-          <div :class="['flex-shrink-0 rounded-md p-1.5', kindClasses[t.kind]]">
+          <div :class="['shrink-0 rounded-md p-1.5', kindClasses[t.kind]]">
             <component :is="icons[t.kind]" class="w-4 h-4" aria-hidden="true" />
           </div>
           <div class="flex-1 min-w-0">
             <p v-if="t.title" class="text-sm font-semibold text-fg">{{ t.title }}</p>
-            <p class="text-sm text-fg-muted break-words">{{ t.message }}</p>
+            <p class="text-sm text-fg-muted wrap-break-word">{{ t.message }}</p>
           </div>
           <button
             type="button"
@@ -107,12 +107,12 @@ const assertiveToasts = computed(() =>
           :class="['nf-card pointer-events-auto flex items-start gap-3 p-3 pr-2']"
           role="status"
         >
-          <div :class="['flex-shrink-0 rounded-md p-1.5', kindClasses[t.kind]]">
+          <div :class="['shrink-0 rounded-md p-1.5', kindClasses[t.kind]]">
             <component :is="icons[t.kind]" class="w-4 h-4" aria-hidden="true" />
           </div>
           <div class="flex-1 min-w-0">
             <p v-if="t.title" class="text-sm font-semibold text-fg">{{ t.title }}</p>
-            <p class="text-sm text-fg-muted break-words">{{ t.message }}</p>
+            <p class="text-sm text-fg-muted wrap-break-word">{{ t.message }}</p>
           </div>
           <button
             type="button"
