@@ -5,14 +5,7 @@ import { request } from '@/api/client'
 // Will be supplanted on the next `npm run gen:types`; the property names below
 // match the generated shape so consumers don't have to change anything.
 export type SearchResultType =
-  | 'ip'
-  | 'device'
-  | 'switch'
-  | 'port'
-  | 'site'
-  | 'room'
-  | 'vlan'
-  | 'subnet'
+  'ip' | 'device' | 'switch' | 'port' | 'site' | 'room' | 'vlan' | 'subnet'
 
 export interface SearchResult {
   type: SearchResultType

@@ -43,6 +43,8 @@ const formError = ref<string | null>(null)
 const justCreated = ref<WebhookCreated | null>(null)
 const copied = ref(false)
 
+// Kept out of the template: vue-tsc 3 loses the slot scope on an attribute containing "//".
+const URL_PLACEHOLDER = 'https://example.com/hook'
 const toDelete = ref<Webhook | null>(null)
 const deleting = ref(false)
 
@@ -404,7 +406,7 @@ const editorTitle = computed(() => (editing.value ? t('webhooks.edit') : t('webh
               :id="id"
               v-model="form.url"
               type="url"
-              placeholder="https://example.com/hook"
+              :placeholder="URL_PLACEHOLDER"
               maxlength="500"
               autocomplete="off"
             />

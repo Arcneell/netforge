@@ -56,13 +56,7 @@ export interface AITestResult {
 
 export type InsightSeverity = 'info' | 'warning' | 'critical'
 export type InsightCategory =
-  | 'spof'
-  | 'capacity'
-  | 'security'
-  | 'segmentation'
-  | 'naming'
-  | 'redundancy'
-  | 'other'
+  'spof' | 'capacity' | 'security' | 'segmentation' | 'naming' | 'redundancy' | 'other'
 
 export interface InsightEntityRef {
   type: 'site' | 'room' | 'switch' | 'port' | 'vlan' | 'subnet' | 'device' | string
