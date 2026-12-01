@@ -98,6 +98,9 @@ jobs:
         # locally but mutates files in CI. Call eslint directly.
         run: npx eslint . --ext .vue,.ts,.js
 
+      - name: Prettier (check only)
+        run: npx prettier --check .
+
       - name: Production build (runs vue-tsc + vite build)
         run: npm run build
 

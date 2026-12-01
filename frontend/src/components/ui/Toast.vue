@@ -54,7 +54,12 @@ const assertiveToasts = computed(() =>
   >
     <!-- Assertive region (rendered first so it sits at the bottom
          under `flex-col-reverse`) for warnings + errors. -->
-    <div role="region" aria-live="assertive" aria-label="Alerts" class="flex flex-col gap-2">
+    <div
+      role="region"
+      aria-live="assertive"
+      :aria-label="$t('common.alerts')"
+      class="flex flex-col gap-2"
+    >
       <TransitionGroup
         enter-active-class="transition duration-200 ease-soft"
         enter-from-class="opacity-0 translate-y-2 scale-[0.98]"
@@ -91,7 +96,12 @@ const assertiveToasts = computed(() =>
 
     <!-- Polite region (rendered second so it sits ABOVE the assertive
          one under `flex-col-reverse`) for info + success toasts. -->
-    <div role="region" aria-live="polite" aria-label="Notifications" class="flex flex-col gap-2">
+    <div
+      role="region"
+      aria-live="polite"
+      :aria-label="$t('common.notifications')"
+      class="flex flex-col gap-2"
+    >
       <TransitionGroup
         enter-active-class="transition duration-200 ease-soft"
         enter-from-class="opacity-0 translate-y-2 scale-[0.98]"

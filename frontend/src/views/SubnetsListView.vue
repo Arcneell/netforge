@@ -39,6 +39,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = 50
 const loading = ref(false)
+const loadError = ref(false)
 
 const vlans = ref<Vlan[]>([])
 const vlansById = ref<Map<number, Vlan>>(new Map())
@@ -70,6 +71,7 @@ const searchQuery = useDebounce(searchInput, 200)
 const viewMode = ref<'list' | 'tree'>('list')
 const tree = ref<SubnetTreeNode[]>([])
 const treeLoading = ref(false)
+const treeError = ref(false)
 const collapsed = ref<Set<number>>(new Set())
 
 const deleteTarget = ref<Subnet | null>(null)
@@ -86,6 +88,7 @@ let treeLoadSeq = 0
 async function load() {
   const seq = ++listLoadSeq
   loading.value = true
+  loadError.value = false
   try {
     const res = await subnetsApi.list({
       page: page.value,
@@ -98,6 +101,10 @@ async function load() {
     if (seq !== listLoadSeq) return // a newer call has been issued — discard.
     items.value = res.items
     total.value = res.total
+  } catch (err) {
+    if (seq !== listLoadSeq) return
+    loadError.value = true
+    notify(err)
   } finally {
     if (seq === listLoadSeq) loading.value = false
   }
@@ -106,6 +113,7 @@ async function load() {
 async function loadTree() {
   const seq = ++treeLoadSeq
   treeLoading.value = true
+  treeError.value = false
   try {
     // Map the chip back to the tree endpoint: undefined / 0 = global.
     // Site + VLAN narrow the result; the backend handles the orphan
@@ -117,6 +125,10 @@ async function loadTree() {
     })
     if (seq !== treeLoadSeq) return
     tree.value = res
+  } catch (err) {
+    if (seq !== treeLoadSeq) return
+    treeError.value = true
+    notify(err)
   } finally {
     if (seq === treeLoadSeq) treeLoading.value = false
   }
@@ -435,10 +447,22 @@ const columns = computed<DataTableColumn[]>(() => [
       <EmptyState
         v-else-if="tree.length === 0"
         :icon="Network"
-        :title="hasActiveFilters ? t('common.noMatch.title') : t('common.empty.title')"
-        :description="hasActiveFilters ? t('common.noMatch.description') : t('subnet.treeEmpty')"
+        :title="
+          treeError
+            ? t('errors.unknown')
+            : hasActiveFilters
+              ? t('common.noMatch.title')
+              : t('common.empty.title')
+        "
+        :description="
+          treeError
+            ? undefined
+            : hasActiveFilters
+              ? t('common.noMatch.description')
+              : t('subnet.treeEmpty')
+        "
       >
-        <template #action>
+        <template v-if="!treeError" #action>
           <Button v-if="hasActiveFilters" variant="secondary" @click="clearFilters">
             <X class="w-4 h-4" aria-hidden="true" />
             {{ t('common.clearFilters') }}
@@ -469,6 +493,7 @@ const columns = computed<DataTableColumn[]>(() => [
       :columns="columns"
       :rows="items"
       :loading="loading"
+      :error="loadError"
       :empty-title="hasActiveFilters ? t('common.noMatch.title') : t('common.empty.title')"
       :empty-description="hasActiveFilters ? t('common.noMatch.description') : t('subnet.empty')"
       clickable

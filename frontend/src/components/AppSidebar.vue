@@ -131,7 +131,7 @@ watch(
       sidebarCollapsed ? 'md:w-14' : 'md:w-60',
       mobileNavOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
     ]"
-    aria-label="Primary"
+    :aria-label="$t('nav.primary')"
   >
     <div
       :class="[
@@ -143,7 +143,7 @@ watch(
       <button
         type="button"
         class="md:hidden ml-auto inline-flex items-center justify-center w-8 h-8 rounded-md text-plate-fg-muted hover:bg-plate-raised hover:text-plate-fg transition-colors duration-150 ease-panel"
-        aria-label="Close navigation"
+        :aria-label="$t('nav.closeNavigation')"
         @click="ui.setMobileNavOpen(false)"
       >
         <X class="w-4 h-4" aria-hidden="true" />
@@ -221,7 +221,7 @@ watch(
       <button
         type="button"
         class="w-full inline-flex items-center justify-center h-9 text-plate-fg-muted hover:bg-plate-raised hover:text-plate-fg transition-colors duration-150 ease-panel"
-        :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        :aria-label="sidebarCollapsed ? $t('nav.expandSidebar') : $t('nav.collapseSidebar')"
         @click="ui.toggleSidebar()"
       >
         <svg

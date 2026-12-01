@@ -245,15 +245,19 @@ export const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  if (auth.status === 'idle') {
-    await auth.fetchMe()
-  }
+  await auth.ensureLoaded()
 
   // Closest matched record that declares requiresAuth wins.
   const requiresAuth = to.matched.some((r) => r.meta.requiresAuth)
   const minRole = [...to.matched].reverse().find((r) => r.meta.minRole)?.meta.minRole
 
   if (!requiresAuth) {
+    return true
+  }
+
+  // Backend unreachable: we cannot tell the user is signed out, so do not
+  // bounce to /login. App.vue shows the retry screen instead.
+  if (auth.status === 'error') {
     return true
   }
 

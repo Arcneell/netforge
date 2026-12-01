@@ -1,0 +1,52 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { i18n } from '@/i18n'
+import { searchApi } from '@/api'
+import { deferred, settle } from '@/test/viewHarness'
+import GlobalSearch from './GlobalSearch.vue'
+
+vi.mock('@/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api')>()),
+  searchApi: { search: vi.fn() },
+}))
+
+const search = vi.mocked(searchApi.search)
+const DEBOUNCE_MS = 260
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+beforeEach(() => search.mockReset())
+afterEach(() => vi.unstubAllGlobals())
+
+describe('GlobalSearch', () => {
+  it('clears results when query shortened mid-flight', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    const input = wrapper.find('input')
+
+    const inflight = deferred<Awaited<ReturnType<typeof searchApi.search>>>()
+    search.mockReturnValueOnce(inflight.promise)
+    await input.setValue('switch')
+    await wait(DEBOUNCE_MS)
+    expect(search).toHaveBeenCalledTimes(1)
+
+    // The user backspaces below the 2-char threshold while the request is out.
+    await input.setValue('s')
+    await wait(DEBOUNCE_MS)
+
+    inflight.resolve({ results: [{ type: 'switch', id: 1, label: 'core-sw' }] })
+    await settle()
+
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('core-sw')
+    // And the "Loading…" placeholder must not be stuck on.
+    expect(wrapper.text()).toContain(i18n.global.t('common.searchHint'))
+  })
+})

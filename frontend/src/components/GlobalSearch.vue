@@ -77,6 +77,10 @@ let searchSeq = 0
 watch(debounced, async (q) => {
   const trimmed = q.trim()
   if (trimmed.length < 2) {
+    // Invalidate any request still in flight for the longer query, otherwise
+    // its late response would repopulate the list for a query that is gone.
+    searchSeq++
+    loading.value = false
     results.value = []
     return
   }

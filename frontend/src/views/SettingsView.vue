@@ -79,6 +79,7 @@ const tabs = computed<{ value: SettingsTab; label: string; icon: Component }[]>(
 // --- Sites ---
 const sites = ref<Site[]>([])
 const sitesLoading = ref(false)
+const sitesError = ref(false)
 const siteEditorOpen = ref(false)
 const editingSite = ref<Site | null>(null)
 const siteToDelete = ref<Site | null>(null)
@@ -86,8 +87,12 @@ const deletingSite = ref(false)
 
 async function loadSites() {
   sitesLoading.value = true
+  sitesError.value = false
   try {
     sites.value = await fetchAllPages((p) => sitesApi.list(p))
+  } catch (err) {
+    sitesError.value = true
+    notify(err)
   } finally {
     sitesLoading.value = false
   }
@@ -112,6 +117,7 @@ async function confirmDeleteSite() {
 const rooms = ref<Room[]>([])
 const sitesById = computed(() => new Map(sites.value.map((s) => [s.id, s])))
 const roomsLoading = ref(false)
+const roomsError = ref(false)
 const roomEditorOpen = ref(false)
 const editingRoom = ref<Room | null>(null)
 const roomToDelete = ref<Room | null>(null)
@@ -119,8 +125,12 @@ const deletingRoom = ref(false)
 
 async function loadRooms() {
   roomsLoading.value = true
+  roomsError.value = false
   try {
     rooms.value = await fetchAllPages((p) => roomsApi.list(p))
+  } catch (err) {
+    roomsError.value = true
+    notify(err)
   } finally {
     roomsLoading.value = false
   }
@@ -235,6 +245,7 @@ const roomColumns = computed<DataTableColumn[]>(() => [
         :columns="siteColumns"
         :rows="sites"
         :loading="sitesLoading"
+        :error="sitesError"
         :empty-title="t('site.emptyTitle')"
         :empty-description="t('site.empty')"
         :row-class="rowClass"
@@ -298,6 +309,7 @@ const roomColumns = computed<DataTableColumn[]>(() => [
         :columns="roomColumns"
         :rows="rooms"
         :loading="roomsLoading"
+        :error="roomsError"
         :empty-title="t('room.emptyTitle')"
         :empty-description="t('room.emptyHint')"
         :row-class="rowClass"

@@ -184,6 +184,8 @@ export function useAiChat(options: UseAiChatOptions) {
       if (!cancelToken.v) toastError(describe(err))
     } finally {
       releaseStream(cancelToken)
+      // Harmless after a cancel/unmount: these are plain local refs and a no-op
+      // scroll, and `pending` must be cleared for newChat()/openConversation().
       pending.value = false
       await scrollToBottom()
       // Refresh the sidebar so the active conversation moves to the top

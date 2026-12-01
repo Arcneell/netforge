@@ -16,7 +16,13 @@
     "search": "Search",
     "searchHint": "Type at least 2 characters — IPs, hostnames, MACs, switches, devices…",
     "menu": "Menu",
+    "breadcrumb": "Breadcrumb",
+    "alerts": "Alerts",
+    "notifications": "Notifications",
     "close": "Close",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "help": "Help",
     "confirm": "Confirm",
     "reveal": "Show",
     "hide": "Hide",
@@ -108,6 +114,11 @@
     "settings": "Settings",
     "assistant": "Assistant",
     "data": "Data",
+    "primary": "Primary",
+    "closeNavigation": "Close navigation",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "workspaceSections": "Sections",
     "sections": {
       "network": "Network",
       "administration": "Administration"
@@ -137,6 +148,11 @@
     "signInWith": "Sign in with {provider}",
     "signOut": "Sign out",
     "loadingSession": "Verifying session…",
+    "unreachable": {
+      "title": "Can't reach the server",
+      "body": "NetForge couldn't verify your session. The backend may be restarting or temporarily down — you are not signed out.",
+      "retry": "Retry"
+    },
     "providers": {
       "github": "GitHub",
       "oidc": "SSO",

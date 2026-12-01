@@ -16,7 +16,13 @@
     "search": "Rechercher",
     "searchHint": "Tapez au moins 2 caractères — IP, hostnames, MAC, switches, équipements…",
     "menu": "Menu",
+    "breadcrumb": "Fil d'Ariane",
+    "alerts": "Alertes",
+    "notifications": "Notifications",
     "close": "Fermer",
+    "expand": "Développer",
+    "collapse": "Réduire",
+    "help": "Aide",
     "confirm": "Confirmer",
     "reveal": "Afficher",
     "hide": "Masquer",
@@ -108,6 +114,11 @@
     "settings": "Paramètres",
     "assistant": "Assistant",
     "data": "Données",
+    "primary": "Principale",
+    "closeNavigation": "Fermer la navigation",
+    "expandSidebar": "Développer la barre latérale",
+    "collapseSidebar": "Réduire la barre latérale",
+    "workspaceSections": "Sections",
     "sections": {
       "network": "Réseau",
       "administration": "Administration"
@@ -137,6 +148,11 @@
     "signInWith": "Se connecter avec {provider}",
     "signOut": "Déconnexion",
     "loadingSession": "Vérification de la session…",
+    "unreachable": {
+      "title": "Serveur injoignable",
+      "body": "NetForge n'a pas pu vérifier votre session. Le backend redémarre peut-être ou est momentanément indisponible — vous n'êtes pas déconnecté.",
+      "retry": "Réessayer"
+    },
     "providers": {
       "github": "GitHub",
       "oidc": "SSO",

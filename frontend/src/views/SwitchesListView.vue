@@ -26,18 +26,30 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = 50
 const loading = ref(false)
+const loadError = ref(false)
 
 const deleteTarget = ref<Switch | null>(null)
 const deleting = ref(false)
 
+// Sequence guard: a slow response for an earlier page must not overwrite the
+// rows of the page the user has since moved to. Same pattern as DevicesListView.
+let loadSeq = 0
+
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
+  loadError.value = false
   try {
     const res = await switchesApi.list({ page: page.value, page_size: pageSize })
+    if (seq !== loadSeq) return
     items.value = res.items
     total.value = res.total
+  } catch (err) {
+    if (seq !== loadSeq) return
+    loadError.value = true
+    notify(err)
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -106,6 +118,7 @@ const columns = computed<DataTableColumn[]>(() => [
       :columns="columns"
       :rows="items"
       :loading="loading"
+      :error="loadError"
       :empty-title="t('common.empty.title')"
       :empty-description="t('switch.empty')"
       clickable

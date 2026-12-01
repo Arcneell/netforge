@@ -1,4 +1,4 @@
-import { getActiveLocale, request } from '@/api/client'
+import { ApiError, getActiveLocale, notifyUnauthorized, request } from '@/api/client'
 import type { Link } from '@/api/types'
 
 export interface AIStatus {
@@ -341,7 +341,11 @@ export const aiApi = {
   askStream(
     question: string,
     history: QueryHistoryTurn[] = [],
-    options: { liteContext?: boolean; conversationId?: number | null } = {},
+    options: {
+      liteContext?: boolean
+      conversationId?: number | null
+      signal?: AbortSignal
+    } = {},
   ): Promise<Response> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -359,6 +363,7 @@ export const aiApi = {
       method: 'POST',
       headers,
       credentials: 'include',
+      signal: options.signal,
       body: JSON.stringify({
         question,
         history,
@@ -367,6 +372,14 @@ export const aiApi = {
           ? { conversation_id: options.conversationId }
           : {}),
       }),
+    }).then((resp) => {
+      // Same reaction as the axios interceptor: an expired session goes
+      // through the shared unauthorized hook.
+      if (resp.status === 401) {
+        notifyUnauthorized()
+        throw new ApiError(401, 'UNAUTHORIZED', 'Unauthorized')
+      }
+      return resp
     })
   },
   // --- Conversation history (persistent Ask-AI threads) -------------------

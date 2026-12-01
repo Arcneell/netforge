@@ -25,6 +25,12 @@ export interface ApiHooks {
 
 const hooks: ApiHooks = {}
 
+/** Fire the registered unauthorized hook. Shared by the axios interceptor and
+ *  the raw-`fetch` SSE call so both react to a 401 the same way. */
+export function notifyUnauthorized(): void {
+  hooks.onUnauthorized?.()
+}
+
 export function registerApiHooks(h: ApiHooks): void {
   Object.assign(hooks, h)
 }
@@ -99,7 +105,7 @@ api.interceptors.response.use(
     const code = innerError?.code ?? (detailString ? 'UPSTREAM_ERROR' : 'UNKNOWN')
     const message = innerError?.message ?? detailString ?? error.message ?? 'Unknown error'
 
-    if (status === 401) hooks.onUnauthorized?.()
+    if (status === 401) notifyUnauthorized()
     if (status === 403) hooks.onForbidden?.()
 
     return Promise.reject(new ApiError(status, code, message, innerError?.details))

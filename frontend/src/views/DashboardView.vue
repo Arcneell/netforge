@@ -12,12 +12,15 @@ import { auditApi, devicesApi, subnetsApi, switchesApi, vlansApi } from '@/api'
 import type { AuditLog, Subnet } from '@/api'
 import type { SubnetCapacityOverview } from '@/api/endpoints/subnets'
 import { useAuth } from '@/composables/useAuth'
+import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import { formatNumber, formatRelativeTime } from '@/utils/formatters'
 
 const { t } = useI18n()
 const { isAdmin } = useAuth()
+const { notify } = useApiErrorMessage()
 
 const loading = ref(true)
+const loadError = ref(false)
 const counts = ref({ subnets: 0, vlans: 0, switches: 0, devices: 0 })
 const recent = ref<AuditLog[]>([])
 // Feeds the address band. 200 is the API's page ceiling; past that the band says
@@ -31,6 +34,7 @@ const capacity = ref<SubnetCapacityOverview | null>(null)
 
 async function load() {
   loading.value = true
+  loadError.value = false
   try {
     const [subnets, vlans, switches, devices, audit, cap] = await Promise.all([
       // One request serves both the band and the subnet count — `total` comes
@@ -63,6 +67,9 @@ async function load() {
     bandSubnets.value = subnets.items
     recent.value = audit.items
     capacity.value = cap
+  } catch (err) {
+    loadError.value = true
+    notify(err)
   } finally {
     loading.value = false
   }
@@ -151,6 +158,7 @@ const actionTone = {
          entrance, sweeping its bars left to right, and the sections below rise
          underneath while that plays. Two motions, one sequence. -->
     <AddressSpaceBand
+      v-if="!loadError"
       :subnets="bandSubnets"
       :loading="loading"
       :total="counts.subnets"
@@ -173,6 +181,7 @@ const actionTone = {
           <p class="nf-legend">{{ t(c.labelKey) }}</p>
           <p class="nf-figure text-3xl mt-1.5">
             <Skeleton v-if="loading" width="3rem" height="1.5rem" rounded="md" />
+            <template v-else-if="loadError">—</template>
             <template v-else>{{ formatNumber(c.value) }}</template>
           </p>
         </div>
@@ -186,7 +195,7 @@ const actionTone = {
     </section>
 
     <!-- Capacity hot-spots: at capacity / filling up / unused. -->
-    <section v-if="loading || hasCapacity" class="mb-8">
+    <section v-if="!loadError && (loading || hasCapacity)" class="mb-8">
       <div class="flex items-baseline justify-between gap-x-4 gap-y-1 mb-3 flex-wrap">
         <h2 class="nf-section-title">{{ t('dashboard.capacity.title') }}</h2>
         <span v-if="capacity" class="nf-legend">
@@ -271,6 +280,9 @@ const actionTone = {
             <Skeleton width="4rem" height="0.75rem" />
           </li>
         </ul>
+        <div v-else-if="loadError" class="px-6 py-12 text-center text-base text-fg-muted">
+          {{ t('errors.unknown') }}
+        </div>
         <div v-else-if="recent.length === 0" class="px-6 py-12 text-center text-base text-fg-muted">
           {{ t('dashboard.recent.empty') }}
         </div>
