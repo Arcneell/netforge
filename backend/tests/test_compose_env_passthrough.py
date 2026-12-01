@@ -65,9 +65,10 @@ NOT_FORWARDED_PER_FILE = {
 
 
 def _documented_vars() -> set[str]:
-    """Uncommented NAME=... assignments in .env.example."""
+    """NAME=... assignments in .env.example, including SESSION_COOKIE_SECURE's
+    deliberately commented-out default (unset means "derive from PUBLIC_URL")."""
     text = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
-    return set(re.findall(r"^([A-Z][A-Z0-9_]*)=", text, flags=re.MULTILINE))
+    return set(re.findall(r"^(?:# )?([A-Z][A-Z0-9_]*)=", text, flags=re.MULTILINE))
 
 
 def _backend_env_keys(compose_file: str) -> set[str]:

@@ -74,8 +74,10 @@ class Settings(BaseSettings):
     session_cookie_name: str = "netforge_session"
     # Sliding lifetime, in seconds.
     session_max_age_seconds: int = 60 * 60 * 8  # 8h
-    # Set to True in production (HTTPS only). Leave False for local HTTP dev.
-    session_cookie_secure: bool = False
+    # Secure flag on the session cookie. Unset (default) derives it from
+    # PUBLIC_URL: true for https://, false otherwise. An explicit value wins.
+    # After validation this is always a plain bool.
+    session_cookie_secure: bool | None = None
 
     # Bootstrap: the first user matching this email is promoted to admin on first login.
     # Empty string disables this — only the very first user to log in becomes admin.
@@ -256,6 +258,19 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def cookie_secure(self) -> bool:
+        """`session_cookie_secure` narrowed to a bool (the validator resolves None)."""
+        return bool(self.session_cookie_secure)
+
+    @model_validator(mode="after")
+    def _derive_cookie_secure(self) -> "Settings":
+        if self.session_cookie_secure is None:
+            self.session_cookie_secure = self.public_url.strip().lower().startswith(
+                "https://"
+            )
+        return self
 
     @model_validator(mode="after")
     def _check_rate_limit_store(self) -> "Settings":

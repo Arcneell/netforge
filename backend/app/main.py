@@ -1,6 +1,7 @@
 """FastAPI entry point — wires middleware and routers."""
 
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -83,6 +84,9 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
         await close_client()
 
 
+_SAFE_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+
 class _RequestLogMiddleware:
     """Raw ASGI request logger.
 
@@ -104,7 +108,15 @@ class _RequestLogMiddleware:
             return
 
         request = Request(scope)
-        request_id = request.headers.get("x-request-id", str(uuid.uuid4()))
+        # Echo the client's ID only when it is a short, header-safe token;
+        # anything else (CR/LF, spaces, oversized) would allow header/log
+        # injection, so it is replaced by a fresh UUID.
+        incoming_id = request.headers.get("x-request-id", "")
+        request_id = (
+            incoming_id
+            if _SAFE_REQUEST_ID.fullmatch(incoming_id)
+            else str(uuid.uuid4())
+        )
         # Propagate to the ContextVar so every log line emitted while handling
         # this request — not just the final access line — carries the rid.
         request_id_var.set(request_id)
@@ -201,7 +213,7 @@ def create_app() -> FastAPI:
         secret_key=settings.session_signing_key,
         session_cookie="netforge_oauth_state",
         same_site="lax",
-        https_only=settings.session_cookie_secure,
+        https_only=settings.cookie_secure,
         max_age=600,  # 10 minutes — only needs to outlive the OAuth round-trip
     )
 

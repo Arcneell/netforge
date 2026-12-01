@@ -53,6 +53,12 @@ async def callback(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     info = await provider.authenticate(request)
+    # Session fixation: drop whatever session cookie the browser already
+    # carried before issuing a fresh one. Unknown/expired cookies are a no-op
+    # (the delete matches no row).
+    old_token = get_session_id_from_cookie(request, settings)
+    if old_token:
+        await delete_session(db, old_token)
     user = await upsert_user_from_provider(db, provider.name, info, settings)
     # `create_session` stores only the SHA-256 digest of the token; the
     # plaintext returned here goes into the cookie and is never persisted.

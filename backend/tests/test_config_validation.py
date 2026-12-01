@@ -74,3 +74,31 @@ def test_cache_feature_flags_default_on_but_are_gated_by_the_url() -> None:
     assert defaults["cache_reads_enabled"] is True
     assert defaults["cache_session_ttl_seconds"] == 30
     assert defaults["cache_read_ttl_seconds"] == 300
+
+
+def test_cookie_secure_defaults_from_public_url() -> None:
+    assert _settings(public_url="https://x.example").session_cookie_secure is True
+    assert _settings(public_url="http://x.example").session_cookie_secure is False
+    # Default PUBLIC_URL is plain http.
+    assert _settings().session_cookie_secure is False
+
+
+def test_cookie_secure_explicit_value_wins() -> None:
+    assert (
+        _settings(public_url="https://x.example", session_cookie_secure=False)
+        .session_cookie_secure
+        is False
+    )
+    assert (
+        _settings(public_url="http://x.example", session_cookie_secure=True)
+        .session_cookie_secure
+        is True
+    )
+
+
+def test_cookie_secure_dev_provider_unchanged_over_http() -> None:
+    from app.auth.factory import make_provider
+
+    settings = _settings(auth_provider="dev", public_url="http://localhost:8000")
+    assert settings.session_cookie_secure is False
+    make_provider(settings, object())  # type: ignore[arg-type]
