@@ -126,7 +126,7 @@ async def test_run_query_honours_lite_context_on_non_streaming(
     captured: dict = {}
 
     class _FakeCompletion:
-        usage = SimpleNamespace(prompt_tokens=1, completion_tokens=1)
+        usage = TokenUsage(prompt_tokens=1, completion_tokens=1)
         tool_call = SimpleNamespace(input={"answer": "ok", "referenced_entities": []})
 
     async def fake_call(*, system, prompt, cache_prefix, tools, max_tokens, temperature):

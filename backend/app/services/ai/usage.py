@@ -63,6 +63,8 @@ def _accumulate(t: UsageTotal, row: AIRunLog) -> None:
         model=row.model,
         prompt_tokens=row.prompt_tokens or 0,
         completion_tokens=row.completion_tokens or 0,
+        cache_read_tokens=row.cache_read_tokens or 0,
+        cache_write_tokens=row.cache_write_tokens or 0,
     )
     if row.success:
         t.success += 1

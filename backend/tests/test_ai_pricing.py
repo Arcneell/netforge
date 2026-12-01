@@ -73,3 +73,22 @@ def test_estimate_unknown_provider_is_zero() -> None:
     assert estimate_cost_usd(
         provider="nope", model="x", prompt_tokens=10_000, completion_tokens=10_000
     ) == 0.0
+
+
+def test_pricing_prefix_match() -> None:
+    """A dated model id is priced as its base model; longest prefix wins."""
+    assert get_rate("anthropic", "claude-opus-4-7-20260101") == (5.00, 25.00)
+    assert get_rate("openai", "gpt-4o-mini-2024-07-18") == (0.15, 0.60)
+    assert get_rate("openai", "gpt-4o-2024-08-06") == (2.50, 10.00)
+
+
+def test_cache_tokens_use_the_multipliers() -> None:
+    cost = estimate_cost_usd(
+        provider="anthropic",
+        model="claude-sonnet-4-6",
+        prompt_tokens=0,
+        completion_tokens=0,
+        cache_read_tokens=1_000_000,
+        cache_write_tokens=1_000_000,
+    )
+    assert cost == pytest.approx(3.00 * 0.10 + 3.00 * 1.25)

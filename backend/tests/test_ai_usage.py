@@ -22,6 +22,8 @@ def _row(
     c: int = 200,
     success: bool = True,
     latency: int = 1000,
+    cache_read: int = 0,
+    cache_write: int = 0,
 ) -> SimpleNamespace:
     return SimpleNamespace(
         id=1,
@@ -31,6 +33,8 @@ def _row(
         model=model,
         prompt_tokens=p,
         completion_tokens=c,
+        cache_read_tokens=cache_read,
+        cache_write_tokens=cache_write,
         success=success,
         latency_ms=latency,
     )
@@ -84,6 +88,19 @@ async def test_totals_accumulate_across_rows() -> None:
     # 1M@3$ + 1M@15$ + 0 + 1M@15$ = $33 — covers in/out asymmetry.
     assert report.total.cost_usd == pytest.approx(33.0)
     assert report.total.avg_latency_ms == 1500
+
+
+@pytest.mark.asyncio
+async def test_cost_includes_persisted_cache_tokens() -> None:
+    now = datetime.now(UTC)
+    rows = [
+        _row(when=now, kind=AIRunKind.advisor, provider="anthropic",
+             model="claude-sonnet-4-6", p=0, c=0,
+             cache_read=1_000_000, cache_write=1_000_000),
+    ]
+    report = await build_usage_report(_mock_db(rows), days=7)
+    # 1M read @ 3$*0.10 + 1M write @ 3$*1.25
+    assert report.total.cost_usd == pytest.approx(0.30 + 3.75)
 
 
 @pytest.mark.asyncio

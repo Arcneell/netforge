@@ -56,6 +56,14 @@ class AIRunLog(Base):
     model: Mapped[str] = mapped_column(String(120), nullable=False)
     prompt_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     completion_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Prompt-cache counts (Anthropic). `prompt_tokens` stays the uncached
+    # input; cost applies the cache multipliers to these two.
+    cache_read_tokens: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    cache_write_tokens: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Indexed flag so dashboards can quickly count failures over a window.
     success: Mapped[bool] = mapped_column(nullable=False, default=True)

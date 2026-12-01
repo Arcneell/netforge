@@ -195,6 +195,8 @@ async def run_advisor(
         model=provider.model,
         prompt_tokens=completion.usage.prompt_tokens if completion else 0,
         completion_tokens=completion.usage.completion_tokens if completion else 0,
+        cache_read_tokens=completion.usage.cache_read_tokens if completion else 0,
+        cache_write_tokens=completion.usage.cache_write_tokens if completion else 0,
         latency_ms=elapsed_ms,
         success=error is None,
         error=error,
