@@ -7,6 +7,8 @@ from ipaddress import IPv4Address, IPv4Network
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.common import PatchModel
+
 
 def _to_str_v4_network(value: str | IPv4Network) -> str:
     """Parse the value as an IPv4 network and re-serialize in canonical form."""
@@ -47,7 +49,9 @@ class SubnetCreate(SubnetBase):
     pass
 
 
-class SubnetUpdate(BaseModel):
+class SubnetUpdate(PatchModel):
+    non_nullable = frozenset({"cidr", "site_id", "dhcp_enabled"})
+
     cidr: str | None = None
     gateway: str | None = None
     vlan_id: int | None = Field(default=None, gt=0)

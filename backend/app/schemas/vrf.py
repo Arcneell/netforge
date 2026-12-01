@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import PatchModel
+
 
 class VrfBase(BaseModel):
     name: str = Field(min_length=1, max_length=64)
@@ -17,7 +19,9 @@ class VrfCreate(VrfBase):
     pass
 
 
-class VrfUpdate(BaseModel):
+class VrfUpdate(PatchModel):
+    non_nullable = frozenset({"name"})
+
     name: str | None = Field(default=None, min_length=1, max_length=64)
     rd: str | None = Field(default=None, max_length=32)
     description: str | None = None

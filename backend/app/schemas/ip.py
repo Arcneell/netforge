@@ -8,6 +8,8 @@ from ipaddress import IPv4Address
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.common import PatchModel
+
 
 class IpStatus(str, Enum):
     reserved = "reserved"
@@ -34,7 +36,9 @@ class IpCreate(IpBase):
     pass
 
 
-class IpUpdate(BaseModel):
+class IpUpdate(PatchModel):
+    non_nullable = frozenset({"subnet_id", "address", "status"})
+
     subnet_id: int | None = Field(default=None, gt=0)
     address: str | None = None
     hostname: str | None = Field(default=None, max_length=255)

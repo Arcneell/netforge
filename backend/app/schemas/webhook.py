@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
+from app.schemas.common import PatchModel
+
 # Mirror the entity names used by the audit listener (see `services/audit.py`).
 # Wildcards: "*" for all events, "{entity}.*" for all actions on an entity.
 _ENTITIES = {
@@ -41,8 +43,10 @@ class WebhookCreate(BaseModel):
         return [_validate_pattern(p) for p in v]
 
 
-class WebhookUpdate(BaseModel):
+class WebhookUpdate(PatchModel):
     """All fields optional — PATCH semantics."""
+
+    non_nullable = frozenset({"name", "url", "events", "enabled"})
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
     url: HttpUrl | None = None

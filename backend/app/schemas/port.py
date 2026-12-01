@@ -6,6 +6,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import PatchModel
+
 
 class PortMode(str, Enum):
     access = "access"
@@ -31,9 +33,11 @@ class PortBase(BaseModel):
     notes: str | None = None
 
 
-class PortUpdate(BaseModel):
+class PortUpdate(PatchModel):
     """All editable fields. `switch_id` and `number` are immutable here —
     ports are created automatically with their switch."""
+
+    non_nullable = frozenset({"mode", "admin_status"})
 
     label: str | None = Field(default=None, max_length=100)
     mode: PortMode | None = None

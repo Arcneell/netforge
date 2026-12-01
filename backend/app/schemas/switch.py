@@ -7,6 +7,8 @@ from ipaddress import IPv4Address
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.common import PatchModel
+
 
 def _addr_or_none(v: object | None) -> str | None:
     return None if v is None else str(IPv4Address(v))  # type: ignore[arg-type]
@@ -38,7 +40,9 @@ class SwitchCreate(SwitchBase):
     snmp_community: str | None = Field(default=None, max_length=100)
 
 
-class SwitchUpdate(BaseModel):
+class SwitchUpdate(PatchModel):
+    non_nullable = frozenset({"name"})
+
     name: str | None = Field(default=None, min_length=1, max_length=100)
     vendor: str | None = Field(default=None, max_length=50)
     model: str | None = Field(default=None, max_length=100)

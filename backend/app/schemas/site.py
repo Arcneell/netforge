@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import PatchModel
+
 
 class SiteBase(BaseModel):
     code: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
@@ -17,7 +19,9 @@ class SiteCreate(SiteBase):
     pass
 
 
-class SiteUpdate(BaseModel):
+class SiteUpdate(PatchModel):
+    non_nullable = frozenset({"code", "name"})
+
     code: str | None = Field(
         default=None, min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$"
     )
