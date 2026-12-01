@@ -899,6 +899,7 @@
     }
   },
   "link": {
+    "label": "Link",
     "new": "New link",
     "edit": "Edit link",
     "endpointA": "Endpoint A",

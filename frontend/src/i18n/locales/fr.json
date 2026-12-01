@@ -899,6 +899,7 @@
     }
   },
   "link": {
+    "label": "Lien",
     "new": "Nouveau lien",
     "edit": "Modifier le lien",
     "endpointA": "Extrémité A",
