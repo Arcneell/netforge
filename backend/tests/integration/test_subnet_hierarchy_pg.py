@@ -281,3 +281,20 @@ async def test_cidr_shrink_rejected_when_ips_fall_outside(
     await update_subnet(db, subnet.id, SubnetUpdate(cidr="10.0.0.0/23"))
     await db.refresh(subnet)
     assert str(subnet.cidr) == "10.0.0.0/23"
+
+
+async def test_cidr_change_keeps_host_subnet_own_address(
+    db: AsyncSession, site_id: int
+) -> None:
+    """Containment is inclusive: shrinking to the /32 that is the IP itself is accepted."""
+    from app.models.ip import Ip, IpStatus
+    from app.schemas.subnet import SubnetUpdate
+    from app.services.subnets import update_subnet
+
+    subnet = await _add_subnet(db, cidr="10.9.0.4/31", site_id=site_id)
+    db.add(Ip(subnet_id=subnet.id, address="10.9.0.5", status=IpStatus.assigned))
+    await db.commit()
+
+    await update_subnet(db, subnet.id, SubnetUpdate(cidr="10.9.0.5/32"))
+    await db.refresh(subnet)
+    assert str(subnet.cidr) == "10.9.0.5/32"

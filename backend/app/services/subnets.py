@@ -352,7 +352,7 @@ async def _reject_cidr_change_with_orphaned_ips(
     edits, so shrinking (or relocating) a subnet would silently orphan its
     addresses. The body lists the first few offenders plus the total.
     """
-    outside = not_(Ip.address.op("<<", return_type=Boolean)(cast(new_cidr, CIDR)))
+    outside = not_(Ip.address.op("<<=", return_type=Boolean)(cast(new_cidr, CIDR)))
     condition = (Ip.subnet_id == subnet.id) & outside
     total = (
         await db.execute(select(func.count()).select_from(Ip).where(condition))

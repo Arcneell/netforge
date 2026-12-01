@@ -1,8 +1,8 @@
 """Shared schemas and helpers reused by every CRUD router.
 
-- `Page[T]` â€” list response envelope `{ items, total, page, page_size }`
-- `PageParams` â€” FastAPI dependency for `?page=&page_size=`
-- `ErrorDetail` / `ErrorResponse` â€” uniform error body `{ error: { code, message, details? } }`
+- `Page[T]` — list response envelope `{ items, total, page, page_size }`
+- `PageParams` — FastAPI dependency for `?page=&page_size=`
+- `ErrorDetail` / `ErrorResponse` — uniform error body `{ error: { code, message, details? } }`
 """
 
 from __future__ import annotations
