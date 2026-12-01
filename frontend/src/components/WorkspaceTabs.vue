@@ -28,7 +28,7 @@ onMounted(() => {
   <div class="sticky top-0 z-10 bg-bg/85 backdrop-blur-xs border-b border-border">
     <nav
       class="flex items-center gap-6 px-4 sm:px-8 max-w-[1400px] mx-auto overflow-x-auto"
-      aria-label="Sections"
+      :aria-label="$t('nav.workspaceSections')"
     >
       <RouterLink
         v-for="tab in tabs"

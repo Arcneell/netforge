@@ -25,7 +25,10 @@ defineProps<{
     and the same back-link behavior. Centralising it keeps the styling, the
     separator icon, and the truncation rules identical across the app.
   -->
-  <nav aria-label="Breadcrumb" class="flex items-center text-sm text-fg-muted mb-4 min-w-0">
+  <nav
+    :aria-label="$t('common.breadcrumb')"
+    class="flex items-center text-sm text-fg-muted mb-4 min-w-0"
+  >
     <ol class="flex items-center gap-1.5 min-w-0">
       <li v-for="(item, i) in items" :key="i" class="flex items-center gap-1.5 min-w-0">
         <RouterLink

@@ -55,15 +55,15 @@ This overwrites `src/api/schema.d.ts` with the typed contract derived from
 
 ## Scripts
 
-| Command | What it does |
-|---------|--------------|
-| `npm run dev` | Vite dev server with HMR |
-| `npm run build` | `vue-tsc --noEmit` + production build to `dist/` |
-| `npm run preview` | Serve the built `dist/` locally |
-| `npm run type-check` | Type-check only |
-| `npm run lint` | ESLint + auto-fix |
-| `npm run format` | Prettier on `src/**` |
-| `npm run gen:types` | Regenerate `src/api/schema.d.ts` from the backend OpenAPI spec |
+| Command              | What it does                                                   |
+| -------------------- | -------------------------------------------------------------- |
+| `npm run dev`        | Vite dev server with HMR                                       |
+| `npm run build`      | `vue-tsc --noEmit` + production build to `dist/`               |
+| `npm run preview`    | Serve the built `dist/` locally                                |
+| `npm run type-check` | Type-check only                                                |
+| `npm run lint`       | ESLint + auto-fix                                              |
+| `npm run format`     | Prettier on `src/**`                                           |
+| `npm run gen:types`  | Regenerate `src/api/schema.d.ts` from the backend OpenAPI spec |
 
 ## Layout
 
@@ -72,7 +72,7 @@ src/
 ├── api/            # axios client, generated schema, typed endpoint wrappers
 ├── assets/         # tailwind.css + design tokens
 ├── components/     # AppShell, AppSidebar, AppTopbar, ThemeToggle, ui primitives
-├── composables/    # useApi, useAuth, useTheme, useToast, useDebounce
+├── composables/    # useApi, useAuth, useToast, useDebounce
 ├── i18n/           # vue-i18n setup, en.json + fr.json locales
 ├── router/         # routes + auth guard
 ├── stores/         # Pinia: auth, ui
@@ -124,6 +124,7 @@ docker build -t netforge-frontend ./frontend
 ```
 
 The image bundles the static SPA + an nginx config that:
+
 - Serves the SPA with proper cache headers and HTML5 history fallback.
 - Reverse-proxies `/api/*` to the backend container (service name: `backend`).
 - Sets a strict CSP and the rest of the headers from `docs/11-security.md`.

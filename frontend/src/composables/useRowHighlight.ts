@@ -1,4 +1,4 @@
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 /**
@@ -18,6 +18,10 @@ export function useRowHighlight() {
   const route = useRoute()
   const router = useRouter()
   const highlightedId = ref<string | null>(null)
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  // Don't write to the ref after the owning component/scope is gone.
+  onScopeDispose(() => clearTimeout(timer))
 
   async function applyHighlight() {
     const raw = route.query.highlight
@@ -29,7 +33,8 @@ export function useRowHighlight() {
     if (el) {
       el.scrollIntoView({ block: 'center', behavior: 'smooth' })
       highlightedId.value = id
-      setTimeout(() => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
         if (highlightedId.value === id) highlightedId.value = null
       }, 2200)
     }

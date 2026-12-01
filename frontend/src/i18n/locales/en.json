@@ -16,6 +16,9 @@
     "search": "Search",
     "searchHint": "Type at least 2 characters — IPs, hostnames, MACs, switches, devices…",
     "menu": "Menu",
+    "breadcrumb": "Breadcrumb",
+    "alerts": "Alerts",
+    "notifications": "Notifications",
     "close": "Close",
     "confirm": "Confirm",
     "reveal": "Show",
@@ -108,6 +111,11 @@
     "settings": "Settings",
     "assistant": "Assistant",
     "data": "Data",
+    "primary": "Primary",
+    "closeNavigation": "Close navigation",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "workspaceSections": "Sections",
     "sections": {
       "network": "Network",
       "administration": "Administration"
