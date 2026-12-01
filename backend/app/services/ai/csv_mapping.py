@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.ai import AIRunKind, AIRunLog
+from app.services.ai.context import _sanitize_freetext
 from app.services.ai.providers import get_provider
 from app.services.ai.retry import call_with_retry
 from app.services.ai.types import AIProviderError, ToolDef
@@ -266,7 +267,7 @@ def _truncate_sample(rows: list[list[str]]) -> list[list[str]]:
     capped: list[list[str]] = []
     for row in rows[:_MAX_SAMPLE_ROWS]:
         capped.append(
-            [(cell or "")[: _MAX_CELL_LEN] for cell in row]
+            [(_sanitize_freetext(cell or "") or "")[: _MAX_CELL_LEN] for cell in row]
         )
     return capped
 
@@ -517,6 +518,9 @@ async def run_mapping_suggestion(
     tool = _build_tool(allowed)
 
     sample = _truncate_sample(sample_rows)
+    # Column names are operator/CSV controlled too: sanitise them for the
+    # prompt only (local data-quality checks keep using the raw names).
+    prompt_columns = [_sanitize_freetext(c) or "" for c in csv_columns]
     user_prompt_parts = [
         f"Entity: {entity}",
         "",
@@ -527,7 +531,7 @@ async def run_mapping_suggestion(
     user_prompt_parts.extend(
         [
             "",
-            f"CSV columns (in order): {json.dumps(csv_columns)}",
+            f"CSV columns (in order): {json.dumps(prompt_columns)}",
             "",
             f"Sample rows (each is an array aligned with the columns above): {json.dumps(sample)}",
         ]

@@ -30,10 +30,8 @@ from app.services.ai.types import (
     ToolDef,
 )
 
-# Same rationale as the other two providers — no dedicated settings field
-# exists yet, so read one via getattr with this constant as the fallback.
-# google-genai's `HttpOptions.timeout` is in MILLISECONDS.
-_DEFAULT_TIMEOUT_SECONDS = 120.0
+# `settings.ai_request_timeout_seconds` is in seconds; google-genai's
+# `HttpOptions.timeout` is in MILLISECONDS (converted in `_client_timeout_ms`).
 
 
 # Gemini 2.5 models "think" by default and thinking tokens are drawn from
@@ -79,7 +77,7 @@ def _usage_from(meta: Any) -> TokenUsage:
 
 
 def _client_timeout_ms() -> int:
-    seconds = getattr(get_settings(), "ai_request_timeout_seconds", _DEFAULT_TIMEOUT_SECONDS)
+    seconds = get_settings().ai_request_timeout_seconds
     return int(seconds * 1000)
 
 

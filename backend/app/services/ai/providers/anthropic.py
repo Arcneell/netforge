@@ -25,17 +25,9 @@ from app.services.ai.types import (
     ToolDef,
 )
 
-# No settings field exists for this yet (see app/config.py) — read one via
-# getattr with this constant as the fallback so a future `ai_request_timeout_seconds`
-# setting is picked up automatically without another code change here.
-# 120s comfortably covers a large cached snapshot + tool-call round-trip
-# while still failing a genuinely stuck connection well before the client's
-# own HTTP timeout gives up.
-_DEFAULT_TIMEOUT_SECONDS = 120.0
-
 
 def _client_timeout_seconds() -> float:
-    return getattr(get_settings(), "ai_request_timeout_seconds", _DEFAULT_TIMEOUT_SECONDS)
+    return get_settings().ai_request_timeout_seconds
 
 
 def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderError:

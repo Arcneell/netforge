@@ -174,6 +174,7 @@ services:
       AI_RATE_LIMIT_CALLS: ${AI_RATE_LIMIT_CALLS:-20}
       AI_RATE_WINDOW_SECONDS: ${AI_RATE_WINDOW_SECONDS:-3600}
       AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-2048}
+      AI_REQUEST_TIMEOUT_SECONDS: ${AI_REQUEST_TIMEOUT_SECONDS:-120}
       # Granular AI toggles. Both default to true and are gated by AI_ENABLED,
       # but they must be passed through explicitly: without these lines a
       # compliance opt-out set in .env would be silently ignored.

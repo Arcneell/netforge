@@ -129,8 +129,8 @@ async def build_topology_context(db: AsyncSession) -> dict[str, Any]:
     sites_rows = [
         {
             "id": s.id,
-            "name": s.name,
-            "code": s.code,
+            "name": _sanitize_freetext(s.name),
+            "code": _sanitize_freetext(s.code),
             "address": _sanitize_freetext(s.address),
         }
         for s in sites
@@ -139,7 +139,7 @@ async def build_topology_context(db: AsyncSession) -> dict[str, Any]:
         {
             "id": r.id,
             "site_id": r.site_id,
-            "code": r.code,
+            "code": _sanitize_freetext(r.code),
             "description": _sanitize_freetext(r.description),
         }
         for r in rooms

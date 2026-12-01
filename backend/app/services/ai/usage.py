@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai import AIRunKind, AIRunLog
@@ -158,14 +158,3 @@ async def build_usage_report(db: AsyncSession, *, days: int) -> UsageReport:
         by_kind=[UsageBucket(k, _finalise(v[0], v[1])) for k, v in by_kind.items()],
         by_provider=[UsageBucket(k, _finalise(v[0], v[1])) for k, v in by_provider.items()],
     )
-
-
-async def _total_calls_in_window(db: AsyncSession, *, days: int) -> int:
-    """Cheap counter used by smoke tests + the "no usage" empty state."""
-    started_at = datetime.now(UTC) - timedelta(days=days)
-    row = (
-        await db.execute(
-            select(func.count(AIRunLog.id)).where(AIRunLog.created_at >= started_at)
-        )
-    ).scalar_one()
-    return int(row or 0)

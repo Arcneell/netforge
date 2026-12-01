@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -302,7 +303,9 @@ class CsvMappingRequest(BaseModel):
     (CIDR vs IP, MAC notation, boolean encoding) to disambiguate."""
 
     entity: str = Field(min_length=1, max_length=40)
-    csv_columns: list[str] = Field(min_length=1, max_length=80)
+    csv_columns: list[Annotated[str, Field(max_length=200)]] = Field(
+        min_length=1, max_length=80
+    )
     sample_rows: list[list[str]] = Field(default_factory=list, max_length=10)
 
 

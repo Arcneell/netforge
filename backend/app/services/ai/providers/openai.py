@@ -31,13 +31,9 @@ from app.services.ai.types import (
     ToolDef,
 )
 
-# Same rationale as the Anthropic provider — no dedicated settings field
-# exists yet, so read one via getattr with this constant as the fallback.
-_DEFAULT_TIMEOUT_SECONDS = 120.0
-
 
 def _client_timeout_seconds() -> float:
-    return getattr(get_settings(), "ai_request_timeout_seconds", _DEFAULT_TIMEOUT_SECONDS)
+    return get_settings().ai_request_timeout_seconds
 
 
 def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderError:

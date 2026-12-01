@@ -39,9 +39,9 @@ class AIProviderRateLimitError(AIProviderError):
 
 
 class AIUnsupportedFeatureError(AIProviderError):
-    """Raised by stub providers (or providers missing a capability) so the
-    caller can either fall back to another provider or surface a clear
-    "this provider does not support tools" message.
+    """Raised by providers missing a capability so the caller can either
+    fall back to another provider or surface a clear "this provider does not
+    support tools" message.
     """
 
 
