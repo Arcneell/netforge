@@ -11,7 +11,7 @@ response. The router can apply a global cap if needed.
 
 from __future__ import annotations
 
-from sqlalchemy import String, cast, or_, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.core import Room, Site
@@ -22,24 +22,12 @@ from app.models.subnet import Subnet
 from app.models.switch import Switch
 from app.models.vlan import Vlan
 from app.schemas.search import SearchResult
+from app.services.like import LIKE_ESCAPE, escape_like
 
 _PER_TYPE_LIMIT = 10
 
-# Backslash as the LIKE/ILIKE escape character — must be escaped itself
-# first so a literal backslash in `q` doesn't turn the following escaped
-# char back into a wildcard.
-_LIKE_ESCAPE = "\\"
-
-
-def _escape_like(value: str) -> str:
-    """Escape `%`, `_` and the escape character itself so free-text search
-    input can't widen its own ILIKE pattern (a hostname or description that
-    happens to contain `%` or `_` must match literally, not as a wildcard)."""
-    return (
-        value.replace(_LIKE_ESCAPE, _LIKE_ESCAPE * 2)
-        .replace("%", f"{_LIKE_ESCAPE}%")
-        .replace("_", f"{_LIKE_ESCAPE}_")
-    )
+_LIKE_ESCAPE = LIKE_ESCAPE
+_escape_like = escape_like
 
 
 async def search(db: AsyncSession, q: str) -> list[SearchResult]:
@@ -52,7 +40,7 @@ async def search(db: AsyncSession, q: str) -> list[SearchResult]:
             select(Ip)
             .where(
                 or_(
-                    cast(Ip.address, String).ilike(pattern, escape=_LIKE_ESCAPE),
+                    func.host(Ip.address).ilike(pattern, escape=_LIKE_ESCAPE),
                     Ip.hostname.ilike(pattern, escape=_LIKE_ESCAPE),
                     cast(Ip.mac, String).ilike(pattern, escape=_LIKE_ESCAPE),
                 )

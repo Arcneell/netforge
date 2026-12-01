@@ -8,8 +8,9 @@ that keep `export → import` round-trips lossless.
 from __future__ import annotations
 
 import re
+from datetime import date
 from ipaddress import IPv4Address, IPv4Network
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -36,7 +37,29 @@ def _empty_to_none(v: Any) -> Any:
     return None if (v is None or v == "") else v
 
 
-class _SiteRow(BaseModel):
+class _Row(BaseModel):
+    """Base of every row model: a blank cell of an optional column is "no
+    value" (None), never the empty string.
+
+    Without it an exported NULL (written as a blank cell) comes back as `""`
+    for free-text columns — `export -> import` would turn NULL descriptions /
+    notes into empty strings. Required columns keep their blank, so they still
+    fail their own length / pattern checks.
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _blank_optional_cells_to_none(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        for name, field in cls.model_fields.items():
+            if out.get(name) == "" and type(None) in get_args(field.annotation):
+                out[name] = None
+        return out
+
+
+class _SiteRow(_Row):
     """Upsert by `code`."""
 
     code: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
@@ -44,7 +67,7 @@ class _SiteRow(BaseModel):
     address: str | None = None
 
 
-class _RoomRow(BaseModel):
+class _RoomRow(_Row):
     """Upsert by (site_code, code)."""
 
     site_code: str = Field(min_length=1, max_length=20)
@@ -52,7 +75,7 @@ class _RoomRow(BaseModel):
     description: str | None = None
 
 
-class _VlanRow(BaseModel):
+class _VlanRow(_Row):
     """Upsert by `vlan_id`."""
 
     vlan_id: int = Field(ge=1, le=4094)
@@ -68,8 +91,26 @@ class _VlanRow(BaseModel):
         return _empty_to_none(v)
 
 
-class _SubnetRow(BaseModel):
-    """Upsert by `cidr`."""
+class _VrfRow(_Row):
+    """Upsert by `name`. `rd` is a required column (it may be blank) so a
+    stray file with only a `name` header is not mistaken for a VRF export."""
+
+    name: str = Field(min_length=1, max_length=64)
+    rd: str | None = Field(max_length=32)
+    description: str | None = None
+
+    @field_validator("rd", mode="before")
+    @classmethod
+    def _blank_rd_to_none(cls, v: Any) -> Any:
+        # `rd` is UNIQUE when set — a blank cell must become NULL, not "".
+        return _empty_to_none(v)
+
+
+class _SubnetRow(_Row):
+    """Upsert by (`vrf`, `cidr`) — CIDRs may repeat across VRFs. `vrf` is a VRF
+    name and `parent_subnet` a CIDR resolved inside that same VRF. When the
+    `vrf` / `parent_subnet` columns are absent (older exports) the existing
+    subnet is matched by CIDR alone and both links are left untouched."""
 
     cidr: str
     gateway: str | None = None
@@ -79,11 +120,24 @@ class _SubnetRow(BaseModel):
     dhcp_enabled: bool | None = None
     dhcp_range_start: str | None = None
     dhcp_range_end: str | None = None
+    vrf: str | None = Field(default=None, max_length=64)
+    parent_subnet: str | None = None
 
     @field_validator("cidr", mode="before")
     @classmethod
     def _validate_cidr(cls, v: Any) -> str:
         return str(IPv4Network(v, strict=False))
+
+    @field_validator("vrf", mode="before")
+    @classmethod
+    def _blank_vrf_to_none(cls, v: Any) -> Any:
+        return _empty_to_none(v)
+
+    @field_validator("parent_subnet", mode="before")
+    @classmethod
+    def _validate_parent(cls, v: Any) -> str | None:
+        v = _empty_to_none(v)
+        return None if v is None else str(IPv4Network(v, strict=False))
 
     @field_validator("gateway", "dhcp_range_start", "dhcp_range_end", mode="before")
     @classmethod
@@ -125,7 +179,7 @@ def _normalize_mac(v: Any) -> str | None:
     raise ValueError(f"invalid MAC address: {v!r}")
 
 
-class _IpRow(BaseModel):
+class _IpRow(_Row):
     """Upsert by `address`. `subnet_id` is derived from the CIDR that contains
     the address — no need to specify it. `device_name` is optional; if given
     it must reference an existing device."""
@@ -136,6 +190,16 @@ class _IpRow(BaseModel):
     mac: str | None = None
     device_name: str | None = None
     description: str | None = None
+    # Optional exact subnet (CIDR + VRF name, blank = global). Absent from
+    # older exports: the subnet is then derived by containment.
+    subnet: str | None = None
+    vrf: str | None = Field(default=None, max_length=64)
+
+    @field_validator("subnet", mode="before")
+    @classmethod
+    def _validate_subnet(cls, v: Any) -> str | None:
+        v = _empty_to_none(v)
+        return None if v is None else str(IPv4Network(v, strict=False))
 
     @field_validator("address", mode="before")
     @classmethod
@@ -148,7 +212,7 @@ class _IpRow(BaseModel):
         return _normalize_mac(v)
 
 
-class _DeviceRow(BaseModel):
+class _DeviceRow(_Row):
     """Upsert by `name`."""
 
     name: str = Field(min_length=1, max_length=255)
@@ -161,7 +225,7 @@ class _DeviceRow(BaseModel):
     description: str | None = None
 
 
-class _SwitchRow(BaseModel):
+class _SwitchRow(_Row):
     """Upsert by `name`. On create, generates `port_count` ports."""
 
     name: str = Field(min_length=1, max_length=100)
@@ -208,7 +272,7 @@ def _parse_csv_list(v: Any) -> list[int] | None:
     return [int(x.strip()) for x in str(v).split(",") if x.strip()]
 
 
-class _PortRow(BaseModel):
+class _PortRow(_Row):
     """Update-only — ports are created automatically with their switch.
     Upsert by (switch_name, number)."""
 
@@ -243,7 +307,7 @@ class _PortRow(BaseModel):
         return None if v is None else str(IPv4Address(v))
 
 
-class _LinkRow(BaseModel):
+class _LinkRow(_Row):
     """Upsert by the (canonical) tuple of the two endpoints."""
 
     switch_a: str = Field(min_length=1, max_length=100)
@@ -260,3 +324,56 @@ class _LinkRow(BaseModel):
         # Same fix again — speed_mbps is optional and a blank cell must
         # become None, not trigger an int-parse error.
         return _empty_to_none(v)
+
+
+class _CableRow(_Row):
+    """Upsert by the link the cable realises (its four endpoint columns). A
+    cable in stock (endpoints blank) is matched one-to-one by `label` against
+    existing stock cables, or inserted when none is left (always inserted when
+    unlabelled). The endpoint columns and `label` are required columns (they may be blank) so the header cannot
+    be confused with `links`."""
+
+    label: str | None = Field(max_length=120)
+    switch_a: str | None = Field(max_length=100)
+    port_a: int | None = Field(gt=0)
+    switch_b: str | None = Field(max_length=100)
+    port_b: int | None = Field(gt=0)
+    length_m: int | None = Field(default=None, ge=0, le=10_000)
+    color: str | None = Field(default=None, max_length=40)
+    vendor: str | None = Field(default=None, max_length=100)
+    part_number: str | None = Field(default=None, max_length=100)
+    serial: str | None = Field(default=None, max_length=120)
+    installed_on: date | None = None
+    last_tested_on: date | None = None
+    notes: str | None = None
+
+    @field_validator(
+        "label",
+        "switch_a",
+        "port_a",
+        "switch_b",
+        "port_b",
+        "length_m",
+        "color",
+        "vendor",
+        "part_number",
+        "serial",
+        "installed_on",
+        "last_tested_on",
+        "notes",
+        mode="before",
+    )
+    @classmethod
+    def _blank_to_none(cls, v: Any) -> Any:
+        return _empty_to_none(v)
+
+    @model_validator(mode="after")
+    def _endpoints_all_or_none(self) -> _CableRow:
+        endpoints = (self.switch_a, self.port_a, self.switch_b, self.port_b)
+        given = sum(e is not None for e in endpoints)
+        if given not in (0, 4):
+            raise ValueError(
+                "switch_a, port_a, switch_b and port_b must all be set "
+                "(cable on a link) or all be blank (cable in stock)"
+            )
+        return self

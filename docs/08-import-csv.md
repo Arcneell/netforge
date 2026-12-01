@@ -37,11 +37,19 @@ CSV import is **the** preferred path to bootstrap Netforge from existing Excel f
 | description | no | `Fanvil telephony` | |
 | color | no | `#F97316` | Hex |
 
+### VRFs (`vrfs.csv`)
+
+| Column | Required | Example | Comment |
+|---------|-------------|---------|-------------|
+| name | yes | `tenant-a` | Upsert key |
+| rd | yes (may be blank) | `65000:42` | Route distinguisher; unique when set. The column must be present (it is what tells a VRF file apart from other files) |
+| description | no | `Tenant A routing space` | |
+
 ### Subnets (`subnets.csv`)
 
 | Column | Required | Example | Comment |
 |---------|-------------|---------|-------------|
-| cidr | yes | `10.0.30.0/24` | Upsert key |
+| cidr | yes | `10.0.30.0/24` | Upsert key together with `vrf` (the same CIDR may exist in several VRFs) |
 | gateway | no | `10.0.30.1` | Must be within the CIDR |
 | vlan_id | no (ref) | `30` | VLAN number |
 | site_code | yes (ref) | `PAR` | |
@@ -49,6 +57,10 @@ CSV import is **the** preferred path to bootstrap Netforge from existing Excel f
 | dhcp_enabled | no | `true` | bool |
 | dhcp_range_start | no | `10.0.30.50` | |
 | dhcp_range_end | no | `10.0.30.200` | |
+| vrf | no (ref) | `tenant-a` | VRF **name**; blank = global scope. Import `vrfs.csv` first |
+| parent_subnet | no (ref) | `10.0.0.0/16` | **CIDR** of the parent subnet, looked up in the row's own VRF. The parent must appear before its child and strictly contain it |
+
+If the `vrf` / `parent_subnet` columns are absent (files exported before they existed) the subnet is matched by CIDR alone and its VRF and parent are left untouched. When the columns are present, a blank cell means "global VRF" / "no parent".
 
 ### IPs (`ips.csv`)
 
@@ -60,8 +72,10 @@ CSV import is **the** preferred path to bootstrap Netforge from existing Excel f
 | mac | no | `aa:bb:cc:dd:ee:ff` | Accepted formats: `aa:bb:...`, `aa-bb-...`, `aabb.ccdd...` |
 | device_name | no (ref) | `fanvil-accueil-01` | If provided, lookup on `devices.name`; created if missing and `auto_create_device=true` |
 | description | no | `Fanvil X3U phone reception` | |
+| subnet | no (ref) | `10.0.30.0/24` | CIDR of the exact subnet holding the IP. Written by the export |
+| vrf | no (ref) | `tenant-a` | VRF **name** of that subnet; blank = global scope |
 
-Note: `subnet_id` is derived automatically from the IP (it looks up the subnet containing the address).
+Note: `subnet_id` is never given as an id. When the `subnet` column is present the IP goes into the subnet with that exact (`vrf`, `cidr`) and the row fails if there is none. When it is absent (older files) the subnet is derived from the address: the most specific (longest prefix) subnet containing it, ties between VRFs going to the oldest subnet. Exports always write `subnet` and `vrf`, which is what keeps IPs in nested subnets and in CIDRs repeated across VRFs in the right place on a restore.
 
 ### Devices (`devices.csv`)
 
@@ -120,11 +134,35 @@ Note: `subnet_id` is derived automatically from the IP (it looks up the subnet c
 | speed_mbps | no | `10000` | |
 | description | no | `Floor 1 uplink` | |
 
+### Cables (`cables.csv`)
+
+| Column | Required | Example | Comment |
+|---------|-------------|---------|-------------|
+| label | yes (may be blank) | `PA-CR12-A03` | Matches a cable in stock (no endpoints), see below |
+| switch_a | yes (ref, may be blank) | `SW-SRV-01` | |
+| port_a | yes (may be blank) | `48` | |
+| switch_b | yes (ref, may be blank) | `SW-ETAGE-01` | |
+| port_b | yes (may be blank) | `24` | |
+| length_m | no | `3` | 0-10000 |
+| color | no | `blue` | |
+| vendor | no | `Corning` | |
+| part_number | no | `OS2-LC-LC` | |
+| serial | no | `A1B2C3` | |
+| installed_on | no | `2026-03-01` | ISO date |
+| last_tested_on | no | `2026-09-15` | ISO date |
+| notes | no | `Label faded` | |
+
+A cable is attached to the link whose endpoints are given: the four endpoint columns are either all filled (the link must already exist, so import `links.csv` first; upsert key = that link) or all blank (cable in stock). A stock row without a `label` always creates a new cable. A stock row with a `label` is matched one-to-one, in id order, to the existing stock cables carrying that label (a cable already matched earlier in the same import is not matched again); rows left unmatched create new cables. So a restore into an empty database reproduces every stock cable, two stock cables sharing a label included, and re-importing a file does not duplicate labelled ones. Endpoints use the same natural keys as `links.csv`, never database ids.
+
 ## Behavior
+
+### Spreadsheet formula guard
+
+Exports neutralise spreadsheet formula injection: any text cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets one leading `'` (so a device named `-core` is written `'-core`). The import removes exactly that one leading `'` from every cell, and only when the next character is one of those six, so an exported file re-imports to the original values (`'-core` becomes `-core`, while `'abc` stays `'abc`). A value that really starts with `'` followed by one of those characters cannot be told apart from a guarded one and loses its quote.
 
 ### Upsert
 - Upsert key (column or combination) is spelled out in each table.
-- If the entity exists → update the provided columns (empty columns = untouched).
+- If the entity exists → update the provided columns (empty columns = untouched). A blank cell of an optional text column is "no value": it leaves an existing value as it is and is stored as NULL (never `""`) on creation.
 - If it does not exist → create.
 
 ### Errors
@@ -150,12 +188,14 @@ For a from-scratch install, import in this order (dependencies):
 1. `sites.csv`
 2. `rooms.csv`
 3. `vlans.csv`
-4. `subnets.csv`
-5. `devices.csv`
-6. `switches.csv`
-7. `ips.csv` (after devices for the `device_name` lookup)
-8. `ports.csv` (after IPs because `connected_ip` resolves against `ips.address`)
-9. `links.csv`
+4. `vrfs.csv` (before subnets, which reference VRFs by name)
+5. `subnets.csv`
+6. `devices.csv`
+7. `switches.csv`
+8. `ips.csv` (after devices for the `device_name` lookup)
+9. `ports.csv` (after IPs because `connected_ip` resolves against `ips.address`)
+10. `links.csv`
+11. `cables.csv` (after links, which it resolves by endpoints)
 
 ## Bulk / auto-detect import
 
@@ -236,7 +276,7 @@ so the UI can show them as skipped.
 
 ### Bulk export
 
-`GET /api/exports/all` produces a ZIP archive containing every entity as its own CSV (`sites.csv`, `rooms.csv`, …, `links.csv`). Filename: `netforge-export-YYYY-MM-DD.zip`.
+`GET /api/exports/all` produces a ZIP archive containing every entity as its own CSV (`sites.csv`, `rooms.csv`, …, `links.csv`, `cables.csv`; VRFs, the subnet hierarchy and cables included). Filename: `netforge-export-YYYY-MM-DD.zip`.
 
 The archive structure is **exactly** what `POST /api/imports/bulk` accepts — drop the ZIP back into the Import view to round-trip it (a fresh restore reapplies every entity in dependency order inside one transaction). It's the canonical logical backup, complementary to `pg_dump`:
 

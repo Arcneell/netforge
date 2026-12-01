@@ -43,10 +43,13 @@ What the fingerprint covers
 `_TRACKED` lists every table these endpoints read. Each contributes
 `count(*)` plus a discriminator that changes when a row is modified in place:
 
-  - `max(updated_at)` for the tables carrying `TimestampMixin`. Postgres
-    manages the column, so any UPDATE moves it.
-  - `max(id)` for `links`, which has no timestamps. `count(*)` alone would
-    miss a delete-plus-insert inside one transaction; `max(id)` does not.
+  - `max(updated_at)` for the tables carrying `TimestampMixin`, and for
+    `links` (which has `updated_at` only). Postgres manages the column via
+    a BEFORE UPDATE trigger, so any UPDATE moves it — including raw SQL.
+    `links` used to be tracked by `max(id)`, which an in-place edit of
+    `speed_mbps` or `link_type` never moves. A delete-plus-insert inside
+    one transaction leaves `count(*)` alone but the new row's `updated_at`
+    is `now()`, which cannot sit at or below the old maximum.
   - A weighted checksum for `port_vlan`, which has neither timestamps nor a
     surrogate id (composite PK). `count(*)` alone would miss swapping one
     tagged VLAN for another, which is exactly what the topology VLAN filter
@@ -110,7 +113,7 @@ _TRACKED: list[tuple[Any, Any]] = [
     (Switch, func.max(Switch.updated_at)),
     (Port, func.max(Port.updated_at)),
     (Cable, func.max(Cable.updated_at)),
-    (Link, func.max(Link.id)),
+    (Link, func.max(Link.updated_at)),
     (PortVlan, func.sum(PortVlan.port_id * _PORT_VLAN_WEIGHT + PortVlan.vlan_id)),
 ]
 

@@ -4,7 +4,7 @@ import { IMPORT_ENTITIES, type ImportEntity } from '@/api'
 import type { SelectOption } from '@/components/ui/Select.vue'
 
 /**
- * Recommended import order — sites first, links last. IPs come BEFORE ports
+ * Recommended import order — sites first, cables last. IPs come BEFORE ports
  * because `_persist_port` resolves `connected_ip` via the Ip table and errors
  * out if the IP doesn't exist yet; round-tripping a CSV with port→IP
  * associations on a fresh restore requires this ordering.
@@ -13,12 +13,14 @@ export const ORDERED_IMPORT_ENTITIES: ImportEntity[] = [
   'sites',
   'rooms',
   'vlans',
+  'vrfs',
   'subnets',
   'devices',
   'switches',
   'ips',
   'ports',
   'links',
+  'cables',
 ]
 
 /** Locale key that names each importable entity (plural form). */
@@ -26,12 +28,14 @@ export const IMPORT_ENTITY_LABEL_KEYS: Record<ImportEntity, string> = {
   sites: 'site.labelPlural',
   rooms: 'room.labelPlural',
   vlans: 'vlan.labelPlural',
+  vrfs: 'vrf.labelPlural',
   subnets: 'subnet.labelPlural',
   ips: 'ip.labelPlural',
   devices: 'device.labelPlural',
   switches: 'switch.labelPlural',
   ports: 'port.labelPlural',
   links: 'nav.topology', // closest existing key — links aren't a top-level nav item
+  cables: 'cable.labelPlural',
 }
 
 /**

@@ -34,11 +34,14 @@ from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from typing import Any
 
-from sqlalchemy import delete, event, insert
+from sqlalchemy import delete, event, insert, select
 from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapper
+from sqlalchemy.sql import ColumnElement
 
 from app.config import get_settings
+from app.models.cable import Cable
 from app.models.core import Room, Site
 from app.models.device import Device
 from app.models.ip import Ip
@@ -48,6 +51,7 @@ from app.models.subnet import Subnet
 from app.models.switch import Switch
 from app.models.user import AuditAction, AuditLog
 from app.models.vlan import Vlan
+from app.models.vrf import Vrf
 
 # Set by the auth dependency at the start of an authenticated request.
 # None means "no user identified yet" (login / callback paths) — the
@@ -95,7 +99,36 @@ _AUDITED: list[tuple[type, str]] = [
     (Switch, "switch"),
     (Port, "port"),
     (Link, "link"),
+    (Vrf, "vrf"),
+    (Cable, "cable"),
 ]
+
+
+async def audit_cascaded_deletes(
+    db: AsyncSession, model: type, entity: str, where: ColumnElement[bool]
+) -> None:
+    """Audit + outbox the rows an `ON DELETE CASCADE` is about to remove.
+
+    Children are deleted by Postgres (`passive_deletes=True`), so the ORM
+    `after_delete` listeners never fire for them. Call this BEFORE deleting
+    the parent: one SELECT loads the doomed rows, then each gets the same
+    delete audit row + webhook outbox row a direct delete would produce, on
+    the session's own connection (same transaction as the parent delete).
+    """
+    rows: list[Any] = list((await db.execute(select(model).where(where))).scalars().all())
+    if not rows:
+        return
+    entries = [
+        (_entity_id_of(row), {"before": redact_sensitive(_dump_columns(row))})
+        for row in rows
+    ]
+
+    def _emit(session: Any) -> None:
+        connection = session.connection()
+        for entity_id, changes in entries:
+            _write_audit_row(connection, AuditAction.delete, entity, entity_id, changes)
+
+    await db.run_sync(_emit)
 
 
 def _jsonsafe(value: Any) -> Any:

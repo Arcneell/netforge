@@ -877,6 +877,7 @@
   },
   "cable": {
     "label": "Cable",
+    "labelPlural": "Cables",
     "create": "Attach cable",
     "save": "Save cable",
     "delete": "Detach",
@@ -899,6 +900,7 @@
     }
   },
   "link": {
+    "label": "Link",
     "new": "New link",
     "edit": "Edit link",
     "endpointA": "Endpoint A",

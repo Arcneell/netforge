@@ -7,13 +7,15 @@ constraint fires (duplicate name), nothing is left behind.
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.link import Link
 from app.models.port import Port, PortAdminStatus, PortMode
 from app.models.switch import Switch
 from app.schemas.common import PageParams
 from app.schemas.switch import SwitchCreate, SwitchUpdate
+from app.services.audit import audit_cascaded_deletes
 from app.services.errors import catch_integrity_errors, not_found
 
 
@@ -82,6 +84,13 @@ async def update_switch(
 async def delete_switch(db: AsyncSession, switch_id: int) -> None:
     switch = await get_switch(db, switch_id)
     # Ports cascade via FK ON DELETE CASCADE; links on those ports cascade too.
+    # Both bypass the ORM listeners — audit them explicitly first (links
+    # before ports so the entries follow the dependency order).
+    port_ids = select(Port.id).where(Port.switch_id == switch.id)
+    await audit_cascaded_deletes(
+        db, Link, "link", or_(Link.port_a_id.in_(port_ids), Link.port_b_id.in_(port_ids))
+    )
+    await audit_cascaded_deletes(db, Port, "port", Port.switch_id == switch.id)
     await db.delete(switch)
     with catch_integrity_errors():
         await db.commit()

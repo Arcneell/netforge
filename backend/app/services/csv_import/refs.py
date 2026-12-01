@@ -38,6 +38,7 @@ from ipaddress import IPv4Address, IPv4Network
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.cable import Cable
 from app.models.core import Room, Site
 from app.models.device import Device
 from app.models.ip import Ip
@@ -46,13 +47,18 @@ from app.models.port import Port
 from app.models.subnet import Subnet
 from app.models.switch import Switch
 from app.models.vlan import Vlan
+from app.models.vrf import Vrf
 from app.services.csv_import.errors import _RefError
 
 _IPV4_ALL_ONES = 0xFFFFFFFF
 
+# `subnet_by_cidr` scope meaning "this CIDR in any VRF" — used when the CSV has
+# no `vrf` column (older exports), where the CIDR alone identified the subnet.
+ANY_VRF = -1
+
 
 class _SubnetIndex:
-    """Longest-prefix-agnostic containment index over a snapshot of `subnets`.
+    """Longest-prefix containment index over a snapshot of `subnets`.
 
     Built once per import from a single `SELECT * FROM subnets`. Replaces the
     previous linear rescan, which reloaded and re-parsed every subnet row for
@@ -64,19 +70,16 @@ class _SubnetIndex:
     masking the query address turns the search into at most 33 dict probes —
     constant with respect to the number of subnets — while staying a dozen
     lines of plain Python. A trie would also be O(32) but needs far more code
-    to maintain, and bisect on a sorted array would need extra bookkeeping to
-    reproduce the tie-breaking rule below.
+    to maintain, and bisect on a sorted array would need extra bookkeeping.
 
-    **Semantics are exactly those of the old linear scan**, deliberately:
+    **Semantics**:
 
-      - *No VRF filtering.* The old loop walked every row regardless of
-        `vrf_id`, so two subnets sharing a CIDR in different VRFs resolve to
-        whichever one the DB returned first. We keep each row's position in
-        the result set and break ties on it, reproducing that.
-      - *Nested subnets are NOT resolved most-specific-first.* The old loop
-        returned the first containing row in DB order, so a /16 listed before
-        its /24 wins. Same tie-break, same winner. (Changing this to
-        longest-prefix-match would be a behaviour change and is out of scope.)
+      - *Longest prefix wins.* A nested child subnet beats its supernet
+        whatever the row order, so an IP is never re-homed into the parent
+        just because the parent was created first.
+      - *No VRF filtering.* The same prefix length in two VRFs resolves to the
+        earliest row; files that need the exact subnet carry `subnet` + `vrf`
+        columns and bypass this index (see `_persist_ip`).
       - *No match* returns `None`; the caller raises the same `_RefError`.
     """
 
@@ -99,13 +102,14 @@ class _SubnetIndex:
 
     def find(self, address: IPv4Address) -> Subnet | None:
         addr = int(address)
-        best: tuple[int, Subnet] | None = None
-        for prefixlen in self._prefixlens:
+        # Longest prefix wins (most specific containing subnet); the same
+        # prefix length in two VRFs falls back to the earliest row.
+        for prefixlen in reversed(self._prefixlens):
             mask = (_IPV4_ALL_ONES << (32 - prefixlen)) & _IPV4_ALL_ONES
             hit = self._by_prefixlen[prefixlen].get(addr & mask)
-            if hit is not None and (best is None or hit[0] < best[0]):
-                best = hit
-        return None if best is None else best[1]
+            if hit is not None:
+                return hit[1]
+        return None
 
 
 class _RefCache:
@@ -125,7 +129,10 @@ class _RefCache:
         self._switches: dict[str, Switch | None] = {}
         self._ports: dict[tuple[int, int], Port | None] = {}
         self._ips: dict[str, Ip | None] = {}
-        self._subnets_by_cidr: dict[str, Subnet | None] = {}
+        self._subnets_by_cidr: dict[tuple[str, int | None], Subnet | None] = {}
+        self._vrfs: dict[str, Vrf | None] = {}
+        self._cables_by_link: dict[int, Cable | None] = {}
+        self._stock_cables: dict[str, list[Cable]] = {}
         self._links: dict[tuple[int, int], Link | None] = {}
         self._subnet_index: _SubnetIndex | None = None
 
@@ -188,12 +195,54 @@ class _RefCache:
             ).scalar_one_or_none()
         return self._ips[address]
 
-    async def subnet_by_cidr(self, cidr: str) -> Subnet | None:
-        if cidr not in self._subnets_by_cidr:
-            self._subnets_by_cidr[cidr] = (
-                await self.db.execute(select(Subnet).where(Subnet.cidr == cidr))
+    async def subnet_by_cidr(
+        self, cidr: str, vrf_id: int | None = ANY_VRF
+    ) -> Subnet | None:
+        """The subnet with this CIDR in the given VRF (`None` = global VRF,
+        `ANY_VRF` = whichever VRF holds it first)."""
+        key = (cidr, vrf_id)
+        if key not in self._subnets_by_cidr:
+            q = select(Subnet).where(Subnet.cidr == cidr)
+            if vrf_id is None:
+                q = q.where(Subnet.vrf_id.is_(None))
+            elif vrf_id != ANY_VRF:
+                q = q.where(Subnet.vrf_id == vrf_id)
+            q = q.order_by(Subnet.id).limit(1)
+            self._subnets_by_cidr[key] = (await self.db.execute(q)).scalar_one_or_none()
+        return self._subnets_by_cidr[key]
+
+    async def vrf_by_name(self, name: str) -> Vrf | None:
+        if name not in self._vrfs:
+            self._vrfs[name] = (
+                await self.db.execute(select(Vrf).where(Vrf.name == name))
             ).scalar_one_or_none()
-        return self._subnets_by_cidr[cidr]
+        return self._vrfs[name]
+
+    async def cable_by_link(self, link_id: int) -> Cable | None:
+        if link_id not in self._cables_by_link:
+            self._cables_by_link[link_id] = (
+                await self.db.execute(select(Cable).where(Cable.link_id == link_id))
+            ).scalar_one_or_none()
+        return self._cables_by_link[link_id]
+
+    async def take_stock_cable(self, label: str) -> Cable | None:
+        """Hand out an existing stock cable (not patched to any link) carrying
+        this label, in id order, each at most once per import — so two rows
+        with the same label map to two cables, not one."""
+        if label not in self._stock_cables:
+            self._stock_cables[label] = list(
+                (
+                    await self.db.execute(
+                        select(Cable)
+                        .where(Cable.label == label, Cable.link_id.is_(None))
+                        .order_by(Cable.id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        pool = self._stock_cables[label]
+        return pool.pop(0) if pool else None
 
     async def link_by_ports(self, port_a_id: int, port_b_id: int) -> Link | None:
         key = (port_a_id, port_b_id)
@@ -241,7 +290,18 @@ class _RefCache:
         self._ips[ip.address] = ip
 
     def remember_subnet(self, subnet: Subnet) -> None:
-        self._subnets_by_cidr[subnet.cidr] = subnet
+        self._subnets_by_cidr[(subnet.cidr, subnet.vrf_id)] = subnet
+        # An "any VRF" lookup of this CIDR must see it too, unless an earlier
+        # subnet with the same CIDR already answers it.
+        if self._subnets_by_cidr.get((subnet.cidr, ANY_VRF)) is None:
+            self._subnets_by_cidr[(subnet.cidr, ANY_VRF)] = subnet
+
+    def remember_vrf(self, vrf: Vrf) -> None:
+        self._vrfs[vrf.name] = vrf
+
+    def remember_cable(self, cable: Cable) -> None:
+        if cable.link_id is not None:
+            self._cables_by_link[cable.link_id] = cable
 
     def remember_link(self, port_a_id: int, port_b_id: int, link: Link) -> None:
         self._links[(port_a_id, port_b_id)] = link
@@ -349,6 +409,17 @@ async def _vlan_by_id(
     if vlan is None:
         raise _RefError(column, vlan_id, f"VLAN {vlan_id} not found")
     return vlan
+
+
+async def _vrf_by_name(
+    db: AsyncSession, name: str | None, column: str = "vrf"
+) -> Vrf | None:
+    if not name:
+        return None
+    vrf = await _refs(db).vrf_by_name(name)
+    if vrf is None:
+        raise _RefError(column, name, f"VRF {name!r} not found")
+    return vrf
 
 
 async def _device_by_name(

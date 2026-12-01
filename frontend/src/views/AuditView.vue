@@ -38,6 +38,9 @@ const entityOptions = computed(() => [
   { value: 'device', label: t('device.label') },
   { value: 'switch', label: t('switch.label') },
   { value: 'port', label: t('port.label') },
+  { value: 'link', label: t('link.label') },
+  { value: 'vrf', label: t('vrf.label') },
+  { value: 'cable', label: t('cable.label') },
 ])
 
 // The action filter is a four-way switch, not a dropdown: there are only

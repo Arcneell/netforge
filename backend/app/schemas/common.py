@@ -7,10 +7,10 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Generic, TypeVar
+from typing import Annotated, Any, ClassVar, Generic, TypeVar
 
 from fastapi import Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 T = TypeVar("T")
 
@@ -52,3 +52,26 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+class PatchModel(BaseModel):
+    """Base for PUT/PATCH bodies: absent means "unchanged", but an explicit
+    JSON `null` on a NOT NULL column is rejected with a 422 instead of
+    reaching the database and surfacing as a 500.
+
+    Subclasses list those columns in `non_nullable`. Fields that really are
+    nullable (descriptions, `vrf_id`, ...) are left out and keep accepting
+    `null` as "clear the value".
+    """
+
+    non_nullable: ClassVar[frozenset[str]] = frozenset()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_explicit_null(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            nulls = sorted(f for f in cls.non_nullable if f in data and data[f] is None)
+            if nulls:
+                joined = ", ".join(nulls)
+                raise ValueError(f"{joined} cannot be null; omit the field to leave it unchanged")
+        return data

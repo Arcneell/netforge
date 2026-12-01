@@ -145,6 +145,10 @@ class Settings(BaseSettings):
     # `ai_scheduler_enabled` below: disable to keep the fast path (and the
     # durable outbox write itself) working, just without the retry loop.
     webhook_outbox_sweep_enabled: bool = True
+    # Total delivery attempts (fast path + sweep retries) an outbox row gets
+    # while some subscriber keeps failing; after that the row is given up on
+    # (`dispatched_at` set, `last_error` kept) and ages out via the purge.
+    webhook_max_attempts: int = Field(default=8, ge=1)
 
     # ------------------------------------------------------------------
     # Rate limiting

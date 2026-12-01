@@ -336,4 +336,4 @@ def test_the_fingerprint_statement_is_a_single_round_trip() -> None:
 
     assert sql.count("SELECT") == 1 + 2 * len(read_cache._TRACKED)
     assert "FROM port_vlan" in sql
-    assert "max(links.id)" in sql
+    assert "max(links.updated_at)" in sql

@@ -32,8 +32,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -52,11 +53,11 @@ from app.models.base import Base
 # or both roll back together, exactly like the audit log.
 #
 # The fast path (dispatch immediately after commit, in-process) marks
-# `dispatched_at` on success and is the common case. `attempts` /
-# `last_error` only start moving once the catch-up sweep
-# (`services/webhooks.py::_sweep_outbox_once`) has to step in — a crash
-# between commit and the fast dispatch, or the fast dispatch itself
-# raising.
+# `dispatched_at` once every subscriber answered 2xx and is the common
+# case. When some failed, the row stays open with `attempts` / `last_error`
+# / `pending_webhook_ids` recording what is still owed, and the catch-up
+# sweep (`services/webhooks.py::_sweep_outbox_once`) retries those
+# subscribers with backoff until `webhook_max_attempts`.
 
 
 class Webhook(Base):
@@ -149,6 +150,13 @@ class WebhookOutbox(Base):
         Index("webhook_outbox_undispatched_idx", "dispatched_at", "created_at"),
         # Supports the purge's "dispatched, older than retention" range delete.
         Index("webhook_outbox_dispatched_at_idx", "dispatched_at"),
+        # Supports the sweep's due-ness filter over open rows only.
+        Index(
+            "webhook_outbox_due_idx",
+            "next_attempt_at",
+            "created_at",
+            postgresql_where=text("dispatched_at IS NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -164,3 +172,10 @@ class WebhookOutbox(Base):
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
+    # Webhook ids still owed this event after a partial / failed delivery.
+    # NULL = never attempted per-subscriber (all matching subscribers);
+    # empty = nobody left. Retries post only to these ids.
+    pending_webhook_ids: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    # When the sweep may retry next (last attempt + backoff step). NULL on a
+    # never-attempted row, which is due `created_at` + 30s.
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

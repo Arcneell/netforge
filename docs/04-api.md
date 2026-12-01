@@ -103,7 +103,7 @@ Example response for `/api/subnets/{id}/ips`:
 | GET | `/api/ips/{id}` | Detail |
 | PUT | `/api/ips/{id}` | Update (admin) |
 | DELETE | `/api/ips/{id}` | Release (admin) |
-| POST | `/api/subnets/{id}/next-free` | Returns the next free IP in the subnet (utility) |
+| POST | `/api/subnets/{id}/next-free` | Returns the next free IP in the subnet (utility). Read-only: it does not reserve the address, so two callers may receive the same one |
 
 ## Devices
 

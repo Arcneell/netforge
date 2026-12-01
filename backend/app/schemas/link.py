@@ -6,6 +6,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.common import PatchModel
+
 
 class LinkType(str, Enum):
     copper = "copper"
@@ -57,12 +59,14 @@ class LinkCreateByName(BaseModel):
         return self
 
 
-class LinkUpdate(BaseModel):
+class LinkUpdate(PatchModel):
     """Only metadata is mutable here. Changing which ports a link connects is
     *not* an update — delete the link and recreate it. This mirrors the way
     the underlying `(port_a_id, port_b_id)` tuple is the unique key in the DB,
     so an "update the ports" PUT would actually be a replace from the DB's
     point of view."""
+
+    non_nullable = frozenset({"link_type"})
 
     link_type: LinkType | None = None
     speed_mbps: int | None = Field(default=None, gt=0)

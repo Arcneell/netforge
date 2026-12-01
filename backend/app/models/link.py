@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, UniqueConstraint, func
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -45,6 +46,15 @@ class Link(Base):
     )
     speed_mbps: Mapped[int | None] = mapped_column()
     description: Mapped[str | None] = mapped_column(Text)
+    # No created_at: nothing reads it. The column exists for the read-cache
+    # fingerprint (an in-place edit must move it); a DB trigger (migration
+    # 0025) also bumps it for writes that bypass the ORM.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
 
     port_a: Mapped[Port] = relationship(foreign_keys=[port_a_id])
     port_b: Mapped[Port] = relationship(foreign_keys=[port_b_id])

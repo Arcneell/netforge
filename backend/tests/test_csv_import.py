@@ -548,3 +548,99 @@ async def test_import_report_warns_on_invalid_encoding() -> None:
     assert "line 2" in report.warnings[0]
     assert "U+FFFD" in report.warnings[0]
     db.rollback.assert_awaited_once()
+
+
+def test_import_strips_formula_guard_quote() -> None:
+    """Export guards formula-looking text with one leading quote; import takes
+    exactly that quote back off, and only in front of a formula character."""
+    csv_bytes = b"name;notes\r\n'-core;'=SUM(A1)\r\n'abc;'\r\n''=x;ok\r\n"
+    rows = service._parse_csv(csv_bytes)
+    assert rows[0] == {"name": "-core", "notes": "=SUM(A1)"}
+    assert rows[1] == {"name": "'abc", "notes": "'"}
+    # A quote is removed only in front of a formula character, and only one.
+    assert rows[2]["name"] == "''=x"
+
+
+def test_detect_routes_vrf_and_cable_files() -> None:
+    vrf = b"name;rd;description\r\nred;65000:1;\r\n"
+    cable = (
+        b"label;switch_a;port_a;switch_b;port_b;length_m;color;vendor;"
+        b"part_number;serial;installed_on;last_tested_on;notes\r\n"
+    )
+    link = b"switch_a;port_a;switch_b;port_b\r\n"
+    assert service.detect_entity(vrf).entity == "vrfs"
+    assert service.detect_entity(cable).entity == "cables"
+    assert service.detect_entity(link).entity == "links"
+
+
+def test_import_order_puts_vrfs_before_subnets_and_cables_after_links() -> None:
+    order = service.IMPORT_ORDER
+    assert order.index("vrfs") < order.index("subnets")
+    assert order.index("links") < order.index("cables")
+
+
+def test_blank_optional_cells_become_none() -> None:
+    row = service._DeviceRow.model_validate(
+        {"name": "d1", "type": "server", "vendor": "", "description": ""}
+    )
+    assert row.vendor is None
+    assert row.description is None
+    # A blank *required* cell is still rejected, not silently accepted.
+    with pytest.raises(ValueError):
+        service._DeviceRow.model_validate({"name": "", "type": "server"})
+
+
+async def test_blank_description_leaves_existing_device_untouched() -> None:
+    """Documented contract: empty columns = untouched. A blank cell used to
+    write "" and effectively clear the value."""
+    from unittest.mock import MagicMock, patch
+
+    from app.models.device import Device, DeviceType
+
+    existing = Device(name="d1", type=DeviceType.server, description="keep me")
+    refs = MagicMock()
+    refs.device_by_name = AsyncMock(return_value=existing)
+    row = service._DeviceRow.model_validate(
+        {"name": "d1", "type": "server", "description": "", "vendor": ""}
+    )
+    with patch.object(persist, "_refs", return_value=refs), patch.object(
+        persist, "_room_by_codes", AsyncMock(return_value=None)
+    ):
+        await persist._persist_device(AsyncMock(), row)
+    assert existing.description == "keep me"
+
+
+async def test_blank_description_on_create_stores_null() -> None:
+    from unittest.mock import MagicMock, patch
+
+    refs = MagicMock()
+    refs.device_by_name = AsyncMock(return_value=None)
+    db = MagicMock()
+    row = service._DeviceRow.model_validate(
+        {"name": "d1", "type": "server", "description": ""}
+    )
+    with patch.object(persist, "_refs", return_value=refs), patch.object(
+        persist, "_room_by_codes", AsyncMock(return_value=None)
+    ):
+        await persist._persist_device(db, row)
+    created = db.add.call_args.args[0]
+    assert created.description is None
+
+
+def test_stock_cable_row_without_label_is_valid() -> None:
+    row = service._CableRow.model_validate(
+        {
+            "label": "", "switch_a": "", "port_a": "", "switch_b": "",
+            "port_b": "",
+        }
+    )
+    assert row.label is None and row.switch_a is None
+
+
+def test_ip_row_subnet_and_vrf_columns_are_optional() -> None:
+    old = service._IpRow.model_validate({"address": "10.0.0.1", "status": "assigned"})
+    assert "subnet" not in old.model_fields_set
+    new = service._IpRow.model_validate(
+        {"address": "10.0.0.1", "status": "assigned", "subnet": "10.0.0.0/24", "vrf": ""}
+    )
+    assert new.subnet == "10.0.0.0/24" and new.vrf is None

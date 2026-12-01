@@ -17,14 +17,22 @@ from __future__ import annotations
 
 from ipaddress import IPv4Address, IPv4Network
 
-from sqlalchemy import Text, cast, func, select
+from sqlalchemy import Boolean, Text, cast, func, not_, select
+from sqlalchemy.dialects.postgresql import CIDR
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ip import Ip
 from app.models.subnet import Subnet
 from app.schemas.common import PageParams
 from app.schemas.subnet import SubnetCreate, SubnetIpEntry, SubnetUpdate
-from app.services.errors import business_rule, catch_integrity_errors, not_found
+from app.services.audit import audit_cascaded_deletes
+from app.services.errors import (
+    business_rule,
+    catch_integrity_errors,
+    conflict,
+    not_found,
+)
+from app.services.like import LIKE_ESCAPE, escape_like
 from app.services.net_text import ip_text as _ip_text
 
 # Hard cap on /N scans: 4096 host addresses (i.e. /20). Anything larger is a
@@ -83,8 +91,10 @@ async def list_subnets(
         # expression (varchar, oid 1043) that the planner won't match to
         # the index, silently falling back to a seq scan. `Text` compiles
         # to `CAST(col AS TEXT)`, which matches.
-        pattern = f"%{q.strip()}%"
-        text_filter = cast(Subnet.cidr, Text).ilike(pattern) | Subnet.description.ilike(pattern)
+        pattern = f"%{escape_like(q.strip())}%"
+        text_filter = cast(Subnet.cidr, Text).ilike(
+            pattern, escape=LIKE_ESCAPE
+        ) | Subnet.description.ilike(pattern, escape=LIKE_ESCAPE)
         base = base.where(text_filter)
         count_q = count_q.where(text_filter)
 
@@ -324,12 +334,50 @@ async def update_subnet(
     # without manual SQL.
     if "cidr" in patch and str(cidr) != str(subnet.cidr):
         await _reject_cidr_shrink_with_orphaned_children(db, subnet, str(cidr))
+        await _reject_cidr_change_with_orphaned_ips(db, subnet, str(cidr))
     for field, value in patch.items():
         setattr(subnet, field, value)
     with catch_integrity_errors():
         await db.commit()
     await db.refresh(subnet)
     return subnet
+
+
+_MAX_OFFENDING_IPS_LISTED = 20
+
+
+async def _reject_cidr_change_with_orphaned_ips(
+    db: AsyncSession, subnet: Subnet, new_cidr: str
+) -> None:
+    """Refuse a CIDR change that leaves existing IPs outside the new network.
+
+    `ips.subnet_id` has no containment constraint against later subnet
+    edits, so shrinking (or relocating) a subnet would silently orphan its
+    addresses. The body lists the first few offenders plus the total.
+    """
+    outside = not_(Ip.address.op("<<=", return_type=Boolean)(cast(new_cidr, CIDR)))
+    condition = (Ip.subnet_id == subnet.id) & outside
+    total = (
+        await db.execute(select(func.count()).select_from(Ip).where(condition))
+    ).scalar_one()
+    if not total:
+        return
+    rows = await db.execute(
+        select(Ip.address)
+        .where(condition)
+        .order_by(Ip.address)
+        .limit(_MAX_OFFENDING_IPS_LISTED)
+    )
+    conflict(
+        "SUBNET_IPS_OUTSIDE_CIDR",
+        f"{total} IP address(es) would fall outside {new_cidr}; "
+        "move or delete them first.",
+        details={
+            "new_cidr": new_cidr,
+            "addresses": [_ip_text(a) for a in rows.scalars().all()],
+            "total": int(total),
+        },
+    )
 
 
 async def _reject_cidr_shrink_with_orphaned_children(
@@ -405,7 +453,9 @@ async def _reject_vrf_move_with_children(
 
 async def delete_subnet(db: AsyncSession, subnet_id: int) -> None:
     subnet = await get_subnet(db, subnet_id)
-    # ips cascades automatically (ON DELETE CASCADE).
+    # ips cascades automatically (ON DELETE CASCADE), bypassing the ORM
+    # listeners — audit them explicitly before the parent goes away.
+    await audit_cascaded_deletes(db, Ip, "ip", Ip.subnet_id == subnet.id)
     await db.delete(subnet)
     with catch_integrity_errors():
         await db.commit()

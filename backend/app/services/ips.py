@@ -24,6 +24,7 @@ from app.schemas.ip import (
     IpUpdate,
 )
 from app.services.errors import business_rule, catch_integrity_errors, not_found
+from app.services.like import LIKE_ESCAPE, escape_like
 from app.services.net_text import ip_text as _ip_text
 
 # Cap on a single bulk-IP call. Picked to comfortably cover a full /24
@@ -49,8 +50,13 @@ async def list_ips(
         base = base.where(Ip.status == status)
         count_q = count_q.where(Ip.status == status)
     if q:
-        like = f"%{q}%"
-        cond = or_(Ip.hostname.ilike(like), func.text(Ip.address).ilike(like))
+        like = f"%{escape_like(q)}%"
+        # `host()` drops the `/32` suffix `text(inet)` would append, so a
+        # query like "32" never matches every host.
+        cond = or_(
+            Ip.hostname.ilike(like, escape=LIKE_ESCAPE),
+            func.host(Ip.address).ilike(like, escape=LIKE_ESCAPE),
+        )
         base = base.where(cond)
         count_q = count_q.where(cond)
 

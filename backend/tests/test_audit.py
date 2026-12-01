@@ -308,3 +308,79 @@ def test_write_audit_row_outbox_event_carries_the_before_after_diff(
     assert params["payload"]["before"] == {"label": "old"}
     assert params["payload"]["after"] == {"label": "new"}
 
+
+
+# --- VRF and cable are audited (audit finding B1) ---------------------------
+
+
+def _fire_listener(model: type, event_name: str, target: object, conn: object) -> None:
+    """Call every mapper-level listener registered for `event_name`."""
+    from app.services.audit import _attached
+
+    register_audit_listeners()
+    fns = [fn for m, evt, fn in _attached if m is model and evt == event_name]
+    assert fns, f"no {event_name} listener attached to {model.__name__}"
+    for fn in fns:
+        fn(model.__mapper__, conn, target)
+
+
+def _crud_audit_rows(model: type, instance: object, entity: str) -> list[tuple[str, str]]:
+    """Fire insert/update/delete and return (audit action, outbox event) pairs."""
+    from unittest.mock import MagicMock
+
+    import app.services.webhooks as webhooks_module
+
+    events: list[str] = []
+    real_write = webhooks_module.write_outbox_row
+
+    def spy(connection: object, event: object) -> None:
+        events.append(event.event_name)  # type: ignore[attr-defined]
+        real_write(connection, event)
+
+    conn = MagicMock()
+    conn.execute.return_value.scalar_one.return_value = 1
+    mp = pytest.MonkeyPatch()
+    mp.setattr(webhooks_module, "write_outbox_row", spy)
+    try:
+        _fire_listener(model, "after_insert", instance, conn)
+        _fire_listener(model, "after_update", instance, conn)
+        _fire_listener(model, "after_delete", instance, conn)
+    finally:
+        mp.undo()
+
+    audit_actions = [
+        c.args[0].compile().params["action"]
+        for c in conn.execute.call_args_list
+        if "audit_log" in str(c.args[0])
+    ]
+    assert all(e.startswith(f"{entity}.") for e in events)
+    return list(zip(audit_actions, events, strict=True))
+
+
+def test_vrf_crud_is_audited() -> None:
+    from app.models.vrf import Vrf
+
+    vrf = Vrf(id=5, name="tenant-a", rd="65000:1")
+    assert _crud_audit_rows(Vrf, vrf, "vrf") == [
+        ("create", "vrf.create"),
+        ("update", "vrf.update"),
+        ("delete", "vrf.delete"),
+    ]
+
+
+def test_cable_crud_is_audited() -> None:
+    from app.models.cable import Cable
+
+    cable = Cable(id=9, label="PA-CR12-A03")
+    assert _crud_audit_rows(Cable, cable, "cable") == [
+        ("create", "cable.create"),
+        ("update", "cable.update"),
+        ("delete", "cable.delete"),
+    ]
+
+
+def test_webhook_patterns_accept_vrf_and_cable() -> None:
+    from app.schemas.webhook import WebhookCreate
+
+    hook = WebhookCreate(name="n", url="https://example.com/h", events=["vrf.*", "cable.delete"])
+    assert hook.events == ["vrf.*", "cable.delete"]

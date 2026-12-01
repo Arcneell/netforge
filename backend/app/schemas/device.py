@@ -7,6 +7,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import PatchModel
+
 
 class DeviceType(str, Enum):
     server = "server"
@@ -37,7 +39,9 @@ class DeviceCreate(DeviceBase):
     pass
 
 
-class DeviceUpdate(BaseModel):
+class DeviceUpdate(PatchModel):
+    non_nullable = frozenset({"name", "type"})
+
     name: str | None = Field(default=None, min_length=1, max_length=255)
     type: DeviceType | None = None
     vendor: str | None = Field(default=None, max_length=100)
