@@ -74,6 +74,9 @@ const rooms = ref<Room[]>([])
 // shoulder-surf it" courtesy — a toggle to reveal it is standard for that
 // class of field (same idea as a password field with a show/hide eye).
 const showSnmpCommunity = ref(false)
+// The API never returns the community, only whether one is stored.
+const hasSnmpCommunity = ref(false)
+const clearSnmpCommunity = ref(false)
 
 onMounted(async () => {
   // Rooms populate the placement select in both modes; they are not part of
@@ -92,7 +95,7 @@ onMounted(async () => {
     form.rack_position = s.rack_position ?? ''
     form.port_count = s.port_count
     form.firmware_version = s.firmware_version ?? ''
-    form.snmp_community = s.snmp_community ?? ''
+    hasSnmpCommunity.value = s.has_snmp_community
     form.asset_tag = s.asset_tag ?? ''
     form.warranty_expires_at = s.warranty_expires_at ?? ''
     form.eol_date = s.eol_date ?? ''
@@ -165,18 +168,22 @@ async function onSubmit() {
       room_id: form.room_id && form.room_id !== 0 ? form.room_id : null,
       rack_position: form.rack_position.trim() || null,
       firmware_version: form.firmware_version.trim() || null,
-      snmp_community: form.snmp_community.trim() || null,
       asset_tag: form.asset_tag.trim() || null,
       warranty_expires_at: form.warranty_expires_at || null,
       eol_date: form.eol_date || null,
       description: form.description.trim() || null,
     }
+    const snmp = form.snmp_community.trim()
     if (isEdit.value) {
       // port_count is intentionally not part of SwitchUpdate.
-      const update: SwitchUpdate = common
+      const update: SwitchUpdate = { ...common }
+      // Absent keeps the stored value; "" clears it; a string replaces it.
+      if (clearSnmpCommunity.value) update.snmp_community = ''
+      else if (snmp) update.snmp_community = snmp
       await switchesApi.update(id.value!, update)
     } else {
       const create: SwitchCreate = { ...common, port_count: form.port_count }
+      if (snmp) create.snmp_community = snmp
       await switchesApi.create(create)
     }
     success(t('common.success'))
@@ -324,7 +331,9 @@ const breadcrumb = computed(() => [
                 :id="fieldId"
                 v-model="form.snmp_community"
                 :type="showSnmpCommunity ? 'text' : 'password'"
-                autocomplete="off"
+                autocomplete="new-password"
+                :placeholder="isEdit && hasSnmpCommunity ? t('switch.snmpCommunitySet') : undefined"
+                :disabled="clearSnmpCommunity"
                 class="pr-9"
               />
               <button
@@ -338,6 +347,13 @@ const breadcrumb = computed(() => [
                 <Eye v-else class="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
+            <label
+              v-if="isEdit && hasSnmpCommunity"
+              class="mt-2 flex items-center gap-2 text-sm text-fg-muted"
+            >
+              <input v-model="clearSnmpCommunity" type="checkbox" />
+              {{ t('switch.snmpCommunityClear') }}
+            </label>
           </template>
         </FormField>
       </template>
