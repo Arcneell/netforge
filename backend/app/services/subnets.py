@@ -32,6 +32,7 @@ from app.services.errors import (
     conflict,
     not_found,
 )
+from app.services.like import LIKE_ESCAPE, escape_like
 from app.services.net_text import ip_text as _ip_text
 
 # Hard cap on /N scans: 4096 host addresses (i.e. /20). Anything larger is a
@@ -90,8 +91,10 @@ async def list_subnets(
         # expression (varchar, oid 1043) that the planner won't match to
         # the index, silently falling back to a seq scan. `Text` compiles
         # to `CAST(col AS TEXT)`, which matches.
-        pattern = f"%{q.strip()}%"
-        text_filter = cast(Subnet.cidr, Text).ilike(pattern) | Subnet.description.ilike(pattern)
+        pattern = f"%{escape_like(q.strip())}%"
+        text_filter = cast(Subnet.cidr, Text).ilike(
+            pattern, escape=LIKE_ESCAPE
+        ) | Subnet.description.ilike(pattern, escape=LIKE_ESCAPE)
         base = base.where(text_filter)
         count_q = count_q.where(text_filter)
 

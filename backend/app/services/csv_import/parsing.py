@@ -13,6 +13,8 @@ import zipfile
 
 from fastapi import HTTPException
 
+from app.services.csv_formula import unguard_cell
+
 # Hard caps to keep memory + transaction time bounded. Tuned so a full
 # round-trip of `/api/exports/all` always fits.
 BULK_MAX_FILES = 50
@@ -64,7 +66,11 @@ def _parse_csv(content: bytes) -> list[dict[str, str]]:
         if raw.pop(None, None):
             rows.append({TOO_MANY_COLUMNS_KEY: "1"})
             continue
-        rows.append({(k or "").strip(): (v or "").strip() for k, v in raw.items()})
+        # Export prefixes one quote to formula-looking text; take it back off
+        # every cell so `-core` does not return as `'-core`.
+        rows.append(
+            {(k or "").strip(): unguard_cell((v or "").strip()) for k, v in raw.items()}
+        )
     return rows
 
 

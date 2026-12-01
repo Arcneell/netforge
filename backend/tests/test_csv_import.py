@@ -548,3 +548,32 @@ async def test_import_report_warns_on_invalid_encoding() -> None:
     assert "line 2" in report.warnings[0]
     assert "U+FFFD" in report.warnings[0]
     db.rollback.assert_awaited_once()
+
+
+def test_import_strips_formula_guard_quote() -> None:
+    """Export guards formula-looking text with one leading quote; import takes
+    exactly that quote back off, and only in front of a formula character."""
+    csv_bytes = b"name;notes\r\n'-core;'=SUM(A1)\r\n'abc;'\r\n''=x;ok\r\n"
+    rows = service._parse_csv(csv_bytes)
+    assert rows[0] == {"name": "-core", "notes": "=SUM(A1)"}
+    assert rows[1] == {"name": "'abc", "notes": "'"}
+    # A quote is removed only in front of a formula character, and only one.
+    assert rows[2]["name"] == "''=x"
+
+
+def test_detect_routes_vrf_and_cable_files() -> None:
+    vrf = b"name;rd;description\r\nred;65000:1;\r\n"
+    cable = (
+        b"label;switch_a;port_a;switch_b;port_b;length_m;color;vendor;"
+        b"part_number;serial;installed_on;last_tested_on;notes\r\n"
+    )
+    link = b"switch_a;port_a;switch_b;port_b\r\n"
+    assert service.detect_entity(vrf).entity == "vrfs"
+    assert service.detect_entity(cable).entity == "cables"
+    assert service.detect_entity(link).entity == "links"
+
+
+def test_import_order_puts_vrfs_before_subnets_and_cables_after_links() -> None:
+    order = service.IMPORT_ORDER
+    assert order.index("vrfs") < order.index("subnets")
+    assert order.index("links") < order.index("cables")

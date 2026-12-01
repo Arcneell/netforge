@@ -38,6 +38,7 @@ from ipaddress import IPv4Address, IPv4Network
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.cable import Cable
 from app.models.core import Room, Site
 from app.models.device import Device
 from app.models.ip import Ip
@@ -46,9 +47,14 @@ from app.models.port import Port
 from app.models.subnet import Subnet
 from app.models.switch import Switch
 from app.models.vlan import Vlan
+from app.models.vrf import Vrf
 from app.services.csv_import.errors import _RefError
 
 _IPV4_ALL_ONES = 0xFFFFFFFF
+
+# `subnet_by_cidr` scope meaning "this CIDR in any VRF" — used when the CSV has
+# no `vrf` column (older exports), where the CIDR alone identified the subnet.
+ANY_VRF = -1
 
 
 class _SubnetIndex:
@@ -125,7 +131,10 @@ class _RefCache:
         self._switches: dict[str, Switch | None] = {}
         self._ports: dict[tuple[int, int], Port | None] = {}
         self._ips: dict[str, Ip | None] = {}
-        self._subnets_by_cidr: dict[str, Subnet | None] = {}
+        self._subnets_by_cidr: dict[tuple[str, int | None], Subnet | None] = {}
+        self._vrfs: dict[str, Vrf | None] = {}
+        self._cables_by_link: dict[int, Cable | None] = {}
+        self._cables_by_label: dict[str, Cable | None] = {}
         self._links: dict[tuple[int, int], Link | None] = {}
         self._subnet_index: _SubnetIndex | None = None
 
@@ -188,12 +197,48 @@ class _RefCache:
             ).scalar_one_or_none()
         return self._ips[address]
 
-    async def subnet_by_cidr(self, cidr: str) -> Subnet | None:
-        if cidr not in self._subnets_by_cidr:
-            self._subnets_by_cidr[cidr] = (
-                await self.db.execute(select(Subnet).where(Subnet.cidr == cidr))
+    async def subnet_by_cidr(
+        self, cidr: str, vrf_id: int | None = ANY_VRF
+    ) -> Subnet | None:
+        """The subnet with this CIDR in the given VRF (`None` = global VRF,
+        `ANY_VRF` = whichever VRF holds it first)."""
+        key = (cidr, vrf_id)
+        if key not in self._subnets_by_cidr:
+            q = select(Subnet).where(Subnet.cidr == cidr)
+            if vrf_id is None:
+                q = q.where(Subnet.vrf_id.is_(None))
+            elif vrf_id != ANY_VRF:
+                q = q.where(Subnet.vrf_id == vrf_id)
+            q = q.order_by(Subnet.id).limit(1)
+            self._subnets_by_cidr[key] = (await self.db.execute(q)).scalar_one_or_none()
+        return self._subnets_by_cidr[key]
+
+    async def vrf_by_name(self, name: str) -> Vrf | None:
+        if name not in self._vrfs:
+            self._vrfs[name] = (
+                await self.db.execute(select(Vrf).where(Vrf.name == name))
             ).scalar_one_or_none()
-        return self._subnets_by_cidr[cidr]
+        return self._vrfs[name]
+
+    async def cable_by_link(self, link_id: int) -> Cable | None:
+        if link_id not in self._cables_by_link:
+            self._cables_by_link[link_id] = (
+                await self.db.execute(select(Cable).where(Cable.link_id == link_id))
+            ).scalar_one_or_none()
+        return self._cables_by_link[link_id]
+
+    async def stock_cable_by_label(self, label: str) -> Cable | None:
+        """A cable in stock (not patched to any link) carrying this label."""
+        if label not in self._cables_by_label:
+            self._cables_by_label[label] = (
+                await self.db.execute(
+                    select(Cable)
+                    .where(Cable.label == label, Cable.link_id.is_(None))
+                    .order_by(Cable.id)
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+        return self._cables_by_label[label]
 
     async def link_by_ports(self, port_a_id: int, port_b_id: int) -> Link | None:
         key = (port_a_id, port_b_id)
@@ -241,7 +286,20 @@ class _RefCache:
         self._ips[ip.address] = ip
 
     def remember_subnet(self, subnet: Subnet) -> None:
-        self._subnets_by_cidr[subnet.cidr] = subnet
+        self._subnets_by_cidr[(subnet.cidr, subnet.vrf_id)] = subnet
+        # An "any VRF" lookup of this CIDR must see it too, unless an earlier
+        # subnet with the same CIDR already answers it.
+        if self._subnets_by_cidr.get((subnet.cidr, ANY_VRF)) is None:
+            self._subnets_by_cidr[(subnet.cidr, ANY_VRF)] = subnet
+
+    def remember_vrf(self, vrf: Vrf) -> None:
+        self._vrfs[vrf.name] = vrf
+
+    def remember_cable(self, cable: Cable) -> None:
+        if cable.link_id is not None:
+            self._cables_by_link[cable.link_id] = cable
+        elif cable.label is not None:
+            self._cables_by_label[cable.label] = cable
 
     def remember_link(self, port_a_id: int, port_b_id: int, link: Link) -> None:
         self._links[(port_a_id, port_b_id)] = link
@@ -349,6 +407,17 @@ async def _vlan_by_id(
     if vlan is None:
         raise _RefError(column, vlan_id, f"VLAN {vlan_id} not found")
     return vlan
+
+
+async def _vrf_by_name(
+    db: AsyncSession, name: str | None, column: str = "vrf"
+) -> Vrf | None:
+    if not name:
+        return None
+    vrf = await _refs(db).vrf_by_name(name)
+    if vrf is None:
+        raise _RefError(column, name, f"VRF {name!r} not found")
+    return vrf
 
 
 async def _device_by_name(

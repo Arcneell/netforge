@@ -10,12 +10,14 @@ export const IMPORT_ENTITIES = [
   'sites',
   'rooms',
   'vlans',
+  'vrfs',
   'subnets',
   'devices',
   'switches',
   'ports',
   'ips',
   'links',
+  'cables',
 ] as const
 export type ImportEntity = (typeof IMPORT_ENTITIES)[number]
 

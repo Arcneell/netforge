@@ -68,6 +68,7 @@ from app.services.csv_import.persist import (
     IMPORT_ORDER,
     SPECS,
     _ImportSpec,
+    _persist_cable,
     _persist_device,
     _persist_ip,
     _persist_link,
@@ -77,6 +78,7 @@ from app.services.csv_import.persist import (
     _persist_subnet,
     _persist_switch,
     _persist_vlan,
+    _persist_vrf,
 )
 from app.services.csv_import.refs import (
     _device_by_name,
@@ -90,9 +92,11 @@ from app.services.csv_import.refs import (
     _SubnetIndex,
     _switch_by_name,
     _vlan_by_id,
+    _vrf_by_name,
 )
 from app.services.csv_import.rows import (
     _MAC_PATTERNS,
+    _CableRow,
     _coerce_bool,
     _DeviceRow,
     _empty_to_none,
@@ -106,6 +110,7 @@ from app.services.csv_import.rows import (
     _SubnetRow,
     _SwitchRow,
     _VlanRow,
+    _VrfRow,
 )
 
 # The public surface is the four callables below; everything else is exported
@@ -123,6 +128,7 @@ __all__ = [
     "TOO_MANY_COLUMNS_KEY",
     "ZIP_MAX_UNCOMPRESSED",
     "_MAC_PATTERNS",
+    "_CableRow",
     "_DetectMatch",
     "_DeviceRow",
     "_ImportSpec",
@@ -139,6 +145,7 @@ __all__ = [
     "_SubnetRow",
     "_SwitchRow",
     "_VlanRow",
+    "_VrfRow",
     "_all_headers",
     "_coerce_bool",
     "_device_by_name",
@@ -150,6 +157,7 @@ __all__ = [
     "_normalize_mac",
     "_parse_csv",
     "_parse_csv_list",
+    "_persist_cable",
     "_persist_device",
     "_persist_ip",
     "_persist_link",
@@ -159,6 +167,7 @@ __all__ = [
     "_persist_subnet",
     "_persist_switch",
     "_persist_vlan",
+    "_persist_vrf",
     "_port_on_switch",
     "_raise_zip_too_large",
     "_read_headers",
@@ -173,6 +182,7 @@ __all__ = [
     "_sort_bulk_reports",
     "_switch_by_name",
     "_vlan_by_id",
+    "_vrf_by_name",
     "apply_column_mapping",
     "detect_entity",
     "extract_zip",

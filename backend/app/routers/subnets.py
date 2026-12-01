@@ -242,6 +242,12 @@ async def list_subnet_ips(
 async def next_free_ip(
     subnet_id: int, db: AsyncSession = Depends(get_db)
 ) -> NextFreeIpResponse:
+    """Return the lowest free host address of the subnet.
+
+    This only reads: it does not reserve the address, so two callers may
+    receive the same one. Create the IP afterwards and handle a 409 conflict
+    by asking again.
+    """
     address = await service.next_free_ip(db, subnet_id)
     return NextFreeIpResponse(address=address)
 

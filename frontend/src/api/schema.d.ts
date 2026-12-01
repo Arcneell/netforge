@@ -415,7 +415,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Next Free Ip */
+        /**
+         * Next Free Ip
+         * @description Return the lowest free host address of the subnet.
+         *
+         *     This only reads: it does not reserve the address, so two callers may
+         *     receive the same one. Create the IP afterwards and handle a 409 conflict
+         *     by asking again.
+         */
         post: operations["next_free_ip_api_subnets__subnet_id__next_free_post"];
         delete?: never;
         options?: never;

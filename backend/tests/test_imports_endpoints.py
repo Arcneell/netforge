@@ -386,7 +386,7 @@ async def test_export_all_returns_zip_for_admin(client: AsyncClient) -> None:
     import io as _io
     import zipfile as _zf
 
-    # 9 entities → 9 successive db.execute() calls returning empty result sets.
+    # 11 entities → 11 successive db.execute() calls returning empty result sets.
     # The `ports` entity adds one extra inner call (selectinload-style join),
     # but in this mock setup that's still served by the same .scalars()→.all()
     # path, so the same MagicMock works for all of them.
@@ -398,7 +398,7 @@ async def test_export_all_returns_zip_for_admin(client: AsyncClient) -> None:
 
     _install_db(
         user=_admin(),
-        execute_returns=[_empty_result() for _ in range(9)],
+        execute_returns=[_empty_result() for _ in range(11)],
     )
 
     r = await client.get("/api/exports/all", cookies={"netforge_session": "sess"})
@@ -415,12 +415,14 @@ async def test_export_all_returns_zip_for_admin(client: AsyncClient) -> None:
         "sites.csv",
         "rooms.csv",
         "vlans.csv",
+        "vrfs.csv",
         "subnets.csv",
         "ips.csv",
         "devices.csv",
         "switches.csv",
         "ports.csv",
         "links.csv",
+        "cables.csv",
     }
     # Each member at minimum contains the BOM + header row.
     for name in members:

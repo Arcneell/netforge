@@ -12,12 +12,14 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from ipaddress import IPv4Network
 from typing import Any
 
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.cable import Cable
 from app.models.core import Room, Site
 from app.models.device import Device
 from app.models.ip import Ip
@@ -26,8 +28,10 @@ from app.models.port import Port, PortAdminStatus, PortMode, PortVlan
 from app.models.subnet import Subnet
 from app.models.switch import Switch
 from app.models.vlan import Vlan
+from app.models.vrf import Vrf
 from app.services.csv_import.errors import _RefError
 from app.services.csv_import.refs import (
+    ANY_VRF,
     _device_by_name,
     _find_subnet_for,
     _port_on_switch,
@@ -36,8 +40,10 @@ from app.services.csv_import.refs import (
     _site_by_code,
     _switch_by_name,
     _vlan_by_id,
+    _vrf_by_name,
 )
 from app.services.csv_import.rows import (
+    _CableRow,
     _DeviceRow,
     _IpRow,
     _LinkRow,
@@ -47,6 +53,7 @@ from app.services.csv_import.rows import (
     _SubnetRow,
     _SwitchRow,
     _VlanRow,
+    _VrfRow,
 )
 
 
@@ -91,6 +98,20 @@ async def _persist_vlan(db: AsyncSession, row: _VlanRow) -> None:
             existing.color = row.color
 
 
+async def _persist_vrf(db: AsyncSession, row: _VrfRow) -> None:
+    refs = _refs(db)
+    existing = await refs.vrf_by_name(row.name)
+    if existing is None:
+        vrf = Vrf(name=row.name, rd=row.rd, description=row.description)
+        db.add(vrf)
+        refs.remember_vrf(vrf)
+    else:
+        if row.rd is not None:
+            existing.rd = row.rd
+        if row.description is not None:
+            existing.description = row.description
+
+
 async def _persist_subnet(db: AsyncSession, row: _SubnetRow) -> None:
     site = await _site_by_code(db, row.site_code)
     assert site is not None  # `site_code` is required on the row model
@@ -115,7 +136,40 @@ async def _persist_subnet(db: AsyncSession, row: _SubnetRow) -> None:
     }
 
     refs = _refs(db)
-    existing = await refs.subnet_by_cidr(row.cidr)
+    # `vrf` / `parent_subnet` present in the file: blank means "global VRF" /
+    # "no parent". Absent (older export): match by CIDR alone and leave both
+    # links as they are.
+    vrf_in_file = "vrf" in row.model_fields_set
+    parent_in_file = "parent_subnet" in row.model_fields_set
+    vrf = await _vrf_by_name(db, row.vrf) if vrf_in_file else None
+    existing = await refs.subnet_by_cidr(
+        row.cidr, (vrf.id if vrf else None) if vrf_in_file else ANY_VRF
+    )
+    if vrf_in_file:
+        data["vrf_id"] = vrf.id if vrf else None
+    scope_vrf_id = data["vrf_id"] if vrf_in_file else (existing.vrf_id if existing else None)
+    if parent_in_file:
+        parent_id: int | None = None
+        if row.parent_subnet is not None:
+            parent = await refs.subnet_by_cidr(row.parent_subnet, scope_vrf_id)
+            if parent is None:
+                raise _RefError(
+                    "parent_subnet",
+                    row.parent_subnet,
+                    f"Parent subnet {row.parent_subnet!r} not found in the same VRF "
+                    "(list parents before their children)",
+                )
+            child_net = IPv4Network(row.cidr)
+            parent_net = IPv4Network(row.parent_subnet)
+            if child_net == parent_net or not child_net.subnet_of(parent_net):
+                raise _RefError(
+                    "parent_subnet",
+                    row.parent_subnet,
+                    f"Subnet {row.cidr} does not fit strictly inside its parent "
+                    f"{row.parent_subnet}",
+                )
+            parent_id = parent.id
+        data["parent_subnet_id"] = parent_id
     if existing is None:
         create_data = {**data, "dhcp_enabled": bool(data["dhcp_enabled"])}
         subnet = Subnet(**create_data)
@@ -124,7 +178,14 @@ async def _persist_subnet(db: AsyncSession, row: _SubnetRow) -> None:
     else:
         # Fields where blank CSV cells are an explicit "clear this value"
         # signal — anything outside this set treats None as "leave alone".
-        clearable = ("vlan_id", "gateway", "dhcp_range_start", "dhcp_range_end")
+        clearable = (
+            "vlan_id",
+            "gateway",
+            "dhcp_range_start",
+            "dhcp_range_end",
+            "vrf_id",
+            "parent_subnet_id",
+        )
         for k, v in data.items():
             if v is None and k not in clearable:
                 continue
@@ -351,6 +412,54 @@ async def _persist_link(db: AsyncSession, row: _LinkRow) -> None:
             existing.description = row.description
 
 
+async def _persist_cable(db: AsyncSession, row: _CableRow) -> None:
+    refs = _refs(db)
+    existing: Cable | None
+    link: Link | None = None
+    if row.switch_a is not None:
+        # The row model enforces all-or-none on the four endpoint columns.
+        assert row.port_a is not None and row.port_b is not None
+        assert row.switch_b is not None
+        sa = await _switch_by_name(db, row.switch_a, column="switch_a")
+        sb = await _switch_by_name(db, row.switch_b, column="switch_b")
+        pa = await _port_on_switch(db, sa, row.port_a, column="port_a")
+        pb = await _port_on_switch(db, sb, row.port_b, column="port_b")
+        a_id, b_id = (pa.id, pb.id) if pa.id < pb.id else (pb.id, pa.id)
+        link = await refs.link_by_ports(a_id, b_id)
+        if link is None:
+            raise _RefError(
+                "switch_a",
+                row.switch_a,
+                f"No link between {row.switch_a!r} port {row.port_a} and "
+                f"{row.switch_b!r} port {row.port_b} (import links first)",
+            )
+        existing = await refs.cable_by_link(link.id)
+    else:
+        assert row.label is not None  # the row model enforces a stock label
+        existing = await refs.stock_cable_by_label(row.label)
+
+    data = {
+        "label": row.label,
+        "link_id": link.id if link else None,
+        "length_m": row.length_m,
+        "color": row.color,
+        "vendor": row.vendor,
+        "part_number": row.part_number,
+        "serial": row.serial,
+        "installed_on": row.installed_on,
+        "last_tested_on": row.last_tested_on,
+        "notes": row.notes,
+    }
+    if existing is None:
+        cable = Cable(**data)
+        db.add(cable)
+        refs.remember_cable(cable)
+    else:
+        for k, v in data.items():
+            if v is not None:
+                setattr(existing, k, v)
+
+
 # --------------------------------------------------------------------------- #
 # Registry — wires each entity name to its row schema + persist callable.
 # --------------------------------------------------------------------------- #
@@ -366,26 +475,31 @@ SPECS: dict[str, _ImportSpec] = {
     "sites": _ImportSpec(_SiteRow, _persist_site),
     "rooms": _ImportSpec(_RoomRow, _persist_room),
     "vlans": _ImportSpec(_VlanRow, _persist_vlan),
+    "vrfs": _ImportSpec(_VrfRow, _persist_vrf),
     "subnets": _ImportSpec(_SubnetRow, _persist_subnet),
     "ips": _ImportSpec(_IpRow, _persist_ip),
     "devices": _ImportSpec(_DeviceRow, _persist_device),
     "switches": _ImportSpec(_SwitchRow, _persist_switch),
     "ports": _ImportSpec(_PortRow, _persist_port),
     "links": _ImportSpec(_LinkRow, _persist_link),
+    "cables": _ImportSpec(_CableRow, _persist_cable),
 }
 
 # Dependency order — used when multiple CSVs are imported in one shot. Mirrors
 # the recommended sequence in docs/08-import-csv.md: parents before children,
 # `ports` after `ips` so port → ip refs resolve, `links` last because it
-# resolves ports.
+# resolves ports, `cables` after it because it resolves links, and `vrfs` before
+# `subnets` which reference them by name.
 IMPORT_ORDER: tuple[str, ...] = (
     "sites",
     "rooms",
     "vlans",
+    "vrfs",
     "subnets",
     "devices",
     "switches",
     "ips",
     "ports",
     "links",
+    "cables",
 )

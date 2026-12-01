@@ -877,6 +877,7 @@
   },
   "cable": {
     "label": "Câble",
+    "labelPlural": "Câbles",
     "create": "Attacher un câble",
     "save": "Enregistrer le câble",
     "delete": "Détacher",
