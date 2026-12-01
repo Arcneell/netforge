@@ -470,32 +470,78 @@ async def test_export_audit_admin_returns_csv_with_header(client: AsyncClient) -
     assert "changes" in header
 
 
+def _zip_of(*members: tuple[str, bytes]) -> bytes:
+    import io as _io
+    import zipfile as _zf
+
+    buf = _io.BytesIO()
+    with _zf.ZipFile(buf, "w", _zf.ZIP_DEFLATED) as z:
+        for name, data in members:
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def _spy_extract(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Wrap the real `extract_zip`; record "returned"/"raised" per call."""
+    from app.services import csv_import as service
+
+    real = service.extract_zip
+    outcomes: list[str] = []
+
+    def _wrapped(*args, **kwargs):
+        try:
+            out = real(*args, **kwargs)
+        except Exception:
+            outcomes.append("raised")
+            raise
+        outcomes.append("returned")
+        return out
+
+    monkeypatch.setattr(service, "extract_zip", _wrapped)
+    return outcomes
+
+
 @pytest.mark.asyncio
 async def test_bulk_import_total_cap_checked_during_extraction(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The cumulative cap trips right after the first ZIP, before the second is extracted."""
+    """Second ZIP crosses the cumulative cap: its extract_zip call raises mid-archive."""
     from app.services import csv_import as service
 
     _install_db(user=_admin())
     monkeypatch.setattr(service, "BULK_MAX_TOTAL_BYTES", 1000)
-    calls: list[int] = []
-
-    def _fake_extract(content: bytes) -> list[tuple[str, bytes]]:
-        calls.append(len(content))
-        return [("a.csv", b"x" * 600)]
-
-    monkeypatch.setattr(service, "extract_zip", _fake_extract)
+    outcomes = _spy_extract(monkeypatch)
+    one = _zip_of(("a.csv", b"x" * 600))
+    two = _zip_of(("b.csv", b"y" * 300), ("c.csv", b"z" * 300))
     r = await client.post(
         "/api/imports/bulk",
         files=[
-            ("files", ("one.zip", b"PK1", "application/zip")),
-            ("files", ("two.zip", b"PK2", "application/zip")),
-            ("files", ("three.zip", b"PK3", "application/zip")),
+            ("files", ("one.zip", one, "application/zip")),
+            ("files", ("two.zip", two, "application/zip")),
+            ("files", ("three.zip", one, "application/zip")),
         ],
         cookies={"netforge_session": "sess"},
     )
     assert r.status_code == 400
     assert r.json()["detail"]["error"]["code"] == "BULK_TOO_LARGE"
-    # 600 fits, 1200 does not: refused as soon as the 2nd extraction returns.
-    assert len(calls) == 2
+    assert outcomes == ["returned", "raised"]
+
+
+@pytest.mark.asyncio
+async def test_bulk_import_single_member_over_remaining_budget(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One member alone exceeding the remaining budget aborts the first archive."""
+    from app.services import csv_import as service
+
+    _install_db(user=_admin())
+    monkeypatch.setattr(service, "BULK_MAX_TOTAL_BYTES", 1000)
+    outcomes = _spy_extract(monkeypatch)
+    r = await client.post(
+        "/api/imports/bulk",
+        files=[("files", ("big.zip", _zip_of(("a.csv", b"x" * 1500)), "application/zip"))],
+        cookies={"netforge_session": "sess"},
+    )
+    assert r.status_code == 400
+    assert r.json()["detail"]["error"]["code"] == "BULK_TOO_LARGE"
+    assert outcomes == ["raised"]

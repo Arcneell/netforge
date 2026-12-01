@@ -132,12 +132,19 @@ def apply_column_mapping(content: bytes, mapping: dict[str, str | None]) -> byte
     return out.getvalue().encode("utf-8-sig")
 
 
-def extract_zip(content: bytes) -> list[tuple[str, bytes]]:
+def extract_zip(
+    content: bytes, *, bulk_budget: int | None = None
+) -> list[tuple[str, bytes]]:
     """Pull every .csv member out of a ZIP archive.
 
     Rejects anything that would expand beyond `ZIP_MAX_UNCOMPRESSED` — defends
     against zip bombs without forcing us to disk-spool. Non-CSV members are
     silently skipped (a backup ZIP may legitimately contain a README).
+
+    `bulk_budget` is the number of uncompressed bytes the caller can still
+    accept across a whole bulk upload. When set, extraction aborts with the
+    `BULK_TOO_LARGE` envelope as soon as this archive's output would exceed
+    it, mid-archive, instead of inflating everything first.
     """
     try:
         zf = zipfile.ZipFile(io.BytesIO(content))
@@ -168,6 +175,8 @@ def extract_zip(content: bytes) -> list[tuple[str, bytes]]:
         # First-line defence: if the declared size already overflows the
         # remaining budget we can refuse without opening the member. Cheap
         # and catches non-malicious "this export is huge" cases.
+        if bulk_budget is not None and info.file_size > bulk_budget:
+            _raise_bulk_too_large(bulk_budget)
         if info.file_size > remaining:
             _raise_zip_too_large()
         with zf.open(info, "r") as fh:
@@ -175,12 +184,30 @@ def extract_zip(content: bytes) -> list[tuple[str, bytes]]:
             # when the header lied about the size. The extra byte means
             # we never read more than the cap (limit on the next member
             # is reduced to 0, which triggers the refusal above).
-            buf = fh.read(remaining + 1)
-            if len(buf) > remaining:
+            limit = remaining if bulk_budget is None else min(remaining, bulk_budget)
+            buf = fh.read(limit + 1)
+            if len(buf) > limit:
+                if bulk_budget is not None and limit == bulk_budget < remaining:
+                    _raise_bulk_too_large(bulk_budget)
                 _raise_zip_too_large()
             remaining -= len(buf)
+            if bulk_budget is not None:
+                bulk_budget -= len(buf)
             out.append((name, buf))
     return out
+
+
+def _raise_bulk_too_large(budget: int) -> None:
+    raise HTTPException(
+        status_code=400,
+        detail={
+            "error": {
+                "code": "BULK_TOO_LARGE",
+                "message": "Total upload exceeds the bulk byte limit.",
+                "details": {"max_remaining": budget},
+            }
+        },
+    )
 
 
 def _raise_zip_too_large() -> None:

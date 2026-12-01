@@ -106,7 +106,9 @@ async def import_bulk(
         # each so a single bogus file can't OOM the worker.
         if name.lower().endswith(".zip"):
             content = await _read_capped(f, max_bytes=service.BULK_MAX_TOTAL_BYTES)
-            extracted = service.extract_zip(content)
+            extracted = service.extract_zip(
+                content, bulk_budget=service.BULK_MAX_TOTAL_BYTES - total
+            )
             payloads.extend(extracted)
             total += sum(len(c) for _, c in extracted)
         else:
