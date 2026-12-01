@@ -40,12 +40,12 @@ chmod 600 certs/privkey.pem
 
 # 4. Pin a version (recommended — `latest` floats with main) and bring the
 #    stack up. The pull is ~80 MB total.
-#    No `vX.Y.Z` tag has been cut yet at the time of writing — until the
-#    first release, pin the reproducible `main-<sha>` tag release.yml
-#    publishes after every successful `ci` run on main (see the packages page on GHCR for the
-#    current sha). Once a `vX.Y.Z` tag exists, prefer that instead — it
-#    won't move under you the way `main-<sha>` history can be pruned.
-echo "NETFORGE_VERSION=main-abcdef0" >> .env
+#    Prefer a released `vX.Y.Z` tag (e.g. `v0.1.0`): it won't move under you.
+#    If you need an unreleased build, pin the reproducible `main-<sha>` tag
+#    that release.yml publishes after every successful `ci` run on main (see
+#    the packages page on GHCR for the current sha); `main-<sha>` history can
+#    be pruned.
+echo "NETFORGE_VERSION=v0.1.0" >> .env
 docker compose pull
 docker compose up -d
 
@@ -138,7 +138,9 @@ docker compose start backend
 ```
 
 `scripts/restore.sh` refuses to run while the `backend` container is up;
-pass `--force` (`scripts/restore.sh --force <dump>`) to override. It validates
+pass `--force` to override. `--force` must come **before** the dump path
+(`scripts/restore.sh --force <dump>`): the script only recognises it as the
+first argument. It validates
 the archive, snapshots the current database, then restores with
 `pg_restore --clean --if-exists --single-transaction --exit-on-error`. The
 restore is atomic: if any statement fails (for example a corrupted dump), the

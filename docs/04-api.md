@@ -24,9 +24,13 @@ provider setup, and personal access tokens.
 | GET | `/api/auth/callback` | Provider callback, creates/updates user (JIT), sets session cookie |
 | POST | `/api/auth/logout` | Destroys the session |
 | GET | `/api/auth/me` | Returns `{ id, email, display_name, role }` for the current user |
-| GET | `/api/auth/tokens` | List the caller's personal access tokens |
-| POST | `/api/auth/tokens` | Mint a new token — plaintext returned once |
-| DELETE | `/api/auth/tokens/{id}` | Revoke a token |
+| GET | `/api/auth/tokens` | List the caller's personal access tokens (session only) |
+| POST | `/api/auth/tokens` | Mint a new token — plaintext returned once (session only) |
+| DELETE | `/api/auth/tokens/{id}` | Revoke a token (session only) |
+
+Listing, minting and revoking tokens requires a cookie session. A request
+authenticated with a bearer token (any scope) is refused with
+`403 SESSION_REQUIRED`, so a leaked token cannot mint or revoke tokens.
 
 The API is not anonymous, but it isn't cookie-only either: every route also
 accepts `Authorization: Bearer nfp_...` (a personal access token) in place of
