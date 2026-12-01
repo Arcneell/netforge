@@ -2,8 +2,12 @@ name: release
 
 # Build and publish the production images to GitHub Container Registry.
 # Triggers:
-#   - push to main           → tagged `latest` + `main-<sha>`
+#   - workflow_run: `ci` completed on main (push event, conclusion success)
+#                            → tagged `latest` + `main-<sha>`, built from the
+#                              exact commit CI tested (workflow_run.head_sha).
+#                              Main is therefore only released when green.
 #   - push of a v* git tag   → tagged with the version (e.g. v1.0.0, 1.0)
+#   - workflow_dispatch      → manual build of the selected ref (no `latest`)
 #
 # Images:
 #   ghcr.io/<owner>/netforge-backend
@@ -14,8 +18,11 @@ name: release
 # for authentication; no separate secret is needed.
 
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
+  push:
     tags: ["v*.*.*"]
   workflow_dispatch:
 
@@ -28,7 +35,19 @@ env:
 
 jobs:
   build-and-push:
+    # workflow_run fires for every completed `ci` run on main, including
+    # failed ones and PR runs whose head branch is named `main`: only a
+    # successful `push` run may publish. Tag pushes and manual dispatches
+    # are not gated by this.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    env:
+      # For workflow_run, github.sha is the tip of the default branch, NOT
+      # the commit CI tested. Use the tested head SHA there.
+      RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +64,12 @@ jobs:
       # are intentionally kept on floating tags for ergonomics.
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - name: Compute short SHA
+        id: sha
+        run: echo "short=${RELEASE_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Lowercase the image owner
         # GHCR rejects uppercase characters in the image path; the repo
@@ -69,7 +94,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ steps.meta-owner.outputs.value }}/netforge-${{ matrix.component.name }}
           tags: |
-            type=ref,event=branch
+            type=ref,event=branch,enable=${{ github.event_name != 'workflow_run' }}
             # Publish BOTH v-prefixed and unprefixed semver tags. The
             # deployment docs and .env.example tell operators to set
             # NETFORGE_VERSION=v1.0.0 (matches the git tag they pushed),
@@ -81,8 +106,12 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern=v{{major}}.{{minor}}
             type=semver,pattern={{major}}.{{minor}}
-            type=sha,prefix=main-,enable={{is_default_branch}}
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=main-${{ steps.sha.outputs.short }},enable=${{ github.event_name == 'workflow_run' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'workflow_run' }}
+          # metadata-action derives the revision label from github.sha,
+          # which is wrong for workflow_run; override with the tested SHA.
+          labels: |
+            org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
 
       - name: Build and push
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
