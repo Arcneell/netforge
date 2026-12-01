@@ -121,7 +121,7 @@ const childAncestorOpen = computed<boolean[]>(() =>
         v-if="hasChildren"
         type="button"
         class="relative z-10 w-5 h-5 flex items-center justify-center rounded bg-surface border border-border text-fg-muted hover:text-fg hover:border-border-strong hover:bg-surface-hover transition-colors duration-150 ease-soft shrink-0"
-        :aria-label="isCollapsed ? 'Expand' : 'Collapse'"
+        :aria-label="isCollapsed ? t('common.expand') : t('common.collapse')"
         :aria-expanded="!isCollapsed"
         @click.stop="emit('toggle', node.id)"
       >
