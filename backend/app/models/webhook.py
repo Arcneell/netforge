@@ -32,6 +32,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -149,6 +150,13 @@ class WebhookOutbox(Base):
         Index("webhook_outbox_undispatched_idx", "dispatched_at", "created_at"),
         # Supports the purge's "dispatched, older than retention" range delete.
         Index("webhook_outbox_dispatched_at_idx", "dispatched_at"),
+        # Supports the sweep's due-ness filter over open rows only.
+        Index(
+            "webhook_outbox_due_idx",
+            "next_attempt_at",
+            "created_at",
+            postgresql_where=text("dispatched_at IS NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -168,3 +176,6 @@ class WebhookOutbox(Base):
     # NULL = never attempted per-subscriber (all matching subscribers);
     # empty = nobody left. Retries post only to these ids.
     pending_webhook_ids: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    # When the sweep may retry next (last attempt + backoff step). NULL on a
+    # never-attempted row, which is due `created_at` + 30s.
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

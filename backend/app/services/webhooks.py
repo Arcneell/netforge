@@ -39,8 +39,9 @@ A row is only marked `dispatched_at` once every targeted subscriber answered
 2xx. When some failed (non-2xx, timeout, transport error) the row stays open:
 `attempts` goes up, `last_error` records why and `pending_webhook_ids` keeps
 the ids still owed the event, so the sweep retries only those (backoff
-30s / 2min / then 10min, anchored on `created_at`). A subscriber deleted or
-disabled meanwhile drops off the list. After `webhook_max_attempts` attempts
+30s / 2min / then 10min after the last attempt, stored in `next_attempt_at`;
+the sweep filters due rows in SQL so rows waiting out a backoff never crowd
+out due ones). A subscriber deleted or disabled meanwhile drops off the list. After `webhook_max_attempts` attempts
 the row is given up on: `dispatched_at` is set and `last_error` kept, and the
 purge removes it with the other dispatched rows. Every HTTP attempt, retries
 included, is still recorded in `webhook_deliveries`.
@@ -62,7 +63,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 import httpx
-from sqlalchemy import case, delete, event, insert, select, text, update
+from sqlalchemy import case, delete, event, func, insert, select, text, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
@@ -412,6 +413,7 @@ async def _mark_outbox_dispatched(db: AsyncSession, events: list[WebhookEvent]) 
             attempts=WebhookOutbox.attempts + 1,
             last_error=None,
             pending_webhook_ids=[],
+            next_attempt_at=None,
         )
     )
     await db.commit()
@@ -447,6 +449,7 @@ async def _mark_outbox_failed(
                 attempts=WebhookOutbox.attempts + 1,
                 last_error=error,
                 pending_webhook_ids=ids,
+                next_attempt_at=now + _retry_delay(1),
                 dispatched_at=case(
                     (WebhookOutbox.attempts + 1 >= max_attempts, now), else_=None
                 ),
@@ -619,7 +622,7 @@ async def send_test_event(webhook: Webhook) -> WebhookDelivery:
 # Rows younger than this are left alone even if `dispatched_at` is still
 # NULL — the fast path for the very same commit is either about to run or
 # already running, and there's no point in the sweep racing it. This also
-# doubles as the first retry's backoff step, see `_cumulative_backoff`.
+# doubles as the first retry's backoff step, see `_retry_delay`.
 _OUTBOX_RETRY_BACKOFF: tuple[timedelta, ...] = (
     timedelta(seconds=30),
     timedelta(minutes=2),
@@ -656,42 +659,13 @@ _OUTBOX_SWEEP_LOCK_KEY = 0x4E465F574F  # "NF_WO" (NetForge Webhook Outbox), arbi
 _sweep_task: asyncio.Task | None = None
 
 
-def _cumulative_backoff(attempts: int) -> timedelta:
-    """Total time since `created_at` required before the `attempts`-th
-    retry is allowed to fire.
-
-    `attempts` counts attempts already made (the fast path counts as one,
-    success or not). Evaluated at `attempts == 0` it means "the fast path
-    never even ran". Steps beyond `_OUTBOX_RETRY_BACKOFF`'s length reuse
-    the last (longest) step rather than growing further, so a row that's
-    already used up its schedule gets retried every 10 minutes instead of
-    escalating indefinitely — `webhook_max_attempts` is what eventually
-    stops it, not an ever-growing wait.
-
-    There's no `last_attempt_at` column (the schema is deliberately just
-    id/event_type/entity/entity_id/payload/created_at/dispatched_at/
-    attempts/last_error), so backoff is anchored on `created_at` and
-    accumulated across the schedule rather than measured from "now minus
-    the previous attempt" — simpler storage, and for a best-effort catch-up
-    sweep the difference is immaterial.
-    """
-    total = timedelta()
-    steps = len(_OUTBOX_RETRY_BACKOFF)
-    for i in range(attempts + 1):
-        total += _OUTBOX_RETRY_BACKOFF[min(i, steps - 1)]
-    return total
-
-
-def _is_due_for_retry(created_at: datetime, attempts: int, now: datetime) -> bool:
-    """Whether an undispatched outbox row is old enough for its next retry.
-
-    `attempts >= webhook_max_attempts` is a hard stop — the row is
-    abandoned, `_sweep_outbox_once`'s query already filters these out, but
-    this function pins the same rule so tests can exercise it directly.
-    """
-    if attempts >= get_settings().webhook_max_attempts:
-        return False
-    return now - created_at >= _cumulative_backoff(attempts)
+def _retry_delay(attempts: int) -> timedelta:
+    """Wait before the next retry once `attempts` attempts (>= 1) have been
+    made: 30s, 2min, then 10min steady (steps beyond `_OUTBOX_RETRY_BACKOFF`
+    reuse the last one — `webhook_max_attempts` is what stops a row, not an
+    ever-growing wait). Stored as `next_attempt_at = now + delay`, i.e.
+    anchored on the last attempt."""
+    return _OUTBOX_RETRY_BACKOFF[min(max(attempts, 1) - 1, len(_OUTBOX_RETRY_BACKOFF) - 1)]
 
 
 @dataclass
@@ -801,26 +775,31 @@ async def _sweep_outbox_once() -> None:
 
         now = datetime.now(UTC)
         max_attempts = get_settings().webhook_max_attempts
+        # Never-attempted rows are due `_OUTBOX_RETRY_BACKOFF[0]` after
+        # creation; attempted ones at `next_attempt_at`. Filtering AND
+        # ordering on that in SQL means rows still waiting out a backoff
+        # cannot fill the LIMIT window and starve rows that are due.
+        due_at = func.coalesce(
+            WebhookOutbox.next_attempt_at,
+            WebhookOutbox.created_at + _OUTBOX_RETRY_BACKOFF[0],
+        )
         async with SessionLocal() as db:
-            candidates = (
+            due = (
                 (
                     await db.execute(
                         select(WebhookOutbox)
                         .where(
                             WebhookOutbox.dispatched_at.is_(None),
                             WebhookOutbox.attempts < max_attempts,
-                            WebhookOutbox.created_at < now - _OUTBOX_RETRY_BACKOFF[0],
+                            due_at <= now,
                         )
-                        .order_by(WebhookOutbox.created_at)
+                        .order_by(due_at)
                         .limit(_OUTBOX_SWEEP_BATCH_LIMIT)
                     )
                 )
                 .scalars()
                 .all()
             )
-            due = [
-                row for row in candidates if _is_due_for_retry(row.created_at, row.attempts, now)
-            ]
             if not due:
                 return
 
@@ -865,14 +844,17 @@ async def _sweep_outbox_once() -> None:
                     row.pending_webhook_ids = failed_ids
                     if failed_ids:
                         row.last_error = first_error
+                        row.next_attempt_at = datetime.now(UTC) + _retry_delay(row.attempts)
                         if row.attempts >= max_attempts:
                             row.dispatched_at = now  # give up, keep last_error
                     else:
                         row.dispatched_at = now
                         row.last_error = None
+                        row.next_attempt_at = None
                 except Exception as exc:
                     row.attempts += 1
                     row.last_error = f"{type(exc).__name__}: {exc}"
+                    row.next_attempt_at = datetime.now(UTC) + _retry_delay(row.attempts)
                     if row.attempts >= max_attempts:
                         row.dispatched_at = now
 

@@ -174,18 +174,21 @@ async def test_retry_only_failed_subscribers_then_closes(
     ev.outbox_id = outbox_id
     await _dispatch_events([ev])
     receivers.posts.clear()
-    await db.execute(
-        text("UPDATE webhook_outbox SET created_at = :t WHERE id = :i"),
-        {"t": datetime.now(UTC) - timedelta(hours=1), "i": outbox_id},
-    )
-    await db.commit()
+    async def make_due() -> None:
+        await db.execute(
+            text("UPDATE webhook_outbox SET next_attempt_at = :t WHERE id = :i"),
+            {"t": datetime.now(UTC) - timedelta(seconds=1), "i": outbox_id},
+        )
+        await db.commit()
 
+    await make_due()
     await _sweep_outbox_once()  # still failing: only the bad one is retried
     assert receivers.posts == ["https://bad.example/"]
     assert (await _reload(db, outbox_id)).attempts == 2
 
     receivers.status["https://bad.example/"] = 200
     receivers.posts.clear()
+    await make_due()
     await _sweep_outbox_once()
     assert receivers.posts == ["https://bad.example/"]
     row = await _reload(db, outbox_id)
@@ -220,3 +223,62 @@ async def test_gives_up_after_max_attempts(db: AsyncSession, receivers: _Receive
     assert row.attempts == 8
     assert row.dispatched_at is not None
     assert "HTTP 500" in (row.last_error or "")
+
+
+async def test_failed_attempt_schedules_next_attempt_from_now(
+    db: AsyncSession, receivers: _Receivers
+) -> None:
+    _ids, outbox_id = await _fresh_outbox(db, "https://bad.example/")
+    receivers.status["https://bad.example/"] = 500
+    ev = WebhookEvent("site", "create", 424242, None, {}, None)
+    ev.outbox_id = outbox_id
+
+    before = datetime.now(UTC)
+    await _dispatch_events([ev])  # fast path: attempt 1 -> +30s
+    row = await _reload(db, outbox_id)
+    assert row.next_attempt_at is not None
+    assert before + timedelta(seconds=30) <= row.next_attempt_at <= (
+        datetime.now(UTC) + timedelta(seconds=30)
+    )
+
+    await db.execute(
+        text("UPDATE webhook_outbox SET created_at = :t, next_attempt_at = :t WHERE id = :i"),
+        {"t": before - timedelta(hours=1), "i": outbox_id},
+    )
+    await db.commit()
+    before = datetime.now(UTC)
+    await _sweep_outbox_once()  # attempt 2 -> +2 min, anchored on now, not created_at
+    row = await _reload(db, outbox_id)
+    assert row.attempts == 2
+    assert before + timedelta(minutes=2) <= row.next_attempt_at <= (
+        datetime.now(UTC) + timedelta(minutes=2)
+    )
+
+
+async def test_not_yet_due_failing_rows_do_not_starve_a_due_row(
+    db: AsyncSession, receivers: _Receivers
+) -> None:
+    """More than one batch (100) of OLDER rows still waiting out a backoff
+    must not hide a newer row that is due."""
+    _ids, due_id = await _fresh_outbox(db, "https://ok.example/")
+    now = datetime.now(UTC)
+    await db.execute(
+        text(
+            "INSERT INTO webhook_outbox (event_type, entity, entity_id, payload, created_at,"
+            " attempts, next_attempt_at, last_error, pending_webhook_ids) "
+            "SELECT 'site.create', 'site', 500000 + g, '{}'::jsonb, :old, 1, :later, 'HTTP 500', "
+            "ARRAY[1] FROM generate_series(1, 120) g"
+        ),
+        {"old": now - timedelta(days=1), "later": now + timedelta(minutes=10)},
+    )
+    await db.execute(
+        text("UPDATE webhook_outbox SET created_at = :t WHERE id = :i"),
+        {"t": now - timedelta(minutes=5), "i": due_id},
+    )
+    await db.commit()
+
+    await _sweep_outbox_once()
+
+    row = await _reload(db, due_id)
+    assert row.dispatched_at is not None
+    assert receivers.posts == ["https://ok.example/"]
