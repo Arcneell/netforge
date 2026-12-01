@@ -14,13 +14,16 @@ you don't know" — no creative recommendations here.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import time
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.db import SessionLocal
 from app.models.ai import AIRunKind, AIRunLog
 from app.services.ai.context import build_topology_context_cached
 from app.services.ai.providers import get_provider
@@ -31,6 +34,8 @@ from app.services.ai.types import (
     StreamDone,
     ToolDef,
 )
+
+logger = logging.getLogger("netforge.ai")
 
 SYSTEM_PROMPT = """You are NetForge's answer-the-network-question assistant.
 
@@ -301,6 +306,27 @@ def _lite_snapshot(context: dict) -> dict:
     }
 
 
+async def _persist_run_detached(run: AIRunLog) -> None:
+    """Write `run` through a fresh session, shielded from cancellation.
+
+    Used when the stream is torn down by a client disconnect: the request's
+    session may already be closed or mid-teardown, and if the request task
+    was cancelled, a plain `await` here would itself be cancelled before the
+    COMMIT lands. Best effort: a failure is logged, never raised over the
+    in-flight `GeneratorExit` / `CancelledError`.
+    """
+
+    async def _write() -> None:
+        async with SessionLocal() as session:
+            session.add(run)
+            await session.commit()
+
+    try:
+        await asyncio.shield(_write())
+    except Exception:
+        logger.exception("nl-query stream: could not persist run log after abort")
+
+
 async def run_query_streaming(
     db: AsyncSession,
     *,
@@ -338,6 +364,11 @@ async def run_query_streaming(
     full_text = ""
     final_usage = None
     error: str | None = None
+    # Set once the provider stream ran to its end without raising; anything
+    # else (client hang-up, cancellation, provider or unexpected error) is
+    # logged as a failure.
+    completed = False
+    aborted = False
     elapsed_ms = 0
     try:
         try:
@@ -354,21 +385,31 @@ async def run_query_streaming(
                 elif isinstance(chunk, StreamDone):
                     final_usage = chunk.usage
                     full_text = chunk.text or full_text
+            completed = True
         except AIProviderError as exc:
             error = str(exc)
             yield ("error", {"message": error})
+        except (GeneratorExit, asyncio.CancelledError):
+            # Client hung up (Starlette closes the generator) or the request
+            # task was cancelled mid-stream.
+            aborted = True
+            raise
+        except Exception as exc:
+            error = f"stream_failed: {type(exc).__name__}"
+            raise
     finally:
         # try/finally (rather than "just run this after the try") so the
         # AIRunLog still gets persisted when the client disconnects
-        # mid-stream: an async generator being torn down early (the
-        # consumer stops iterating, e.g. Starlette closing the response
-        # because the client hung up) raises `GeneratorExit` at whichever
-        # `yield` is currently suspended — a `BaseException`, so it isn't
-        # caught by `except AIProviderError` above, and it doesn't fall
-        # through to code placed after a bare try/except. Without this
-        # `finally`, a disconnected Ask-AI stream silently dropped its
-        # usage/cost accounting even though the provider was still billed
-        # for the tokens it had already generated.
+        # mid-stream: an async generator being torn down early raises
+        # `GeneratorExit` at whichever `yield` is currently suspended — a
+        # `BaseException`, so it isn't caught by `except AIProviderError`
+        # above. Without this `finally`, a disconnected Ask-AI stream
+        # silently dropped its usage/cost accounting even though the
+        # provider was still billed for the tokens it had already generated.
+        # Such a stream is a failure, not a success: the answer never
+        # reached the client in full.
+        if aborted:
+            error = "client_disconnected"
         elapsed_ms = int((time.monotonic() - t0) * 1000)
         run = AIRunLog(
             user_id=user_id,
@@ -380,11 +421,14 @@ async def run_query_streaming(
             cache_read_tokens=final_usage.cache_read_tokens if final_usage else 0,
             cache_write_tokens=final_usage.cache_write_tokens if final_usage else 0,
             latency_ms=elapsed_ms,
-            success=error is None,
+            success=completed and error is None,
             error=error,
         )
-        db.add(run)
-        await db.commit()
+        if aborted:
+            await _persist_run_detached(run)
+        else:
+            db.add(run)
+            await db.commit()
 
     if error is None:
         yield (

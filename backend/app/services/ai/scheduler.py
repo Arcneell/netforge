@@ -179,6 +179,19 @@ async def _run_one(db: AsyncSession, schedule: AISchedule) -> None:
             )
             return
 
+        # Another replica may have finished this schedule between our
+        # `_list_due` read and winning the lock. Re-read the row under the
+        # lock and bail out if it is no longer due, so the provider isn't
+        # called twice for one interval.
+        await db.refresh(schedule)
+        if not is_due(schedule, datetime.now(UTC)):
+            logger.info(
+                "scheduler: schedule id=%s is no longer due after taking the lock — "
+                "skipping this tick",
+                schedule.id,
+            )
+            return
+
         previous_run_id = schedule.last_run_id
         # Both branches below produce a different report dataclass; only
         # `.run_id` is read from it here, so the name is declared wide enough

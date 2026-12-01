@@ -341,3 +341,49 @@ async def test_apply_route_maps_unexpected_exception_to_502(monkeypatch: pytest.
     # No exception internals in the client-facing payload.
     assert "RuntimeError" not in detail
     assert "connection lost" not in detail
+
+
+# --- Run log survives rejected drafts (A5) ---------------------------------
+
+
+def _draft_env(monkeypatch: pytest.MonkeyPatch, tool_input: dict) -> AsyncMock:
+    from app.services.ai.types import TokenUsage
+
+    completion = SimpleNamespace(
+        usage=TokenUsage(prompt_tokens=10, completion_tokens=5),
+        tool_call=SimpleNamespace(input=tool_input),
+    )
+
+    async def call(**_kwargs):
+        return completion
+
+    provider = SimpleNamespace(name="anthropic", model="claude-test", call=call)
+    monkeypatch.setattr(svc, "get_provider", lambda: provider)
+    monkeypatch.setattr(
+        svc, "build_topology_context_cached", AsyncMock(return_value=({"sites": []}, False))
+    )
+    db = AsyncMock()
+    db.add = MagicMock()
+    return db
+
+
+@pytest.mark.asyncio
+async def test_draft_unsupported_intent_persists_run_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.ai.types import AIProviderError
+
+    db = _draft_env(monkeypatch, {"intent": "drop_database", "payload": {}})
+    with pytest.raises(AIProviderError):
+        await svc.draft_action(db, user_id=1, prompt="x")
+    db.commit.assert_awaited()
+    assert db.add.call_count == 1  # only the run log, no draft row
+
+
+@pytest.mark.asyncio
+async def test_draft_invalid_payload_persists_run_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.ai.types import AIProviderError
+
+    db = _draft_env(monkeypatch, {"intent": "create_site", "payload": {}})
+    with pytest.raises(AIProviderError):
+        await svc.draft_action(db, user_id=1, prompt="x")
+    db.commit.assert_awaited()
+    assert db.add.call_count == 1

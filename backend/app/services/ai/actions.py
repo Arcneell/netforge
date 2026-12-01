@@ -282,11 +282,16 @@ async def draft_action(
     intent = completion.tool_call.input.get("intent")
     raw_payload = completion.tool_call.input.get("payload") or {}
     if intent not in SUPPORTED_INTENTS:
+        # The provider call happened and was billed: keep its run log even
+        # though the request is about to fail. Only the run log is pending in
+        # the session here (the context read added nothing).
+        await db.commit()
         raise AIProviderError(
             f"model could not match a supported intent (got {intent!r})"
         )
     cleaned = _validate_payload(intent, raw_payload)
     if isinstance(cleaned, str):
+        await db.commit()  # keep the run log, see above
         raise AIProviderError(f"draft payload invalid: {cleaned}")
 
     draft = AIActionDraft(

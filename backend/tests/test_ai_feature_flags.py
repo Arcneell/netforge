@@ -64,3 +64,19 @@ def test_start_scheduler_is_noop_when_disabled(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(scheduler, "_TASK", None)
     scheduler.start_scheduler()
     assert scheduler._TASK is None
+
+
+@pytest.mark.asyncio
+async def test_list_drafts_404_when_drafts_disabled() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers.ai.drafts import list_drafts
+
+    db = AsyncMock()
+    with patch(
+        "app.routers.ai.common.get_settings",
+        return_value=_settings(ai_enabled=True, drafts=False),
+    ), pytest.raises(HTTPException) as exc:
+        await list_drafts(db=db)
+    assert exc.value.status_code == 404
+    db.execute.assert_not_awaited()

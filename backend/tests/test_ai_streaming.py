@@ -275,6 +275,8 @@ async def test_streaming_persists_run_log_on_early_generator_close(
         AsyncMock(return_value=({"sites": []}, False)),
     )
     db = _mock_db_for_query()
+    factory = _FakeSessionFactory()
+    monkeypatch.setattr(nl_query, "SessionLocal", factory)
 
     gen = nl_query.run_query_streaming(
         db, user_id=1, question="ping?", history=[], language_instruction=None
@@ -283,8 +285,9 @@ async def test_streaming_persists_run_log_on_early_generator_close(
     assert first_event[0] == "delta"
     await gen.aclose()  # simulates the client hanging up mid-stream
 
-    assert db.add.call_count == 1
-    db.commit.assert_awaited()
+    # Aborted streams are written through a fresh session, not the request's.
+    assert len(factory.added) == 1
+    assert factory.committed == 1
 
 
 # --- Route layer: SSE framing over the real ASGI app -----------------------
@@ -446,3 +449,131 @@ async def test_sse_endpoint_sanitizes_error_event_from_generator(
     message = json.loads(frames[1][1])["message"]
     assert message == _GENERIC_502_DETAIL
     assert "connection reset" not in message
+
+
+# --- Run-log integrity on aborted / failed streams (A4) --------------------
+
+
+class _FakeSession:
+    def __init__(self, owner: _FakeSessionFactory) -> None:
+        self._owner = owner
+
+    def add(self, row) -> None:
+        self._owner.added.append(row)
+
+    async def commit(self) -> None:
+        self._owner.committed += 1
+
+    async def __aenter__(self) -> _FakeSession:
+        return self
+
+    async def __aexit__(self, *exc_info) -> bool:
+        return False
+
+
+class _FakeSessionFactory:
+    """Stand-in for `SessionLocal`: records the rows a fresh session persists."""
+
+    def __init__(self) -> None:
+        self.added: list = []
+        self.committed = 0
+
+    def __call__(self) -> _FakeSession:
+        return _FakeSession(self)
+
+
+def _patch_stream_env(monkeypatch: pytest.MonkeyPatch, provider: SimpleNamespace) -> None:
+    monkeypatch.setattr(nl_query, "get_provider", lambda: provider)
+    monkeypatch.setattr(
+        nl_query,
+        "build_topology_context_cached",
+        AsyncMock(return_value=({"sites": []}, False)),
+    )
+
+
+@pytest.mark.asyncio
+async def test_stream_disconnect_logs_failure_with_partial_usage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A client hanging up mid-stream must not be logged as a success. Tokens
+    are the last usage the provider reported before the abort (here: none ->
+    0) and the error is `client_disconnected`. The row is written through a
+    fresh session (the request's may already be torn down)."""
+    _patch_stream_env(monkeypatch, _fake_provider(["Hello", " world"]))
+    factory = _FakeSessionFactory()
+    monkeypatch.setattr(nl_query, "SessionLocal", factory)
+    db = _mock_db_for_query()
+
+    gen = nl_query.run_query_streaming(
+        db, user_id=1, question="ping?", history=[], language_instruction=None
+    )
+    assert (await gen.__anext__())[0] == "delta"
+    await gen.aclose()
+
+    assert len(factory.added) == 1
+    row = factory.added[0]
+    assert row.success is False
+    assert row.error == "client_disconnected"
+    assert row.prompt_tokens == 0 and row.completion_tokens == 0
+    assert factory.committed == 1
+
+
+@pytest.mark.asyncio
+async def test_stream_provider_error_logs_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def stream_call(**_kwargs):
+        yield StreamDelta(text="partial")
+        raise AIProviderError("boom")
+
+    provider = SimpleNamespace(name="anthropic", model="claude-test", stream_call=stream_call)
+    _patch_stream_env(monkeypatch, provider)
+    db = _mock_db_for_query()
+
+    events = [
+        ev
+        async for ev in nl_query.run_query_streaming(
+            db, user_id=1, question="q", history=[], language_instruction=None
+        )
+    ]
+    assert [e[0] for e in events] == ["delta", "error"]
+    assert db.add.call_count == 1
+    row = db.add.call_args.args[0]
+    assert row.success is False
+    assert "boom" in row.error
+    db.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stream_unexpected_error_logs_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A non-provider exception mid-stream is re-raised but still logged as a failure."""
+
+    async def stream_call(**_kwargs):
+        yield StreamDelta(text="partial")
+        raise RuntimeError("kaboom")
+
+    provider = SimpleNamespace(name="anthropic", model="claude-test", stream_call=stream_call)
+    _patch_stream_env(monkeypatch, provider)
+    db = _mock_db_for_query()
+
+    with pytest.raises(RuntimeError):
+        async for _ in nl_query.run_query_streaming(
+            db, user_id=1, question="q", history=[], language_instruction=None
+        ):
+            pass
+    assert db.add.call_count == 1
+    assert db.add.call_args.args[0].success is False
+
+
+@pytest.mark.asyncio
+async def test_stream_completed_logs_success_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_stream_env(monkeypatch, _fake_provider(["a", "b"]))
+    db = _mock_db_for_query()
+    events = [
+        ev
+        async for ev in nl_query.run_query_streaming(
+            db, user_id=1, question="q", history=[], language_instruction=None
+        )
+    ]
+    assert events[-1][0] == "done"
+    assert db.add.call_count == 1
+    assert db.add.call_args.args[0].success is True
+    assert db.add.call_args.args[0].error is None

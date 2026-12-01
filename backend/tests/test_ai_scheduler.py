@@ -369,3 +369,38 @@ async def test_send_webhook_unsigned_when_no_secret_configured(
     )
 
     assert "X-Netforge-Signature" not in captured["headers"]
+
+
+@pytest.mark.asyncio
+async def test_scheduler_rechecks_due_after_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another replica can finish the same schedule between our `_list_due`
+    read and the advisory-lock acquisition. After taking the lock the row is
+    refreshed and `is_due` re-checked: if it just ran, no provider call."""
+    schedule = _schedule(last_run_at=None)
+    db = AsyncMock()
+
+    async def fake_refresh(obj) -> None:
+        obj.last_run_at = datetime.now(UTC)  # the other replica just ran it
+
+    db.refresh = AsyncMock(side_effect=fake_refresh)
+
+    class _Ctx:
+        async def __aenter__(self):
+            return AsyncMock()
+
+        async def __aexit__(self, *exc_info):
+            return False
+
+    monkeypatch.setattr(scheduler, "SessionLocal", lambda: _Ctx())
+    monkeypatch.setattr(
+        scheduler, "get_settings", lambda: SimpleNamespace(ai_enabled=True)
+    )
+    monkeypatch.setattr(scheduler, "_try_acquire_schedule_lock", AsyncMock(return_value=True))
+    run_advisor = AsyncMock()
+    monkeypatch.setattr(scheduler, "run_advisor", run_advisor)
+
+    await scheduler._run_one(db, schedule)
+
+    db.refresh.assert_awaited_once_with(schedule)
+    run_advisor.assert_not_awaited()
+    db.commit.assert_not_awaited()
