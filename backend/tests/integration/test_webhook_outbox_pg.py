@@ -18,13 +18,20 @@ which the same audit listeners also turn into outbox rows.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+
+import httpx
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.models.core import Site
-from app.models.webhook import WebhookOutbox
+from app.models.webhook import Webhook, WebhookDelivery, WebhookOutbox
+from app.services import webhooks as webhooks_module
 from app.services.audit import register_audit_listeners
+from app.services.webhooks import WebhookEvent, _dispatch_events, _sweep_outbox_once
 
 from .conftest import INTEGRATION_DB_URL_VAR, integration_db_url
 
@@ -85,3 +92,131 @@ async def test_commit_after_flush_persists_matching_outbox_row(db: AsyncSession)
     assert row.last_error is None
     assert row.payload["event"] == "site.create"
     assert row.payload["after"]["code"] == "CBOX"
+
+
+# --- retries of failed deliveries (audit B6) ----------------------------------
+
+
+class _Receivers:
+    """Replaces `safe_post`: the status each webhook URL answers with, plus a
+    log of every POST."""
+
+    def __init__(self) -> None:
+        self.status: dict[str, int] = {}
+        self.posts: list[str] = []
+
+    async def __call__(self, url: str, **_kwargs: object) -> httpx.Response:
+        self.posts.append(url)
+        return httpx.Response(self.status.get(url, 200), text="boom")
+
+
+@pytest.fixture
+def receivers(monkeypatch: pytest.MonkeyPatch, migrated_database: str) -> Iterator[_Receivers]:
+    fake = _Receivers()
+    engine = create_async_engine(migrated_database, poolclass=NullPool)
+    monkeypatch.setattr(
+        webhooks_module, "SessionLocal", async_sessionmaker(engine, expire_on_commit=False)
+    )
+    monkeypatch.setattr(webhooks_module, "safe_post", fake)
+    yield fake
+
+
+async def _fresh_outbox(db: AsyncSession, *urls: str) -> tuple[list[int], int]:
+    """Wipe webhooks, park every pre-existing outbox row, then create one
+    enabled `*` webhook per URL and one open outbox row. Returns
+    (webhook ids, outbox id)."""
+    await db.execute(text("DELETE FROM webhooks"))
+    await db.execute(text("UPDATE webhook_outbox SET dispatched_at = now() WHERE dispatched_at IS NULL"))
+    hooks = [Webhook(name=f"hook{i}", url=u, secret="s", events=["*"]) for i, u in enumerate(urls)]
+    db.add_all(hooks)
+    await db.flush()
+    # Park the outbox rows the audit listener just wrote for the webhooks.
+    await db.execute(text("UPDATE webhook_outbox SET dispatched_at = now() WHERE dispatched_at IS NULL"))
+    row = WebhookOutbox(
+        event_type="site.create",
+        entity="site",
+        entity_id=424242,
+        payload={"event": "site.create"},
+    )
+    db.add(row)
+    await db.commit()
+    return [h.id for h in hooks], row.id
+
+
+async def _reload(db: AsyncSession, outbox_id: int) -> WebhookOutbox:
+    db.expire_all()
+    return (await db.execute(select(WebhookOutbox).where(WebhookOutbox.id == outbox_id))).scalar_one()
+
+
+async def test_failed_delivery_keeps_outbox_row_open(
+    db: AsyncSession, receivers: _Receivers
+) -> None:
+    ids, outbox_id = await _fresh_outbox(db, "https://ok.example/", "https://bad.example/")
+    receivers.status["https://bad.example/"] = 500
+    ev = WebhookEvent("site", "create", 424242, None, {}, None)
+    ev.outbox_id = outbox_id
+
+    await _dispatch_events([ev])
+
+    row = await _reload(db, outbox_id)
+    assert row.dispatched_at is None
+    assert row.attempts == 1
+    assert row.pending_webhook_ids == [ids[1]]
+    assert "HTTP 500" in (row.last_error or "")
+
+
+async def test_retry_only_failed_subscribers_then_closes(
+    db: AsyncSession, receivers: _Receivers
+) -> None:
+    ids, outbox_id = await _fresh_outbox(db, "https://ok.example/", "https://bad.example/")
+    receivers.status["https://bad.example/"] = 500
+    ev = WebhookEvent("site", "create", 424242, None, {}, None)
+    ev.outbox_id = outbox_id
+    await _dispatch_events([ev])
+    receivers.posts.clear()
+    await db.execute(
+        text("UPDATE webhook_outbox SET created_at = :t WHERE id = :i"),
+        {"t": datetime.now(UTC) - timedelta(hours=1), "i": outbox_id},
+    )
+    await db.commit()
+
+    await _sweep_outbox_once()  # still failing: only the bad one is retried
+    assert receivers.posts == ["https://bad.example/"]
+    assert (await _reload(db, outbox_id)).attempts == 2
+
+    receivers.status["https://bad.example/"] = 200
+    receivers.posts.clear()
+    await _sweep_outbox_once()
+    assert receivers.posts == ["https://bad.example/"]
+    row = await _reload(db, outbox_id)
+    assert row.dispatched_at is not None
+    assert row.pending_webhook_ids == []
+    assert row.attempts == 3
+    assert row.last_error is None
+    # Every HTTP attempt is logged: 2 on the first pass + 1 + 1 for the bad hook.
+    n = (
+        await db.execute(
+            select(WebhookDelivery).where(WebhookDelivery.webhook_id == ids[1])
+        )
+    ).scalars().all()
+    assert len(n) == 3
+
+
+async def test_gives_up_after_max_attempts(db: AsyncSession, receivers: _Receivers) -> None:
+    _ids, outbox_id = await _fresh_outbox(db, "https://bad.example/")
+    receivers.status["https://bad.example/"] = 500
+    await db.execute(
+        text(
+            "UPDATE webhook_outbox SET attempts = 7, created_at = :t, pending_webhook_ids = NULL"
+            " WHERE id = :i"
+        ),
+        {"t": datetime.now(UTC) - timedelta(hours=3), "i": outbox_id},
+    )
+    await db.commit()
+
+    await _sweep_outbox_once()
+
+    row = await _reload(db, outbox_id)
+    assert row.attempts == 8
+    assert row.dispatched_at is not None
+    assert "HTTP 500" in (row.last_error or "")
