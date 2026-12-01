@@ -14,13 +14,17 @@ beforeEach(() => stubMatchMedia())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('SettingsView', () => {
-  it('shows error state when load fails', async () => {
+  it.each([
+    ['sites', 'site.emptyTitle'],
+    ['rooms', 'room.emptyTitle'],
+  ])('shows error state when load fails (%s tab)', async (tab, emptyKey) => {
     vi.mocked(sitesApi.list).mockRejectedValue(serverError())
     vi.mocked(roomsApi.list).mockRejectedValue(serverError())
-    const { wrapper, ui } = await mountView(SettingsView)
+    const { wrapper, ui } = await mountView(SettingsView, { query: { tab } })
     await settle()
 
     expect(ui.toasts.some((x) => x.kind === 'error')).toBe(true)
-    expect(wrapper.text()).not.toContain(i18n.global.t('site.emptyTitle'))
+    expect(wrapper.text()).not.toContain(i18n.global.t(emptyKey))
+    expect(wrapper.text()).toContain(i18n.global.t('errors.unknown'))
   })
 })

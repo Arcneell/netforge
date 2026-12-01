@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@/i18n'
 import { devicesApi, subnetsApi, switchesApi, vlansApi } from '@/api'
 import { mountView, serverError, settle, stubMatchMedia } from '@/test/viewHarness'
 import DashboardView from './DashboardView.vue'
@@ -27,9 +28,11 @@ describe('DashboardView', () => {
       unused: [],
       total_subnets: 0,
     })
-    const { ui } = await mountView(DashboardView)
+    const { wrapper, ui } = await mountView(DashboardView, { admin: true })
     await settle()
 
     expect(ui.toasts.some((x) => x.kind === 'error')).toBe(true)
+    expect(wrapper.text()).toContain(i18n.global.t('errors.unknown'))
+    expect(wrapper.text()).not.toContain(i18n.global.t('dashboard.recent.empty'))
   })
 })

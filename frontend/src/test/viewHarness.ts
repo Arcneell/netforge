@@ -6,6 +6,7 @@ import { vi } from 'vitest'
 import { i18n } from '@/i18n'
 import { ApiError } from '@/api'
 import { useUiStore } from '@/stores/ui'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * Shared mounting helpers for the view tests: a real Pinia + i18n + an
@@ -29,9 +30,13 @@ export function stubMatchMedia() {
   )
 }
 
-export async function mountView(view: Component, options: { query?: Record<string, string> } = {}) {
+export async function mountView(
+  view: Component,
+  options: { query?: Record<string, string>; admin?: boolean } = {},
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
+  if (options.admin) useAuthStore().user = { role: 'admin' } as never
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
