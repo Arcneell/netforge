@@ -66,7 +66,7 @@ git clone https://github.com/Arcneell/netforge.git && cd netforge
 cp .env.example .env && $EDITOR .env    # every knob is documented inline
 mkdir -p certs && cp /path/to/{fullchain,privkey}.pem certs/
 
-export NETFORGE_VERSION=v1.0.0         # pin it; `latest` moves under you
+export NETFORGE_VERSION=v0.1.0         # pin it; `latest` moves under you
 docker compose pull && docker compose up -d
 docker compose exec backend alembic upgrade head
 ```

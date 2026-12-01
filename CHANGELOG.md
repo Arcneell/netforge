@@ -209,7 +209,7 @@ import/export, audit log, webhooks, optional AI features, pluggable auth
   managed tokens with a token must use a browser session.
 - **The SNMP community string is no longer returned by the API.** Switch
   responses expose `has_snmp_community`; on update an absent field keeps the
-  value, `""` clears it and any other string sets it (#233). **Operator-visible:**
+  value, `null` or `""` clears it and any other string sets it (#233). **Operator-visible:**
   clients reading `snmp_community` must switch to `has_snmp_community`.
 - Session fixation: the login callback revokes the session cookie the browser
   already carried; `X-Request-ID` is echoed only if it matches
