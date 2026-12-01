@@ -209,6 +209,8 @@ The plaintext is shown **once** at creation (the POST response) and never persis
 | `POST` | `/api/auth/tokens` | Mint a new token. Body: `{ "name": "ansible-prod", "expires_at": null }`. The response carries the plaintext — copy it now. |
 | `DELETE` | `/api/auth/tokens/{id}` | Revoke. Idempotent on already-revoked tokens; 404 only if the id is unknown or owned by someone else. |
 
+All three endpoints are **session-only**: a request authenticated with a Bearer token (any scope, including `full`) is refused with `403 SESSION_REQUIRED`. Manage tokens from the browser (Settings → API tokens) or with a session cookie; a leaked token can never mint or revoke tokens. When set, `expires_at` must be strictly in the future (a naive timestamp is read as UTC); `null` means no expiry.
+
 ### Authentication path
 
 `get_current_user` accepts **either** a session cookie **or** a Bearer header. The Bearer path is checked first so a script that sends both doesn't accidentally pick up a UI session. An invalid Bearer is an explicit 401 — we don't fall back to the cookie, because the caller clearly intended to use a token.

@@ -142,7 +142,7 @@ Switches specifically — conceptually inherits from `devices` but kept as a sep
 | rack_position | varchar(20) | | e.g. `U12` |
 | port_count | int | NOT NULL CHECK (port_count > 0) | Total number of ports |
 | firmware_version | varchar(50) | | |
-| snmp_community | varchar(100) | | Encrypted at rest (pgcrypto) — for v2 |
+| snmp_community | varchar(100) | | Write-only secret, stored as plain text (not encrypted at rest) and never returned by the API: switch responses expose `has_snmp_community` (bool) instead. On update, absent = keep, `null` or `""` = clear (stored as `NULL`), any other string = set. Redacted from audit diffs and webhook payloads |
 | description | text | | |
 | created_at | timestamptz | DEFAULT now() | |
 | updated_at | timestamptz | DEFAULT now() | |
@@ -184,6 +184,7 @@ Links between two switch ports (uplinks, cascades).
 | link_type | enum | NOT NULL | `copper`, `fiber`, `dac`, `virtual` |
 | speed_mbps | int | | `1000`, `10000`... |
 | description | text | | |
+| updated_at | timestamptz | DEFAULT now() | Maintained by a `BEFORE UPDATE` trigger (migration `0025`); the topology cache fingerprint tracks it |
 | CHECK (port_a_id <> port_b_id) | | | |
 | UNIQUE (port_a_id, port_b_id) | | | |
 

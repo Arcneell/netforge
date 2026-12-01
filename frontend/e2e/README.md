@@ -38,6 +38,22 @@ Set `PLAYWRIGHT_CHANNEL=chrome` to use system Chrome instead, or
 `PLAYWRIGHT_CHANNEL=chromium` to use the bundled binary (works on
 machines without Defender blocks).
 
+## Visual regression (opt-in)
+
+`visual.spec.ts` is a screenshot harness for styling migrations (it
+screenshots every admin route in light and dark mode). Its tests are tagged
+`@visual` and excluded from the normal run by `grepInvert` in
+`playwright.config.ts`; `VISUAL=1` lifts that exclusion. Baselines are
+OS-specific and kept local (git-ignored), so take them before the change and
+compare after:
+
+```sh
+VISUAL=1 npx playwright test e2e/visual.spec.ts --update-snapshots   # baseline, before
+VISUAL=1 npx playwright test e2e/visual.spec.ts                      # compare, after
+```
+
+It runs against the same dev stack and demo database as the specs above.
+
 ## Auth
 
 `auth.setup.ts` runs once and saves the session cookie to

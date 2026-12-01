@@ -66,7 +66,7 @@ git clone https://github.com/Arcneell/netforge.git && cd netforge
 cp .env.example .env && $EDITOR .env    # every knob is documented inline
 mkdir -p certs && cp /path/to/{fullchain,privkey}.pem certs/
 
-export NETFORGE_VERSION=v1.0.0         # pin it; `latest` moves under you
+export NETFORGE_VERSION=v0.1.0         # pin it; `latest` moves under you
 docker compose pull && docker compose up -d
 docker compose exec backend alembic upgrade head
 ```
@@ -76,8 +76,9 @@ Required in `.env`: `POSTGRES_PASSWORD`, `PUBLIC_URL`, `SESSION_SIGNING_KEY`,
 `AUTH_PROVIDER`. Compose refuses to start without them.
 
 > [!NOTE]
-> No `v*` tag is cut yet. Until then pin the reproducible `main-<sha>` tag CI
-> publishes — see [packages](https://github.com/Arcneell/netforge/pkgs/container/netforge-backend).
+> Pin a released `v*` tag via `NETFORGE_VERSION` in `.env` rather than
+> `latest`, which floats with `main` — see
+> [packages](https://github.com/Arcneell/netforge/pkgs/container/netforge-backend).
 
 Prefer building from source? Same steps with `up -d --build` and no `pull`. Both
 paths are first-class; CI builds both images on every PR. Backups, TLS and

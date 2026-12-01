@@ -2,114 +2,37 @@
 
 Estimates in half-days (HD) for a part-time developer. Adjust based on actual availability.
 
-## Phase 0 — Preparation (1-2 HD)
+## Shipped — phases 0 to 10
 
-- [ ] Create the Git repo (GitHub or internal Gitea depending on preference).
-- [ ] Initialize the folder structure (`backend/`, `frontend/`, `docs/`).
-- [ ] Create the Entra ID app, store the secrets in a password manager.
-- [ ] Provision the Linux Docker VM (Debian 12, 2 vCPU, 4 GB RAM).
-- [ ] Install Docker + Docker Compose on the VM.
-- [ ] Create the internal DNS entry (e.g. `netforge.example.local`).
+The original build plan, now complete. Detail lives in the docs for each area.
 
-## Phase 1 — Backend foundations (4-6 HD)
-
-- [ ] `backend/pyproject.toml` with dependencies: fastapi, uvicorn, sqlalchemy, asyncpg, alembic, pydantic, authlib, httpx, python-multipart.
-- [ ] `app/main.py`: FastAPI creation, CORS, logging middleware.
-- [ ] `app/config.py`: Pydantic settings loaded from env.
-- [ ] `app/db.py`: async SQLAlchemy engine.
-- [ ] Alembic initialized, `0001_initial` migration with all tables from [03-data-model.md](03-data-model.md).
-- [ ] Fresh installs start with an empty schema — populate via the bulk CSV import or CRUD UI (no seed migration).
-- [ ] Healthcheck `/api/health`.
-- [ ] Backend Dockerfile + minimal `docker-compose.dev.yml` (backend + postgres).
-- [ ] Smoke test: `curl /api/health` OK from the VM.
-
-## Phase 2 — Authentication (3-4 HD)
-
-- [ ] Implement the OIDC Entra ID flow (`app/auth/oidc.py`).
-- [ ] Endpoints `/api/auth/login`, `/callback`, `/logout`, `/me`.
-- [ ] `sessions` table, creation / validation / sliding renewal.
-- [ ] `auth_middleware` middleware.
-- [ ] `require_role` dependency.
-- [ ] JIT user provisioning + bootstrap admin by email.
-- [ ] `slowapi` rate limiting on `/auth/*`.
-- [ ] Full manual tests: login OK, cookie set, /me returns the right user, logout clears the session.
-
-## Phase 3 — Core resource CRUD (5-7 HD)
-
-Recommended order (each item = Pydantic schema + router + service + basic pytest tests):
-
-- [ ] Sites + rooms.
-- [ ] VLANs.
-- [ ] Subnets (with the GiST constraint tested).
-- [ ] IPs (with the inclusion trigger tested).
-- [ ] Devices.
-- [ ] Switches (with auto-generation of ports on creation).
-- [ ] Ports.
-- [ ] Links.
-- [ ] Audit log: trigger or SQLAlchemy `after_flush` middleware that records mutations.
-
-## Phase 4 — Utility endpoints (2-3 HD)
-
-- [ ] `/api/search`: global search.
-- [ ] `/api/subnets/{id}/next-free`.
-- [ ] `/api/topology`: graph computation.
-- [ ] `/api/subnets/{id}/ips` with free-IP calculation on the SQL side (`generate_series` + anti-join).
-
-## Phase 5 — CSV import / export (3-4 HD)
-
-- [ ] CSV parser (stdlib `python-csv` is enough).
-- [ ] Per-entity validation with dedicated Pydantic models.
-- [ ] Dry-run mode.
-- [ ] Row-by-row error reports.
-- [ ] Endpoints `/api/imports/{entity}`, `/api/exports/{entity}`.
-- [ ] Tests against realistic CSV files (take the existing Excel files, convert them to CSV, test).
-
-## Phase 6 — Frontend foundations (4-5 HD)
-
-- [ ] Init Vite + Vue 3 + TS + Tailwind + Pinia + Vue Router project.
-- [ ] Configure `openapi-typescript` to generate the types from `/api/openapi.json`.
-- [ ] `AppShell.vue` with sidebar + top bar.
-- [ ] Composables `useApi`, `useAuth`.
-- [ ] Router with auth guard.
-- [ ] `LoginView` ("Sign in with Microsoft" button).
-- [ ] Toast system + `ConfirmDialog`.
-- [ ] Primitive UI components (Button, Input, Modal, Select).
-- [ ] Dark mode switch.
-- [ ] Frontend Dockerfile (multi-stage build + Nginx).
-
-## Phase 7 — CRUD pages (6-8 HD)
-
-Per page: list view + detail view + edit modals.
-
-- [ ] Dashboard (aggregated stats).
-- [ ] Subnets (list, detail with `IpGrid`, IP modal).
-- [ ] VLANs.
-- [ ] Switches (list, detail with `PortTable` + rack view, port modal).
-- [ ] Devices.
-- [ ] Sites & rooms (under `/settings` admin).
-- [ ] Audit log view.
-
-## Phase 8 — Topology (3-4 HD)
-
-- [ ] `TopologyFlow.vue` (Vue Flow + dagre; devices aggregated into expandable plates).
-- [ ] `TopologyView.vue` with side panel.
-- [ ] Filter by site.
-- [ ] PNG export.
-
-## Phase 9 — Import UI (2 HD)
-
-- [ ] `ImportView.vue` with dropzone, preview, post-import report.
-- [ ] Backend endpoints integration.
-
-## Phase 10 — Polish & hardening (3-5 HD)
-
-- [ ] Global loader, empty states, error boundaries.
-- [ ] `GlobalSearch` global search (cmd+k).
-- [ ] Keyboard shortcuts (`g s`, `g t`, ...).
-- [ ] Accessibility (focus, ARIA, contrast).
-- [ ] Strict CSP verified.
-- [ ] Playwright E2E tests on the 3 critical user flows (add IP, create switch + ports, view topology).
-- [ ] Full rate limiting on write endpoints.
+- [x] **Phase 0 — Preparation**: repo, folder structure, Entra ID app, Docker
+      host, internal DNS.
+- [x] **Phase 1 — Backend foundations**: FastAPI app, Pydantic settings, async
+      SQLAlchemy, Alembic with the [03-data-model.md](03-data-model.md) schema,
+      `/api/health`, backend Dockerfile and dev compose.
+- [x] **Phase 2 — Authentication**: OIDC flow, sessions with sliding renewal,
+      `require_role`, JIT provisioning + bootstrap admin, rate limiting on
+      `/auth/*` (see [06-auth.md](06-auth.md)).
+- [x] **Phase 3 — Core resource CRUD**: sites, rooms, VLANs, subnets (GiST
+      overlap constraint), IPs, devices, switches (auto-generated ports),
+      ports, links, audit log.
+- [x] **Phase 4 — Utility endpoints**: global search, next free IP, topology,
+      free-IP calculation on the SQL side.
+- [x] **Phase 5 — CSV import / export**: dry-run, row-by-row error reports,
+      `/api/imports/{entity}` and `/api/exports/{entity}`
+      (see [08-import-csv.md](08-import-csv.md)).
+- [x] **Phase 6 — Frontend foundations**: Vite + Vue 3 + TypeScript + Tailwind +
+      Pinia, generated API types, app shell, router auth guard, UI primitives,
+      dark mode, frontend Dockerfile.
+- [x] **Phase 7 — CRUD pages**: dashboard, subnets (`IpGrid`), VLANs,
+      switches (`PortTable`, rack view), devices, sites & rooms, audit log.
+- [x] **Phase 8 — Topology**: Vue Flow + dagre graph, site filter, PNG export
+      (see [09-topology.md](09-topology.md)).
+- [x] **Phase 9 — Import UI**: dropzone, preview, post-import report.
+- [x] **Phase 10 — Polish & hardening**: empty/error states, `GlobalSearch`
+      (cmd+k), keyboard shortcuts, accessibility pass, strict CSP, Playwright
+      E2E on the critical flows, rate limiting on write endpoints.
 
 ## Phase 11 — v1 go-live (2 HD)
 
@@ -181,8 +104,20 @@ In order of perceived value, no dates:
 1. **Aruba SNMP polling**: a cron that reads `BRIDGE-MIB`, `IF-MIB`, `LLDP-MIB` tables and pre-fills `port.connected_device`, discovers LLDP links automatically. Requires a dedicated Python worker (additional `netforge-poller` container).
 2. **Zabbix sync**: read the Zabbix API (hosts, interfaces) → auto-enrichment of `devices`.
 3. **Alerts (non-AI)**: subnet > 90% full, port down, link dropping → configurable webhook (Slack, Telegram, Mattermost, email, etc.). The AI advisor + scheduler webhook shipped in Phase 12 covers the *insight*-driven case; this addition is for deterministic Zabbix-style thresholds.
-4. **Extended inventory**: full device records (contract, warranty, serial, purchase).
-5. **API token** for external integrations (PowerShell scripts, automations).
+4. **Extended inventory** (partly shipped): `serial` and `warranty_expires_at` already exist on devices and switches. Still open: contract and purchase records.
+5. ~~**API token** for external integrations~~ — **shipped**: scoped personal access tokens (`full` / `read_only`), managed from a browser session; see [06-auth.md](06-auth.md#personal-access-tokens-api).
+
+### v2 backlog — out of scope for now
+
+Features rather than fixes, deliberately left out of the repo cleanup:
+
+- SNMP poller, Zabbix sync, non-AI threshold alerts (items 1-3 above).
+- Extended inventory: contract and purchase records (item 4).
+- User / role management API (no API changes a user's role today).
+- Global search over subnets and VRFs.
+- Session-cache eviction on role change (no API changes roles yet).
+- Viewer access to `GET /api/exports/{entity}` (viewers already read the same data through the API).
+- Anthropic `temperature` on newer models (unverified).
 
 ## Risks & mitigations
 

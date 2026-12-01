@@ -70,7 +70,7 @@ Set `RATE_LIMIT_STORE=memory` to opt out and restore the legacy per-process wind
 - `.env` is in `.gitignore`. A `.env.example` file is committed with placeholders.
 - In production: `.env` set to `chmod 600`, owned by `root:docker`.
 - Annual rotation of the Entra ID client secret.
-- Stored `snmp_community` values (v2) are encrypted via `pgcrypto` AES with a master key read from env (`SNMP_ENCRYPTION_KEY`).
+- `snmp_community` is a write-only secret: the API never returns it (switch responses carry `has_snmp_community`, a boolean), and it is redacted from audit-log diffs and webhook payloads. It is stored as plain text in the database — there is no at-rest encryption, so protect database backups accordingly.
 
 ## Input validation
 
