@@ -24,6 +24,7 @@ from app.models.ip import Ip
 from app.models.subnet import Subnet
 from app.schemas.common import PageParams
 from app.schemas.subnet import SubnetCreate, SubnetIpEntry, SubnetUpdate
+from app.services.audit import audit_cascaded_deletes
 from app.services.errors import business_rule, catch_integrity_errors, not_found
 from app.services.net_text import ip_text as _ip_text
 
@@ -405,7 +406,9 @@ async def _reject_vrf_move_with_children(
 
 async def delete_subnet(db: AsyncSession, subnet_id: int) -> None:
     subnet = await get_subnet(db, subnet_id)
-    # ips cascades automatically (ON DELETE CASCADE).
+    # ips cascades automatically (ON DELETE CASCADE), bypassing the ORM
+    # listeners — audit them explicitly before the parent goes away.
+    await audit_cascaded_deletes(db, Ip, "ip", Ip.subnet_id == subnet.id)
     await db.delete(subnet)
     with catch_integrity_errors():
         await db.commit()

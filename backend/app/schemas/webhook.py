@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 # Wildcards: "*" for all events, "{entity}.*" for all actions on an entity.
 _ENTITIES = {
     "site", "room", "vlan", "subnet", "ip",
-    "device", "switch", "port", "link",
+    "device", "switch", "port", "link", "vrf", "cable",
 }
 _ACTIONS = {"create", "update", "delete"}
 
