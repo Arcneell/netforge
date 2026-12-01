@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { ApiError, authApi } from '@/api'
 import { useAuthStore } from './auth'
 
 const KEY = 'netforge.postLoginPath'
@@ -44,5 +45,42 @@ describe('auth store — post-login path sanitisation (open-redirect defence)', 
     sessionStorage.setItem(KEY, '/subnets')
     useAuthStore().consumePostLoginPath()
     expect(sessionStorage.getItem(KEY)).toBeNull()
+  })
+})
+
+describe('auth store — fetchMe status mapping', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.restoreAllMocks()
+  })
+
+  it('fetchMe 401 -> anonymous', async () => {
+    vi.spyOn(authApi, 'me').mockRejectedValue(new ApiError(401, 'UNAUTHORIZED', 'no'))
+    const auth = useAuthStore()
+    await auth.fetchMe()
+    expect(auth.status).toBe('anonymous')
+  })
+
+  it('fetchMe 502 -> error status, not anonymous', async () => {
+    vi.spyOn(authApi, 'me').mockRejectedValue(new ApiError(502, 'BAD_GATEWAY', 'down'))
+    const auth = useAuthStore()
+    await auth.fetchMe()
+    expect(auth.status).toBe('error')
+    expect(auth.isAuthenticated).toBe(false)
+  })
+
+  it('fetchMe network failure -> error status', async () => {
+    vi.spyOn(authApi, 'me').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'down'))
+    const auth = useAuthStore()
+    await auth.fetchMe()
+    expect(auth.status).toBe('error')
+  })
+
+  it('fetchMe success -> authenticated', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ id: 1, role: 'admin' } as never)
+    const auth = useAuthStore()
+    expect(auth.status).toBe('loading')
+    await auth.fetchMe()
+    expect(auth.status).toBe('authenticated')
   })
 })

@@ -26,6 +26,7 @@ export function useAuth() {
     isAdmin,
     hasRole,
     fetchMe: store.fetchMe,
+    ensureLoaded: store.ensureLoaded,
     startLogin: store.startLogin,
     consumePostLoginPath: store.consumePostLoginPath,
     logout: store.logout,

@@ -137,6 +137,11 @@
     "signInWith": "Sign in with {provider}",
     "signOut": "Sign out",
     "loadingSession": "Verifying session…",
+    "unreachable": {
+      "title": "Can't reach the server",
+      "body": "NetForge couldn't verify your session. The backend may be restarting or temporarily down — you are not signed out.",
+      "retry": "Retry"
+    },
     "providers": {
       "github": "GitHub",
       "oidc": "SSO",

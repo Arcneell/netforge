@@ -137,6 +137,11 @@
     "signInWith": "Se connecter avec {provider}",
     "signOut": "Déconnexion",
     "loadingSession": "Vérification de la session…",
+    "unreachable": {
+      "title": "Serveur injoignable",
+      "body": "NetForge n'a pas pu vérifier votre session. Le backend redémarre peut-être ou est momentanément indisponible — vous n'êtes pas déconnecté.",
+      "retry": "Réessayer"
+    },
     "providers": {
       "github": "GitHub",
       "oidc": "SSO",

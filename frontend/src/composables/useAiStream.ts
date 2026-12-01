@@ -1,4 +1,5 @@
-import { aiApi, type QueryHistoryTurn } from '@/api'
+import { getCurrentScope, onScopeDispose } from 'vue'
+import { ApiError, aiApi, type QueryHistoryTurn } from '@/api'
 
 /**
  * Per-stream cancellation token. Each `send()` captures a fresh
@@ -13,6 +14,8 @@ import { aiApi, type QueryHistoryTurn } from '@/api'
  */
 export interface CancelToken {
   v: boolean
+  /** Aborts the underlying `fetch` when this stream is cancelled. */
+  signal: AbortSignal
 }
 
 export interface DeltaMeta {
@@ -73,9 +76,14 @@ function handleFrame(
 export function useAiStream() {
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null
   let activeCancelToken: CancelToken | null = null
+  let activeController: AbortController | null = null
 
   function cancelActiveStream(): void {
     if (activeCancelToken) activeCancelToken.v = true
+    // Abort the in-flight `fetch` too: covers the window before the response
+    // (no reader yet) and frees the connection.
+    activeController?.abort()
+    activeController = null
     if (activeReader) {
       try {
         void activeReader.cancel()
@@ -93,7 +101,9 @@ export function useAiStream() {
    */
   function beginStream(): CancelToken {
     cancelActiveStream()
-    const token: CancelToken = { v: false }
+    const controller = new AbortController()
+    const token: CancelToken = { v: false, signal: controller.signal }
+    activeController = controller
     activeCancelToken = token
     return token
   }
@@ -101,7 +111,10 @@ export function useAiStream() {
   /** Forget `token` iff it is still the current one (a newer send() may
    *  already have taken over). */
   function releaseStream(token: CancelToken): void {
-    if (activeCancelToken === token) activeCancelToken = null
+    if (activeCancelToken === token) {
+      activeCancelToken = null
+      activeController = null
+    }
   }
 
   /**
@@ -117,10 +130,26 @@ export function useAiStream() {
    */
   async function streamAnswer(req: StreamRequest, onDelta: DeltaCallback): Promise<StreamOutcome> {
     const { cancelToken } = req
-    const resp = await aiApi.askStream(req.question, req.history, {
-      liteContext: req.liteContext,
-      conversationId: req.conversationId,
-    })
+    const outcome: StreamOutcome = { deltas: 0, completed: false }
+    let resp: Response
+    try {
+      resp = await aiApi.askStream(req.question, req.history, {
+        liteContext: req.liteContext,
+        conversationId: req.conversationId,
+        signal: cancelToken.signal,
+      })
+    } catch (err) {
+      // Aborted by us (resubmit / unmount): not an error, nothing to report.
+      if (cancelToken.signal.aborted) return outcome
+      // 401: askStream already ran the shared unauthorized hook; the redirect
+      // to /login is the feedback, so no error toast.
+      if (err instanceof ApiError && err.status === 401) {
+        cancelToken.v = true
+        return outcome
+      }
+      throw err
+    }
+    if (cancelToken.v) return outcome
     if (!resp.ok || !resp.body) {
       throw new Error(`stream rejected: HTTP ${resp.status}`)
     }
@@ -129,10 +158,16 @@ export function useAiStream() {
     const decoder = new TextDecoder('utf-8')
     let buffer = ''
     let streamError: string | null = null
-    const outcome: StreamOutcome = { deltas: 0, completed: false }
     while (true) {
       if (cancelToken.v) break
-      const { value, done } = await reader.read()
+      let chunk: ReadableStreamReadResult<Uint8Array>
+      try {
+        chunk = await reader.read()
+      } catch (err) {
+        if (cancelToken.signal.aborted) break
+        throw err
+      }
+      const { value, done } = chunk
       if (done) break
       if (cancelToken.v) break
       buffer += decoder.decode(value, { stream: true })
@@ -152,7 +187,7 @@ export function useAiStream() {
     // with \n\n, but a buggy/missing terminator on the very last one would
     // otherwise silently drop the `done` payload.
     buffer += decoder.decode()
-    if (buffer.trim().length > 0) {
+    if (!cancelToken.v && buffer.trim().length > 0) {
       const result = handleFrame(buffer.trim(), onDelta, outcome)
       if (result?.error) streamError = result.error
     }
@@ -161,9 +196,12 @@ export function useAiStream() {
     if (activeReader === reader) {
       activeReader = null
     }
-    if (streamError) throw new Error(streamError)
+    if (streamError && !cancelToken.v) throw new Error(streamError)
     return outcome
   }
+
+  // Abort whatever is inflight when the owning scope (component) goes away.
+  if (getCurrentScope()) onScopeDispose(cancelActiveStream)
 
   return { beginStream, releaseStream, cancelActiveStream, streamAnswer }
 }

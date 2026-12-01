@@ -2,19 +2,34 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { ApiError, authApi, type CurrentUser, type UserRole } from '@/api'
 
-type Status = 'idle' | 'loading' | 'authenticated' | 'anonymous'
+type Status = 'loading' | 'authenticated' | 'anonymous' | 'error'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<CurrentUser | null>(null)
-  const status = ref<Status>('idle')
+  const status = ref<Status>('loading')
   const error = ref<string | null>(null)
 
   const isAuthenticated = computed(() => status.value === 'authenticated' && user.value !== null)
   const role = computed<UserRole | null>(() => user.value?.role ?? null)
   const isAdmin = computed(() => role.value === 'admin')
 
-  /** Pulls the current user from /api/auth/me. Tolerates 401 (sets anonymous). */
+  let started = false
+  let initial: Promise<void> | null = null
+
+  /** First-load trigger for the router guard: runs `fetchMe` once, later calls
+   *  just wait for that first answer. */
+  function ensureLoaded(): Promise<void> {
+    if (!started) initial = fetchMe()
+    return initial ?? Promise.resolve()
+  }
+
+  /**
+   * Pulls the current user from /api/auth/me. HTTP 401 means signed out
+   * (`anonymous`); any other failure (network, 5xx, timeout) means the
+   * backend is unreachable (`error`) and must not look like a logout.
+   */
   async function fetchMe(): Promise<void> {
+    started = true
     status.value = 'loading'
     error.value = null
     try {
@@ -25,7 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
       if (err instanceof ApiError && err.status === 401) {
         status.value = 'anonymous'
       } else {
-        status.value = 'anonymous'
+        status.value = 'error'
         error.value = err instanceof Error ? err.message : 'unknown'
       }
     }
@@ -105,6 +120,7 @@ export const useAuthStore = defineStore('auth', () => {
     role,
     isAdmin,
     fetchMe,
+    ensureLoaded,
     startLogin,
     consumePostLoginPath,
     logout,
