@@ -58,7 +58,7 @@ ANY_VRF = -1
 
 
 class _SubnetIndex:
-    """Longest-prefix-agnostic containment index over a snapshot of `subnets`.
+    """Longest-prefix containment index over a snapshot of `subnets`.
 
     Built once per import from a single `SELECT * FROM subnets`. Replaces the
     previous linear rescan, which reloaded and re-parsed every subnet row for
@@ -70,19 +70,16 @@ class _SubnetIndex:
     masking the query address turns the search into at most 33 dict probes —
     constant with respect to the number of subnets — while staying a dozen
     lines of plain Python. A trie would also be O(32) but needs far more code
-    to maintain, and bisect on a sorted array would need extra bookkeeping to
-    reproduce the tie-breaking rule below.
+    to maintain, and bisect on a sorted array would need extra bookkeeping.
 
-    **Semantics are exactly those of the old linear scan**, deliberately:
+    **Semantics**:
 
-      - *No VRF filtering.* The old loop walked every row regardless of
-        `vrf_id`, so two subnets sharing a CIDR in different VRFs resolve to
-        whichever one the DB returned first. We keep each row's position in
-        the result set and break ties on it, reproducing that.
-      - *Nested subnets are NOT resolved most-specific-first.* The old loop
-        returned the first containing row in DB order, so a /16 listed before
-        its /24 wins. Same tie-break, same winner. (Changing this to
-        longest-prefix-match would be a behaviour change and is out of scope.)
+      - *Longest prefix wins.* A nested child subnet beats its supernet
+        whatever the row order, so an IP is never re-homed into the parent
+        just because the parent was created first.
+      - *No VRF filtering.* The same prefix length in two VRFs resolves to the
+        earliest row; files that need the exact subnet carry `subnet` + `vrf`
+        columns and bypass this index (see `_persist_ip`).
       - *No match* returns `None`; the caller raises the same `_RefError`.
     """
 
@@ -105,13 +102,14 @@ class _SubnetIndex:
 
     def find(self, address: IPv4Address) -> Subnet | None:
         addr = int(address)
-        best: tuple[int, Subnet] | None = None
-        for prefixlen in self._prefixlens:
+        # Longest prefix wins (most specific containing subnet); the same
+        # prefix length in two VRFs falls back to the earliest row.
+        for prefixlen in reversed(self._prefixlens):
             mask = (_IPV4_ALL_ONES << (32 - prefixlen)) & _IPV4_ALL_ONES
             hit = self._by_prefixlen[prefixlen].get(addr & mask)
-            if hit is not None and (best is None or hit[0] < best[0]):
-                best = hit
-        return None if best is None else best[1]
+            if hit is not None:
+                return hit[1]
+        return None
 
 
 class _RefCache:
@@ -134,7 +132,7 @@ class _RefCache:
         self._subnets_by_cidr: dict[tuple[str, int | None], Subnet | None] = {}
         self._vrfs: dict[str, Vrf | None] = {}
         self._cables_by_link: dict[int, Cable | None] = {}
-        self._cables_by_label: dict[str, Cable | None] = {}
+        self._stock_cables: dict[str, list[Cable]] = {}
         self._links: dict[tuple[int, int], Link | None] = {}
         self._subnet_index: _SubnetIndex | None = None
 
@@ -227,18 +225,24 @@ class _RefCache:
             ).scalar_one_or_none()
         return self._cables_by_link[link_id]
 
-    async def stock_cable_by_label(self, label: str) -> Cable | None:
-        """A cable in stock (not patched to any link) carrying this label."""
-        if label not in self._cables_by_label:
-            self._cables_by_label[label] = (
-                await self.db.execute(
-                    select(Cable)
-                    .where(Cable.label == label, Cable.link_id.is_(None))
-                    .order_by(Cable.id)
-                    .limit(1)
+    async def take_stock_cable(self, label: str) -> Cable | None:
+        """Hand out an existing stock cable (not patched to any link) carrying
+        this label, in id order, each at most once per import — so two rows
+        with the same label map to two cables, not one."""
+        if label not in self._stock_cables:
+            self._stock_cables[label] = list(
+                (
+                    await self.db.execute(
+                        select(Cable)
+                        .where(Cable.label == label, Cable.link_id.is_(None))
+                        .order_by(Cable.id)
+                    )
                 )
-            ).scalar_one_or_none()
-        return self._cables_by_label[label]
+                .scalars()
+                .all()
+            )
+        pool = self._stock_cables[label]
+        return pool.pop(0) if pool else None
 
     async def link_by_ports(self, port_a_id: int, port_b_id: int) -> Link | None:
         key = (port_a_id, port_b_id)
@@ -298,8 +302,6 @@ class _RefCache:
     def remember_cable(self, cable: Cable) -> None:
         if cable.link_id is not None:
             self._cables_by_link[cable.link_id] = cable
-        elif cable.label is not None:
-            self._cables_by_label[cable.label] = cable
 
     def remember_link(self, port_a_id: int, port_b_id: int, link: Link) -> None:
         self._links[(port_a_id, port_b_id)] = link

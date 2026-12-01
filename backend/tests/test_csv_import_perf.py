@@ -279,22 +279,22 @@ async def test_subnet_index_is_rebuilt_after_the_import_creates_a_subnet() -> No
 
 
 # --------------------------------------------------------------------------- #
-# `_SubnetIndex` reproduces the old linear scan exactly
+# `_SubnetIndex` containment semantics
 # --------------------------------------------------------------------------- #
 
 
-def test_subnet_index_returns_first_containing_row_not_the_most_specific() -> None:
-    """The pre-refactor loop returned the first containing row in DB order,
-    so a supernet listed before its child won. Nested-subnet resolution must
-    keep behaving that way — switching to longest-prefix-match here would
-    silently re-home existing IPs."""
+def test_subnet_index_returns_the_most_specific_containing_subnet() -> None:
+    """Longest prefix wins whatever the DB row order: an IP in a child subnet
+    must not be re-homed into its supernet just because the supernet was
+    created first (it always is on a fresh import)."""
     supernet = Subnet(id=1, cidr="10.0.0.0/16", site_id=1)
     child = Subnet(id=2, cidr="10.0.30.0/24", site_id=1)
 
     from ipaddress import IPv4Address
 
-    assert _SubnetIndex([supernet, child]).find(IPv4Address("10.0.30.5")) is supernet
+    assert _SubnetIndex([supernet, child]).find(IPv4Address("10.0.30.5")) is child
     assert _SubnetIndex([child, supernet]).find(IPv4Address("10.0.30.5")) is child
+    assert _SubnetIndex([child, supernet]).find(IPv4Address("10.0.99.5")) is supernet
 
 
 def test_subnet_index_keeps_the_first_row_when_a_cidr_repeats_across_vrfs() -> None:

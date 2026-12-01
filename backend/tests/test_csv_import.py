@@ -577,3 +577,70 @@ def test_import_order_puts_vrfs_before_subnets_and_cables_after_links() -> None:
     order = service.IMPORT_ORDER
     assert order.index("vrfs") < order.index("subnets")
     assert order.index("links") < order.index("cables")
+
+
+def test_blank_optional_cells_become_none() -> None:
+    row = service._DeviceRow.model_validate(
+        {"name": "d1", "type": "server", "vendor": "", "description": ""}
+    )
+    assert row.vendor is None
+    assert row.description is None
+    # A blank *required* cell is still rejected, not silently accepted.
+    with pytest.raises(ValueError):
+        service._DeviceRow.model_validate({"name": "", "type": "server"})
+
+
+async def test_blank_description_leaves_existing_device_untouched() -> None:
+    """Documented contract: empty columns = untouched. A blank cell used to
+    write "" and effectively clear the value."""
+    from unittest.mock import MagicMock, patch
+
+    from app.models.device import Device, DeviceType
+
+    existing = Device(name="d1", type=DeviceType.server, description="keep me")
+    refs = MagicMock()
+    refs.device_by_name = AsyncMock(return_value=existing)
+    row = service._DeviceRow.model_validate(
+        {"name": "d1", "type": "server", "description": "", "vendor": ""}
+    )
+    with patch.object(persist, "_refs", return_value=refs), patch.object(
+        persist, "_room_by_codes", AsyncMock(return_value=None)
+    ):
+        await persist._persist_device(AsyncMock(), row)
+    assert existing.description == "keep me"
+
+
+async def test_blank_description_on_create_stores_null() -> None:
+    from unittest.mock import MagicMock, patch
+
+    refs = MagicMock()
+    refs.device_by_name = AsyncMock(return_value=None)
+    db = MagicMock()
+    row = service._DeviceRow.model_validate(
+        {"name": "d1", "type": "server", "description": ""}
+    )
+    with patch.object(persist, "_refs", return_value=refs), patch.object(
+        persist, "_room_by_codes", AsyncMock(return_value=None)
+    ):
+        await persist._persist_device(db, row)
+    created = db.add.call_args.args[0]
+    assert created.description is None
+
+
+def test_stock_cable_row_without_label_is_valid() -> None:
+    row = service._CableRow.model_validate(
+        {
+            "label": "", "switch_a": "", "port_a": "", "switch_b": "",
+            "port_b": "",
+        }
+    )
+    assert row.label is None and row.switch_a is None
+
+
+def test_ip_row_subnet_and_vrf_columns_are_optional() -> None:
+    old = service._IpRow.model_validate({"address": "10.0.0.1", "status": "assigned"})
+    assert "subnet" not in old.model_fields_set
+    new = service._IpRow.model_validate(
+        {"address": "10.0.0.1", "status": "assigned", "subnet": "10.0.0.0/24", "vrf": ""}
+    )
+    assert new.subnet == "10.0.0.0/24" and new.vrf is None

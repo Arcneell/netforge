@@ -189,14 +189,19 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
         yield "﻿" + _line(
             writer,
             buf,
-            ["address", "status", "hostname", "mac", "device_name", "description"],
+            ["address", "status", "hostname", "mac", "device_name", "description", "subnet", "vrf"],
         )
+        # `subnet` (CIDR) + `vrf` (name) pin the IP to its exact subnet; the
+        # address alone is ambiguous with nested subnets or a CIDR repeated
+        # across VRFs.
         ips_q = (
-            select(Ip, Device.name)
+            select(Ip, Device.name, Subnet.cidr, Vrf.name)
+            .join(Subnet, Ip.subnet_id == Subnet.id)
+            .outerjoin(Vrf, Subnet.vrf_id == Vrf.id)
             .outerjoin(Device, Ip.device_id == Device.id)
             .order_by(Ip.address)
         )
-        for ip, device_name in (await db.execute(ips_q)).all():
+        for ip, device_name, subnet_cidr, ip_vrf_name in (await db.execute(ips_q)).all():
             yield _line(
                 writer,
                 buf,
@@ -207,6 +212,8 @@ async def stream_export(db: AsyncSession, entity: str) -> AsyncIterator[str]:
                     _str_or_empty(ip.mac),
                     _str_or_empty(device_name),
                     _str_or_empty(ip.description),
+                    str(subnet_cidr),
+                    _str_or_empty(ip_vrf_name),
                 ],
             )
 

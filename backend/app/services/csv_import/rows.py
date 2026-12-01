@@ -190,6 +190,16 @@ class _IpRow(_Row):
     mac: str | None = None
     device_name: str | None = None
     description: str | None = None
+    # Optional exact subnet (CIDR + VRF name, blank = global). Absent from
+    # older exports: the subnet is then derived by containment.
+    subnet: str | None = None
+    vrf: str | None = Field(default=None, max_length=64)
+
+    @field_validator("subnet", mode="before")
+    @classmethod
+    def _validate_subnet(cls, v: Any) -> str | None:
+        v = _empty_to_none(v)
+        return None if v is None else str(IPv4Network(v, strict=False))
 
     @field_validator("address", mode="before")
     @classmethod
@@ -317,9 +327,10 @@ class _LinkRow(_Row):
 
 
 class _CableRow(_Row):
-    """Upsert by the link the cable realises (its four endpoint columns), or,
-    for a cable in stock (endpoints blank), by `label`. The endpoint columns
-    and `label` are required columns (they may be blank) so the header cannot
+    """Upsert by the link the cable realises (its four endpoint columns). A
+    cable in stock (endpoints blank) is matched one-to-one by `label` against
+    existing stock cables, or inserted when none is left (always inserted when
+    unlabelled). The endpoint columns and `label` are required columns (they may be blank) so the header cannot
     be confused with `links`."""
 
     label: str | None = Field(max_length=120)
@@ -365,6 +376,4 @@ class _CableRow(_Row):
                 "switch_a, port_a, switch_b and port_b must all be set "
                 "(cable on a link) or all be blank (cable in stock)"
             )
-        if given == 0 and self.label is None:
-            raise ValueError("a cable in stock needs a label")
         return self

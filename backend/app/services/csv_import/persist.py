@@ -196,10 +196,21 @@ async def _persist_subnet(db: AsyncSession, row: _SubnetRow) -> None:
 
 
 async def _persist_ip(db: AsyncSession, row: _IpRow) -> None:
-    subnet = await _find_subnet_for(db, row.address)
+    refs = _refs(db)
+    subnet: Subnet | None = None
+    if row.subnet is not None:
+        # Exact (vrf, cidr) from the export — no containment guesswork.
+        vrf = await _vrf_by_name(db, row.vrf)
+        subnet = await refs.subnet_by_cidr(row.subnet, vrf.id if vrf else None)
+        if subnet is None:
+            scope = f"VRF {row.vrf!r}" if row.vrf else "the global VRF"
+            raise _RefError(
+                "subnet", row.subnet, f"Subnet {row.subnet} not found in {scope}"
+            )
+    else:
+        subnet = await _find_subnet_for(db, row.address)
     device = await _device_by_name(db, row.device_name)
 
-    refs = _refs(db)
     existing = await refs.ip_by_address(row.address)
     data = {
         "subnet_id": subnet.id,
@@ -435,8 +446,9 @@ async def _persist_cable(db: AsyncSession, row: _CableRow) -> None:
             )
         existing = await refs.cable_by_link(link.id)
     else:
-        assert row.label is not None  # the row model enforces a stock label
-        existing = await refs.stock_cable_by_label(row.label)
+        # Cable in stock: unlabelled rows always insert; labelled rows take the
+        # next unmatched stock cable with that label, or insert when none left.
+        existing = await refs.take_stock_cable(row.label) if row.label else None
 
     data = {
         "label": row.label,

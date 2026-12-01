@@ -72,8 +72,10 @@ If the `vrf` / `parent_subnet` columns are absent (files exported before they ex
 | mac | no | `aa:bb:cc:dd:ee:ff` | Accepted formats: `aa:bb:...`, `aa-bb-...`, `aabb.ccdd...` |
 | device_name | no (ref) | `fanvil-accueil-01` | If provided, lookup on `devices.name`; created if missing and `auto_create_device=true` |
 | description | no | `Fanvil X3U phone reception` | |
+| subnet | no (ref) | `10.0.30.0/24` | CIDR of the exact subnet holding the IP. Written by the export |
+| vrf | no (ref) | `tenant-a` | VRF **name** of that subnet; blank = global scope |
 
-Note: `subnet_id` is derived automatically from the IP (it looks up the subnet containing the address).
+Note: `subnet_id` is never given as an id. When the `subnet` column is present the IP goes into the subnet with that exact (`vrf`, `cidr`) and the row fails if there is none. When it is absent (older files) the subnet is derived from the address: the most specific (longest prefix) subnet containing it, ties between VRFs going to the oldest subnet. Exports always write `subnet` and `vrf`, which is what keeps IPs in nested subnets and in CIDRs repeated across VRFs in the right place on a restore.
 
 ### Devices (`devices.csv`)
 
@@ -136,7 +138,7 @@ Note: `subnet_id` is derived automatically from the IP (it looks up the subnet c
 
 | Column | Required | Example | Comment |
 |---------|-------------|---------|-------------|
-| label | yes (may be blank) | `PA-CR12-A03` | Upsert key for a cable in stock (no endpoints) |
+| label | yes (may be blank) | `PA-CR12-A03` | Matches a cable in stock (no endpoints), see below |
 | switch_a | yes (ref, may be blank) | `SW-SRV-01` | |
 | port_a | yes (may be blank) | `48` | |
 | switch_b | yes (ref, may be blank) | `SW-ETAGE-01` | |
@@ -150,7 +152,7 @@ Note: `subnet_id` is derived automatically from the IP (it looks up the subnet c
 | last_tested_on | no | `2026-09-15` | ISO date |
 | notes | no | `Label faded` | |
 
-A cable is attached to the link whose endpoints are given: the four endpoint columns are either all filled (the link must already exist, so import `links.csv` first; upsert key = that link) or all blank (cable in stock; it then needs a `label`). Endpoints use the same natural keys as `links.csv`, never database ids.
+A cable is attached to the link whose endpoints are given: the four endpoint columns are either all filled (the link must already exist, so import `links.csv` first; upsert key = that link) or all blank (cable in stock). A stock row without a `label` always creates a new cable. A stock row with a `label` is matched one-to-one, in id order, to the existing stock cables carrying that label (a cable already matched earlier in the same import is not matched again); rows left unmatched create new cables. So a restore into an empty database reproduces every stock cable, two stock cables sharing a label included, and re-importing a file does not duplicate labelled ones. Endpoints use the same natural keys as `links.csv`, never database ids.
 
 ## Behavior
 
@@ -160,7 +162,7 @@ Exports neutralise spreadsheet formula injection: any text cell starting with `=
 
 ### Upsert
 - Upsert key (column or combination) is spelled out in each table.
-- If the entity exists → update the provided columns (empty columns = untouched).
+- If the entity exists → update the provided columns (empty columns = untouched). A blank cell of an optional text column is "no value": it leaves an existing value as it is and is stored as NULL (never `""`) on creation.
 - If it does not exist → create.
 
 ### Errors

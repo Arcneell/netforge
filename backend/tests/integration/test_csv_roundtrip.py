@@ -82,7 +82,8 @@ async def _seed(db: AsyncSession) -> None:
     room = Room(site_id=site.id, code="R1", description="Server room")
     vlan = Vlan(vlan_id=10, name="users", color="#112233")
     vrf = Vrf(name="red", rd="65000:1", description="Red tenant")
-    db.add_all([room, vlan, vrf])
+    blue = Vrf(name="blue", rd="65000:2")
+    db.add_all([room, vlan, vrf, blue])
     await db.flush()
 
     supernet = Subnet(cidr="10.0.0.0/16", site_id=site.id, vrf_id=vrf.id,
@@ -102,6 +103,22 @@ async def _seed(db: AsyncSession) -> None:
     flat = (
         await db.execute(select(Subnet).where(Subnet.cidr == "192.168.0.0/24"))
     ).scalar_one()
+    nested = (
+        await db.execute(select(Subnet).where(Subnet.cidr == "10.0.1.0/24"))
+    ).scalar_one()
+    # The same CIDR in two VRFs.
+    red_dup = Subnet(cidr="172.16.0.0/24", site_id=site.id, vrf_id=vrf.id)
+    blue_dup = Subnet(cidr="172.16.0.0/24", site_id=site.id, vrf_id=blue.id)
+    db.add_all([red_dup, blue_dup])
+    await db.flush()
+    db.add_all(
+        [
+            # Inside the nested child, whose supernet was created first.
+            Ip(subnet_id=nested.id, address="10.0.1.5", status=IpStatus.assigned),
+            Ip(subnet_id=red_dup.id, address="172.16.0.7", status=IpStatus.assigned),
+            Ip(subnet_id=blue_dup.id, address="172.16.0.8", status=IpStatus.assigned),
+        ]
+    )
 
     core = Device(name="-core", type=DeviceType.server, vendor="Acme",
                   room_id=room.id, description="@home")
@@ -136,6 +153,9 @@ async def _seed(db: AsyncSession) -> None:
             Cable(label="PA-01", link_id=link.id, length_m=3, color="blue",
                   notes="-fragile"),
             Cable(label="STOCK-1", notes="in stock"),
+            Cable(notes="unlabelled stock"),
+            Cable(label="DUP", notes="first"),
+            Cable(label="DUP", notes="second"),
         ]
     )
     await db.commit()
@@ -158,8 +178,8 @@ async def test_zip_roundtrip_preserves_everything(db: AsyncSession) -> None:
     # The bundle carries every entity, VRFs and cables included, and subnets
     # export their VRF and parent as natural keys.
     assert set(before) == {f"{e}.csv" for e in csv_export.ENTITIES}
-    assert before["vrfs.csv"][0]["name"] == "red"
-    assert len(before["cables.csv"]) == 2
+    assert [r["name"] for r in before["vrfs.csv"]] == ["blue", "red"]
+    assert len(before["cables.csv"]) == 5
     child = next(r for r in before["subnets.csv"] if r["cidr"] == "10.0.1.0/24")
     assert (child["vrf"], child["parent_subnet"]) == ("red", "10.0.0.0/16")
 
@@ -173,6 +193,61 @@ async def test_zip_roundtrip_preserves_everything(db: AsyncSession) -> None:
     after = _csv_tables(await csv_export.build_zip(db))
     for name, rows in before.items():
         assert after[name] == rows, name
+
+    # Every IP keeps its exact subnet, by (vrf, cidr) natural key.
+    ip_subnets = {
+        str(addr): (vrf_name, str(cidr))
+        for addr, cidr, vrf_name in (
+            await db.execute(
+                select(Ip.address, Subnet.cidr, Vrf.name)
+                .join(Subnet, Ip.subnet_id == Subnet.id)
+                .outerjoin(Vrf, Subnet.vrf_id == Vrf.id)
+            )
+        ).all()
+    }
+    assert ip_subnets == {
+        "192.168.0.10": (None, "192.168.0.0/24"),
+        "10.0.1.5": ("red", "10.0.1.0/24"),
+        "172.16.0.7": ("red", "172.16.0.0/24"),
+        "172.16.0.8": ("blue", "172.16.0.0/24"),
+    }
+
+    # Every stock cable survives: unlabelled and same-label ones included.
+    cable_rows = (
+        await db.execute(select(Cable.label, Cable.notes).order_by(Cable.id))
+    ).all()
+    assert sorted(cable_rows, key=lambda r: (r[0] or "", r[1] or "")) == [
+        (None, "unlabelled stock"),
+        ("DUP", "first"),
+        ("DUP", "second"),
+        ("PA-01", "-fragile"),
+        ("STOCK-1", "in stock"),
+    ]
+
+    # Re-importing the same file onto the populated DB creates no duplicate
+    # of anything with a natural key, labelled stock cables included. (An
+    # unlabelled stock cable has no key, so each import inserts it again.)
+    again = await run_bulk_import(db, extract_zip(archive), dry_run=False)
+    assert again.applied, [f.error_rows for f in again.files]
+    labelled = (
+        await db.execute(
+            select(Cable.label, Cable.notes)
+            .where(Cable.label.is_not(None))
+            .order_by(Cable.label, Cable.notes)
+        )
+    ).all()
+    assert labelled == [
+        ("DUP", "first"),
+        ("DUP", "second"),
+        ("PA-01", "-fragile"),
+        ("STOCK-1", "in stock"),
+    ]
+    unlabelled = (await db.execute(select(Cable.id).where(Cable.label.is_(None)))).all()
+    assert len(unlabelled) == 2
+    after_again = _csv_tables(await csv_export.build_zip(db))
+    for name, rows in before.items():
+        if name != "cables.csv":
+            assert after_again[name] == rows, name
 
     # Formula-guarded values come back as typed, without the guard quote.
     assert (await db.execute(select(Device.name))).scalars().all() == ["-core"]
