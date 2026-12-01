@@ -42,7 +42,7 @@ chmod 600 certs/privkey.pem
 #    stack up. The pull is ~80 MB total.
 #    No `vX.Y.Z` tag has been cut yet at the time of writing — until the
 #    first release, pin the reproducible `main-<sha>` tag release.yml
-#    publishes on every push to main (see the packages page on GHCR for the
+#    publishes after every successful `ci` run on main (see the packages page on GHCR for the
 #    current sha). Once a `vX.Y.Z` tag exists, prefer that instead — it
 #    won't move under you the way `main-<sha>` history can be pruned.
 echo "NETFORGE_VERSION=main-abcdef0" >> .env
@@ -132,8 +132,17 @@ Cron: daily at 02:30.
 
 ### Restore
 ```bash
-docker compose exec -T postgres pg_restore -U netforge -d netforge --clean --if-exists < netforge-20260501-023000.dump
+docker compose stop backend
+scripts/restore.sh /path/to/netforge-20260501-023000.dump
+docker compose start backend
 ```
+
+`scripts/restore.sh` refuses to run while the `backend` container is up;
+pass `--force` (`scripts/restore.sh --force <dump>`) to override. It validates
+the archive, snapshots the current database, then restores with
+`pg_restore --clean --if-exists --single-transaction --exit-on-error`. The
+restore is atomic: if any statement fails (for example a corrupted dump), the
+transaction rolls back and the database is left unchanged.
 
 ### Redis
 Not backed up, on purpose. Redis holds only caches — sessions, assembled read

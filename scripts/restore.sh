@@ -1,6 +1,11 @@
 #!/bin/bash
 # Restore a Netforge dump.
-# Usage: ./restore.sh /path/to/netforge-YYYYMMDD-HHMMSS.dump
+# Usage: ./restore.sh [--force] /path/to/netforge-YYYYMMDD-HHMMSS.dump
+#
+# Refuses to run while the backend container is up (it would hold connections
+# and write during the restore) unless --force is given. The restore runs in a
+# single transaction with --exit-on-error, so a failing restore rolls back and
+# leaves the database unchanged.
 #
 # Before overwriting anything this script (1) verifies the dump is a readable
 # archive and (2) snapshots the CURRENT database, so a bad restore stays
@@ -8,8 +13,14 @@
 # onto a known-empty DB).
 set -euo pipefail
 
-if [ $# -lt 1 ]; then
-  echo "Usage: $0 <dump-file>" >&2
+FORCE=0
+if [ "${1:-}" = "--force" ]; then
+  FORCE=1
+  shift
+fi
+
+if [ $# -ne 1 ]; then
+  echo "Usage: $0 [--force] <dump-file>" >&2
   exit 1
 fi
 
@@ -19,6 +30,14 @@ SAFETY_DIR="${SAFETY_DIR:-${BACKUP_DIR:-/mnt/veeam/netforge}}"
 
 if [ ! -f "$DUMP" ]; then
   echo "dump file not found: $DUMP" >&2
+  exit 1
+fi
+
+# A running backend keeps connections open and may write mid-restore.
+if [ "$FORCE" != "1" ]    && [ -n "$(docker compose -f "$COMPOSE_FILE" ps --status running --quiet backend 2>/dev/null)" ]; then
+  echo "ERROR: the backend container is running. Stop it first:" >&2
+  echo "  docker compose -f $COMPOSE_FILE stop backend" >&2
+  echo "or re-run with --force to restore anyway." >&2
   exit 1
 fi
 
@@ -57,6 +76,6 @@ fi
 
 docker compose -f "$COMPOSE_FILE" exec -T postgres \
   pg_restore -U "${POSTGRES_USER:-netforge}" -d "${POSTGRES_DB:-netforge}" \
-  --clean --if-exists < "$DUMP"
+  --clean --if-exists --single-transaction --exit-on-error < "$DUMP"
 
 echo "restore OK from $DUMP"
