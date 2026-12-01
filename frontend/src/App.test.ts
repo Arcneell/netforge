@@ -8,6 +8,9 @@ import { useAuthStore } from '@/stores/auth'
 import { stubMatchMedia } from '@/test/viewHarness'
 import App from './App.vue'
 
+// Keep the guarded admin route from firing real API calls once it is allowed through.
+vi.mock('@/views/forms/SubnetFormView.vue', () => ({ default: { template: '<div />' } }))
+
 beforeEach(() => stubMatchMedia())
 afterEach(() => {
   vi.restoreAllMocks()
@@ -47,5 +50,39 @@ describe('App', () => {
     expect(me).toHaveBeenCalledTimes(2)
     expect(wrapper.text()).not.toContain(i18n.global.t('auth.unreachable.title'))
     expect(wrapper.find('[data-test="home"]').exists()).toBe(true)
+  })
+})
+
+describe('App retry re-runs the router guard (real router)', () => {
+  async function outageThenRetry(role: 'admin' | 'viewer') {
+    const { router } = await import('@/router')
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    vi.spyOn(authApi, 'me')
+      .mockRejectedValueOnce(new ApiError(502, 'BAD_GATEWAY', 'down'))
+      .mockResolvedValueOnce({ id: 1, role } as never)
+    await router.push('/login')
+    await router.push('/subnets/new') // guard lets it through while backend is down
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [pinia, i18n, router] } })
+    await vi.waitFor(() => expect(useAuthStore().status).toBe('error'))
+    expect(router.currentRoute.value.path).toBe('/subnets/new')
+    await wrapper.find('[data-test="auth-retry"]').trigger('click')
+    await vi.waitFor(() => expect(useAuthStore().status).not.toBe('error'))
+    await new Promise((r) => setTimeout(r, 50)) // let the forced navigation settle
+    await flushPromises()
+    const path = router.currentRoute.value.path
+    wrapper.unmount() // vue-router resets currentRoute on unmount
+    return path
+  }
+
+  it('viewer retrying on a minRole admin route ends on /403', async () => {
+    const path = await outageThenRetry('viewer')
+    expect(path).toBe('/403')
+  })
+
+  it('admin retrying on a minRole admin route stays on it', async () => {
+    const path = await outageThenRetry('admin')
+    expect(path).toBe('/subnets/new')
   })
 })

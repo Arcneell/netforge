@@ -14,16 +14,14 @@ const router = useRouter()
 const isBooting = computed(() => status.value === 'loading')
 const isUnreachable = computed(() => status.value === 'error')
 
-// Re-ask the backend who we are. On success the app proceeds normally; if the
-// answer is now "signed out" the router guard never saw it, so send the visitor
-// to /login ourselves when the current route needs a session.
+// Re-ask the backend who we are. The router guard let the current route through
+// while the backend was down, so once we have an answer re-run it (force: same
+// location would otherwise be skipped as a duplicate): it redirects signed-out
+// visitors to /login and viewers on admin routes to /403.
 async function retry() {
   await fetchMe()
-  if (status.value === 'anonymous' && route.meta.requiresAuth) {
-    router.replace({
-      path: '/login',
-      query: route.fullPath && route.fullPath !== '/' ? { next: route.fullPath } : undefined,
-    })
+  if (status.value !== 'error') {
+    await router.replace({ path: route.fullPath, force: true })
   }
 }
 
