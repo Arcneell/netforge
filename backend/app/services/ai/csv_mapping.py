@@ -267,9 +267,29 @@ def _truncate_sample(rows: list[list[str]]) -> list[list[str]]:
     capped: list[list[str]] = []
     for row in rows[:_MAX_SAMPLE_ROWS]:
         capped.append(
-            [(_sanitize_freetext(cell or "") or "")[: _MAX_CELL_LEN] for cell in row]
+            [(cell or "")[: _MAX_CELL_LEN] for cell in row]
         )
     return capped
+
+
+def _prompt_column_labels(csv_columns: list[str]) -> tuple[list[str], dict[str, str]]:
+    """Sanitised, unique per-column labels for the prompt, plus label -> raw map.
+
+    A redacted name becomes `[redacted #N]` (N = 1-based position) so several
+    hostile headers stay distinguishable; any other collision gets a `#N`
+    suffix too.
+    """
+    labels: list[str] = []
+    label_to_raw: dict[str, str] = {}
+    for idx, raw in enumerate(csv_columns):
+        label = _sanitize_freetext(raw) or ""
+        if label.startswith("[redacted"):
+            label = f"[redacted #{idx + 1}]"
+        elif label in label_to_raw and label_to_raw[label] != raw:
+            label = f"{label} #{idx + 1}"
+        labels.append(label)
+        label_to_raw.setdefault(label, raw)
+    return labels, label_to_raw
 
 
 def list_canonical_fields(entity: str) -> list[str]:
@@ -518,9 +538,10 @@ async def run_mapping_suggestion(
     tool = _build_tool(allowed)
 
     sample = _truncate_sample(sample_rows)
-    # Column names are operator/CSV controlled too: sanitise them for the
-    # prompt only (local data-quality checks keep using the raw names).
-    prompt_columns = [_sanitize_freetext(c) or "" for c in csv_columns]
+    # Sanitised values go to the prompt ONLY. Column labels stay unique and
+    # map back to the raw header; local data-quality checks use raw values.
+    prompt_columns, label_to_raw = _prompt_column_labels(csv_columns)
+    prompt_sample = [[_sanitize_freetext(c) or "" for c in row] for row in sample]
     user_prompt_parts = [
         f"Entity: {entity}",
         "",
@@ -533,7 +554,7 @@ async def run_mapping_suggestion(
             "",
             f"CSV columns (in order): {json.dumps(prompt_columns)}",
             "",
-            f"Sample rows (each is an array aligned with the columns above): {json.dumps(sample)}",
+            f"Sample rows (each is an array aligned with the columns above): {json.dumps(prompt_sample)}",
         ]
     )
     user_prompt = "\n".join(user_prompt_parts)
@@ -594,6 +615,8 @@ async def run_mapping_suggestion(
         csv_col = str(item.get("csv_column", "")).strip()
         if not csv_col:
             continue
+        # The model saw sanitised labels; hand the user's real header back.
+        csv_col = label_to_raw.get(csv_col, csv_col)
         suggested = item.get("suggested_field")
         # Drop hallucinated targets that aren't part of the allowed set.
         if suggested is not None:
