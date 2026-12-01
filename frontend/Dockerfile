@@ -36,6 +36,8 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.prod.conf /etc/nginx/conf.d/netforge.conf
 COPY nginx.conf      /etc/nginx/conf.d/netforge.http.conf.disabled
+# Shared header snippets, `include`d by both confs (see the notes inside).
+COPY nginx/security-headers.conf nginx/hsts.conf /etc/nginx/snippets/
 
 COPY --from=build /app/dist /usr/share/nginx/html
 
