@@ -25,17 +25,9 @@ from app.services.ai.types import (
     ToolDef,
 )
 
-# No settings field exists for this yet (see app/config.py) — read one via
-# getattr with this constant as the fallback so a future `ai_request_timeout_seconds`
-# setting is picked up automatically without another code change here.
-# 120s comfortably covers a large cached snapshot + tool-call round-trip
-# while still failing a genuinely stuck connection well before the client's
-# own HTTP timeout gives up.
-_DEFAULT_TIMEOUT_SECONDS = 120.0
-
 
 def _client_timeout_seconds() -> float:
-    return getattr(get_settings(), "ai_request_timeout_seconds", _DEFAULT_TIMEOUT_SECONDS)
+    return get_settings().ai_request_timeout_seconds
 
 
 def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderError:
@@ -56,6 +48,17 @@ def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderErro
     if isinstance(exc, anthropic.APIStatusError) and exc.status_code == 529:
         return AIProviderRateLimitError(f"{context} (overloaded): {exc}")
     return AIProviderError(f"{context}: {exc}")
+
+
+def _usage_from(raw: Any) -> TokenUsage:
+    """Map an Anthropic `usage` block. `input_tokens` already excludes cache
+    reads/writes, so the three input counts are disjoint."""
+    return TokenUsage(
+        prompt_tokens=getattr(raw, "input_tokens", 0) or 0,
+        completion_tokens=getattr(raw, "output_tokens", 0) or 0,
+        cache_read_tokens=getattr(raw, "cache_read_input_tokens", 0) or 0,
+        cache_write_tokens=getattr(raw, "cache_creation_input_tokens", 0) or 0,
+    )
 
 
 class AnthropicProvider:
@@ -169,10 +172,7 @@ class AnthropicProvider:
             elif btype == "text":
                 text_chunks.append(block.text)
 
-        usage = TokenUsage(
-            prompt_tokens=getattr(resp.usage, "input_tokens", 0) or 0,
-            completion_tokens=getattr(resp.usage, "output_tokens", 0) or 0,
-        )
+        usage = _usage_from(resp.usage)
 
         return AICompletion(
             text="\n".join(text_chunks) or None,
@@ -250,10 +250,7 @@ class AnthropicProvider:
                                 yield StreamDelta(text=text)
                                 await asyncio.sleep(0)
                 final = await stream.get_final_message()
-                usage = TokenUsage(
-                    prompt_tokens=getattr(final.usage, "input_tokens", 0) or 0,
-                    completion_tokens=getattr(final.usage, "output_tokens", 0) or 0,
-                )
+                usage = _usage_from(final.usage)
                 # Surface non-normal stop reasons — `max_tokens` truncates
                 # the answer, `refusal` means the model declined mid-reply.
                 # Without this the UI sits on a half-written response with

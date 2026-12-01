@@ -59,20 +59,17 @@ def test_openai_client_gets_a_configured_timeout(monkeypatch: pytest.MonkeyPatch
     assert captured.get("timeout") == pytest.approx(120.0)
 
 
-def test_timeout_setting_is_read_via_getattr_with_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No `ai_request_timeout_seconds` field exists on `Settings` yet — the
-    provider must fall back to its own constant rather than crash, and must
-    pick up the setting automatically once one is added (simulated here via
-    a `SimpleNamespace` that DOES carry the field)."""
+def test_timeout_setting_is_read_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`Settings.ai_request_timeout_seconds` defaults to 120s and is read
+    directly by the provider."""
+    from app.config import Settings
     from app.services.ai.providers import anthropic as anth_mod
 
+    assert Settings.model_fields["ai_request_timeout_seconds"].default == 120.0
     monkeypatch.setattr(
         anth_mod, "get_settings", lambda: SimpleNamespace(ai_request_timeout_seconds=45.0)
     )
     assert anth_mod._client_timeout_seconds() == 45.0
-
-    monkeypatch.setattr(anth_mod, "get_settings", lambda: SimpleNamespace())
-    assert anth_mod._client_timeout_seconds() == anth_mod._DEFAULT_TIMEOUT_SECONDS
 
 
 def test_gemini_client_gets_a_configured_timeout_in_milliseconds(

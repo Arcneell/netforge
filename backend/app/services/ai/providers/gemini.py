@@ -30,14 +30,54 @@ from app.services.ai.types import (
     ToolDef,
 )
 
-# Same rationale as the other two providers — no dedicated settings field
-# exists yet, so read one via getattr with this constant as the fallback.
-# google-genai's `HttpOptions.timeout` is in MILLISECONDS.
-_DEFAULT_TIMEOUT_SECONDS = 120.0
+# `settings.ai_request_timeout_seconds` is in seconds; google-genai's
+# `HttpOptions.timeout` is in MILLISECONDS (converted in `_client_timeout_ms`).
+
+
+# Gemini 2.5 models "think" by default and thinking tokens are drawn from
+# `max_output_tokens`, so an unbounded thinking pass can starve the visible
+# answer. 2.5-pro cannot disable thinking (minimum budget 128): give it an
+# explicit budget and raise the output cap by the same amount. 2.5-flash can
+# turn thinking off (budget 0), which is what these structured-output calls
+# want. Other families (3.x uses `thinking_level`) are left at their defaults.
+GEMINI_PRO_THINKING_BUDGET = 8192
+_GEMINI_FLASH_THINKING_BUDGET = 0
+_GEMINI_MAX_OUTPUT_CAP = 65536
+_GEMINI_ANSWER_HEADROOM = 2048
+
+
+def _thinking_kwargs(model: str, max_tokens: int) -> dict[str, Any]:
+    """`max_output_tokens` (+ `thinking_config` where applicable) for `model`."""
+    if model.startswith("gemini-2.5-pro"):
+        budget = GEMINI_PRO_THINKING_BUDGET
+        output_cap = min(
+            _GEMINI_MAX_OUTPUT_CAP,
+            max(max_tokens + budget, budget + _GEMINI_ANSWER_HEADROOM),
+        )
+        return {
+            "max_output_tokens": output_cap,
+            "thinking_config": {"thinking_budget": budget},
+        }
+    if model.startswith("gemini-2.5-flash"):
+        return {
+            "max_output_tokens": max_tokens,
+            "thinking_config": {"thinking_budget": _GEMINI_FLASH_THINKING_BUDGET},
+        }
+    return {"max_output_tokens": max_tokens}
+
+
+def _usage_from(meta: Any) -> TokenUsage:
+    """Gemini bills thinking tokens as output but reports them apart from
+    `candidates_token_count`, so add them to the completion count."""
+    return TokenUsage(
+        prompt_tokens=getattr(meta, "prompt_token_count", 0) or 0,
+        completion_tokens=(getattr(meta, "candidates_token_count", 0) or 0)
+        + (getattr(meta, "thoughts_token_count", 0) or 0),
+    )
 
 
 def _client_timeout_ms() -> int:
-    seconds = getattr(get_settings(), "ai_request_timeout_seconds", _DEFAULT_TIMEOUT_SECONDS)
+    seconds = get_settings().ai_request_timeout_seconds
     return int(seconds * 1000)
 
 
@@ -268,8 +308,8 @@ class GeminiProvider:
 
         config_kwargs: dict[str, Any] = {
             "system_instruction": system,
-            "max_output_tokens": max_tokens,
             "temperature": temperature,
+            **_thinking_kwargs(self.model, max_tokens),
         }
         if tools:
             config_kwargs["tools"] = [
@@ -322,11 +362,7 @@ class GeminiProvider:
                 if text:
                     text_chunks.append(text)
 
-        usage_meta = getattr(resp, "usage_metadata", None)
-        usage = TokenUsage(
-            prompt_tokens=getattr(usage_meta, "prompt_token_count", 0) or 0,
-            completion_tokens=getattr(usage_meta, "candidates_token_count", 0) or 0,
-        )
+        usage = _usage_from(getattr(resp, "usage_metadata", None))
 
         return AICompletion(
             text="\n".join(text_chunks) or None,
@@ -375,8 +411,8 @@ class GeminiProvider:
         client, gtypes = self._get_client()
         config = gtypes.GenerateContentConfig(
             system_instruction=system,
-            max_output_tokens=max_tokens,
             temperature=temperature,
+            **_thinking_kwargs(self.model, max_tokens),
         )
 
         full_text: list[str] = []
@@ -449,10 +485,7 @@ class GeminiProvider:
                 # wins. Reading it on every chunk keeps the code simple.
                 meta = getattr(chunk, "usage_metadata", None)
                 if meta is not None:
-                    usage = TokenUsage(
-                        prompt_tokens=getattr(meta, "prompt_token_count", 0) or 0,
-                        completion_tokens=getattr(meta, "candidates_token_count", 0) or 0,
-                    )
+                    usage = _usage_from(meta)
         except Exception as exc:
             raise _translate_provider_error(exc, context="gemini stream failed") from exc
 

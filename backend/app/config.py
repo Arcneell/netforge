@@ -189,12 +189,16 @@ class Settings(BaseSettings):
     # every "AI" affordance. Lets self-hosters opt out cleanly.
     ai_enabled: bool = False
     # Which provider implementation to use. One of: "anthropic", "openai",
-    # "gemini". Defaults to anthropic — only one with a concrete impl in
-    # Phase 1; the others raise a clear "not implemented yet" error.
+    # "gemini" (all three use their official SDKs). Defaults to anthropic.
     ai_provider: str = "anthropic"
     # Optional model override (else each provider picks a sensible default).
-    # Anthropic: claude-sonnet-4-6, OpenAI: gpt-4o, Gemini: gemini-2.5-pro.
+    # Defaults: Anthropic claude-sonnet-5, OpenAI gpt-5.5, Gemini gemini-2.5-pro
+    # (see `get_provider` in app/services/ai/providers/__init__.py).
     ai_model: str = ""
+    # Per-request timeout (seconds) for every provider call. 120s covers a
+    # large cached snapshot plus a tool-call round-trip while still failing a
+    # genuinely stuck connection.
+    ai_request_timeout_seconds: float = 120.0
     # API keys — only the one matching `ai_provider` is read. Leaving the
     # others empty is fine.
     ai_anthropic_api_key: str = ""

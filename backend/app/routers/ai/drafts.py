@@ -89,6 +89,7 @@ async def create_draft(
 )
 async def list_drafts(db: AsyncSession = Depends(get_db)) -> list[ActionDraftRead]:
     """Return drafts, newest first. The UI typically filters to pending."""
+    _require_drafts_enabled()
     rows = (
         (
             await db.execute(

@@ -39,9 +39,9 @@ class AIProviderRateLimitError(AIProviderError):
 
 
 class AIUnsupportedFeatureError(AIProviderError):
-    """Raised by stub providers (or providers missing a capability) so the
-    caller can either fall back to another provider or surface a clear
-    "this provider does not support tools" message.
+    """Raised by providers missing a capability so the caller can either
+    fall back to another provider or surface a clear "this provider does not
+    support tools" message.
     """
 
 
@@ -69,6 +69,10 @@ class ToolCall:
 class TokenUsage:
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    # Anthropic reports these separately from `prompt_tokens` (its
+    # `input_tokens` excludes cache reads and writes).
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 @dataclass(frozen=True)

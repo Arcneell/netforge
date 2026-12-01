@@ -31,13 +31,9 @@ from app.services.ai.types import (
     ToolDef,
 )
 
-# Same rationale as the Anthropic provider — no dedicated settings field
-# exists yet, so read one via getattr with this constant as the fallback.
-_DEFAULT_TIMEOUT_SECONDS = 120.0
-
 
 def _client_timeout_seconds() -> float:
-    return getattr(get_settings(), "ai_request_timeout_seconds", _DEFAULT_TIMEOUT_SECONDS)
+    return get_settings().ai_request_timeout_seconds
 
 
 def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderError:
@@ -51,6 +47,18 @@ def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderErro
     if isinstance(exc, openai.RateLimitError):
         return AIProviderRateLimitError(f"{context} (rate limited): {exc}")
     return AIProviderError(f"{context}: {exc}")
+
+
+def _is_reasoning_model(model: str) -> bool:
+    """GPT-5 and the o-series reject `max_tokens` and a custom `temperature`."""
+    return model.startswith(("gpt-5", "o1", "o3", "o4"))
+
+
+def _sampling_kwargs(model: str, max_tokens: int, temperature: float) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {"max_completion_tokens": max_tokens}
+    if not _is_reasoning_model(model):
+        kwargs["temperature"] = temperature
+    return kwargs
 
 
 class OpenAIProvider:
@@ -97,8 +105,7 @@ class OpenAIProvider:
         user_content = (cache_prefix + ("\n\n" if cache_prefix and prompt else "") + prompt) or prompt
         kwargs: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
+            **_sampling_kwargs(self.model, max_tokens, temperature),
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user_content},
@@ -177,8 +184,7 @@ class OpenAIProvider:
         ) or prompt
         kwargs: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
+            **_sampling_kwargs(self.model, max_tokens, temperature),
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user_content},

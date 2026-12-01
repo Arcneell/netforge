@@ -1,9 +1,9 @@
 """Provider factory — picks an `AIProvider` from settings.
 
-Concrete providers register themselves in `_REGISTRY`. The Anthropic one is
-fully implemented; OpenAI and Gemini stubs raise `AIUnsupportedFeatureError`
-on use, so the routes can be wired today and provider implementations land
-in later phases without touching anything upstream.
+`get_provider` lazily imports the matching implementation (Anthropic, OpenAI
+or Gemini, each on its official SDK) and caches one instance per
+`(provider, model)`. The model defaults live in `get_provider`; `AI_MODEL`
+overrides them.
 """
 
 from __future__ import annotations
