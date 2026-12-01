@@ -72,7 +72,7 @@ def make_provider(settings: Settings, oauth: OAuth) -> AuthProvider:
     if name == "dev":
         # Strongest "is this production?" signal we have. If it's set we refuse to
         # boot rather than risk shipping a passwordless admin endpoint to the open web.
-        if settings.session_cookie_secure:
+        if settings.cookie_secure:
             raise RuntimeError(
                 "AUTH_PROVIDER=dev is forbidden when SESSION_COOKIE_SECURE=true. "
                 "The dev provider has no IdP and signs anyone in as admin — it must "

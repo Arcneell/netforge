@@ -85,9 +85,11 @@ async def get_current_user(
         if result is None:
             raise _auth_required()
         user, scope = result
+        request.state.auth_method = "token"
         if scope is ApiTokenScope.read_only:
             user = _capped_to_viewer(user)
     else:
+        request.state.auth_method = "session"
         session_id = get_session_id_from_cookie(request, settings)
         if not session_id:
             raise _auth_required()
@@ -139,6 +141,22 @@ def _capped_to_viewer(user: User) -> User:
         last_login_at=user.last_login_at,
         created_at=user.created_at,
     )
+
+
+async def require_session_auth(
+    request: Request, user: User = Depends(get_current_user)
+) -> User:
+    """Reject requests authenticated by an API bearer token.
+
+    Token management must stay behind a real login session: otherwise a
+    leaked token (even a `read_only` one) could mint or revoke tokens.
+    """
+    if getattr(request.state, "auth_method", None) != "session":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": {"code": "SESSION_REQUIRED"}},
+        )
+    return user
 
 
 def require_role(*roles: UserRole):

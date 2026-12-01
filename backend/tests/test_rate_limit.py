@@ -329,3 +329,21 @@ async def test_circuit_breaker_stops_hammering_a_dead_counter() -> None:
         for _ in range(10):
             assert (await client.post("/things")).status_code == 200
     assert engine.connects == 1
+
+
+@pytest.mark.asyncio
+async def test_callback_is_rate_limited() -> None:
+    """The OAuth callback GET counts against the write budget."""
+    app = _make_app(max_per_window=2, window_seconds=60)
+
+    @app.get("/api/auth/callback")
+    async def callback() -> dict[str, str]:
+        return {"ok": "cb"}
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        for _ in range(2):
+            assert (await client.get("/api/auth/callback")).status_code == 200
+        r = await client.get("/api/auth/callback")
+    assert r.status_code == 429
+    assert r.json()["error"]["code"] == "RATE_LIMITED"

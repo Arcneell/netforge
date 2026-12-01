@@ -8,18 +8,7 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#dcded8" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121415" />
     <title>NetForge</title>
-    <script>
-      // Apply the persisted theme before paint to avoid a flash of the wrong palette.
-      (function () {
-        try {
-          var stored = localStorage.getItem('netforge.theme')
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-          var theme = stored || (prefersDark ? 'dark' : 'light')
-          if (theme === 'dark') document.documentElement.classList.add('dark')
-          document.documentElement.dataset.theme = theme
-        } catch (_) {}
-      })()
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body class="h-full bg-bg text-fg antialiased">
     <div id="app" class="h-full"></div>

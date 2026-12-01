@@ -94,7 +94,7 @@ No JWT exposed to the client. Instead:
 - Stored in DB in `sessions(id, user_id, created_at, expires_at, ip, user_agent)`.
 - Sent to the client in a `netforge_session` cookie with:
   - `HttpOnly`
-  - `Secure` (when `SESSION_COOKIE_SECURE=true`)
+  - `Secure` (when `SESSION_COOKIE_SECURE=true`; unset, it follows `PUBLIC_URL` being `https://`)
   - `SameSite=Lax`
   - `Path=/`
   - `Max-Age=28800` (8h)

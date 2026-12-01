@@ -122,3 +122,39 @@ async def test_logout_is_idempotent_without_cookie() -> None:
         r = await client.post("/api/auth/logout")
     assert r.status_code == 200
     assert r.json() == {"ok": True}
+
+
+@pytest.mark.asyncio
+async def test_callback_revokes_previous_session(monkeypatch) -> None:
+    from app.auth.dependencies import get_provider
+    from app.routers import auth as auth_router
+
+    _install_db_mock(session=_make_session(), user=_make_user())
+    provider = MagicMock()
+    provider.name = "github"
+    provider.authenticate = AsyncMock(return_value=MagicMock())
+    app.dependency_overrides[get_provider] = lambda: provider
+
+    deleted: list[str] = []
+
+    async def _spy_delete(db, session_id: str) -> None:
+        deleted.append(session_id)
+
+    monkeypatch.setattr(auth_router, "delete_session", _spy_delete)
+    monkeypatch.setattr(
+        auth_router, "upsert_user_from_provider", AsyncMock(return_value=_make_user())
+    )
+    monkeypatch.setattr(
+        auth_router, "create_session", AsyncMock(return_value=(MagicMock(), "new-token"))
+    )
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        r = await client.get(
+            "/api/auth/callback",
+            cookies={"netforge_session": "old-token"},
+            follow_redirects=False,
+        )
+    assert r.status_code == 302
+    assert deleted == ["old-token"]
+    assert "new-token" in r.headers["set-cookie"]

@@ -140,7 +140,7 @@ def set_session_cookie(response: Response, session_id: str, settings: Settings) 
         value=session_id,
         max_age=settings.session_max_age_seconds,
         httponly=True,
-        secure=settings.session_cookie_secure,
+        secure=settings.cookie_secure,
         samesite="lax",
         path="/",
     )
@@ -152,5 +152,5 @@ def clear_session_cookie(response: Response, settings: Settings) -> None:
         path="/",
         httponly=True,
         samesite="lax",
-        secure=settings.session_cookie_secure,
+        secure=settings.cookie_secure,
     )

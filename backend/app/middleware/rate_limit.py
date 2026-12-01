@@ -97,11 +97,12 @@ logger = logging.getLogger("netforge")
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 # Paths that should pass through unconditionally. Health probes must not be
-# throttled, and the OAuth callback is a one-shot redirect that can briefly
-# happen multiple times in legitimate flows (browser back, page reloads).
-_EXEMPT_PATHS = frozenset(
-    {"/api/health", "/api/auth/login", "/api/auth/callback", "/api/auth/logout"}
-)
+# throttled. The OAuth callback is NOT exempt: it mints sessions, so it is
+# counted against the write budget (see `_WRITE_BUDGET_GET_PATHS`).
+_EXEMPT_PATHS = frozenset({"/api/health", "/api/auth/login", "/api/auth/logout"})
+
+# GET paths that create state and so share the write bucket.
+_WRITE_BUDGET_GET_PATHS = frozenset({"/api/auth/callback"})
 
 # GET path prefixes expensive enough to throttle: CSV/ZIP entity exports and
 # the PDF advisor report. Matched by prefix (not exact path) so
@@ -186,7 +187,9 @@ class WriteRateLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
-        is_write = method in WRITE_METHODS
+        is_write = method in WRITE_METHODS or (
+            method == "GET" and path in _WRITE_BUDGET_GET_PATHS
+        )
         is_expensive_get = method == "GET" and path.startswith(_EXPENSIVE_GET_PREFIXES)
         if not is_write and not is_expensive_get:
             await self.app(scope, receive, send)
@@ -267,7 +270,11 @@ class WriteRateLimitMiddleware:
     ) -> None:
         retry_after = decision.retry_after_seconds
         method = scope.get("method", "")
-        kind = "write" if method in WRITE_METHODS else "export"
+        kind = (
+            "write"
+            if method in WRITE_METHODS or scope.get("path") in _WRITE_BUDGET_GET_PATHS
+            else "export"
+        )
         response = JSONResponse(
             status_code=429,
             content={

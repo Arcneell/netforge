@@ -3382,8 +3382,6 @@ export interface components {
             port_count: number;
             /** Firmware Version */
             firmware_version?: string | null;
-            /** Snmp Community */
-            snmp_community?: string | null;
             /** Asset Tag */
             asset_tag?: string | null;
             /** Warranty Expires At */
@@ -3404,6 +3402,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Has Snmp Community
+             * @default false
+             */
+            has_snmp_community: boolean;
         };
         /** SwitchUpdate */
         SwitchUpdate: {

@@ -25,11 +25,13 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Frame-Options: DENY
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
-Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://rsms.me; img-src 'self' data:; font-src 'self' data: https://rsms.me; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 Permissions-Policy: geolocation=(), microphone=(), camera=()
 ```
 
-**CSP**: `'unsafe-inline'` on `style-src` remains necessary with Tailwind JIT. No `'unsafe-inline'` on `script-src`. No `connect-src` to external domains (everything goes through the proxied `/api/*`). The `https://rsms.me` allowance is for the Inter webfont — drop it if you self-host the font.
+**CSP**: `'unsafe-inline'` on `style-src` remains necessary with Tailwind JIT. No `'unsafe-inline'` on `script-src`. No `connect-src` to external domains (everything goes through the proxied `/api/*`). No third-party origins are allowed: the Inter font is self-hosted. The theme is applied before first paint by the external `/theme-init.js` (not an inline script, which this CSP would block).
+
+The header set lives in `frontend/nginx/security-headers.conf` (HSTS in `hsts.conf`, TLS server only) and is `include`d at server level **and** in every `location` that sets its own `add_header`, because nginx drops inherited `add_header` lines inside such a location. Cache policy: only the content-hashed `/assets/*` bundles are `public, max-age=31536000, immutable`; every other static file, including `index.html` and the SPA fallback, is `no-cache` (revalidated).
 
 ## Rate limiting
 

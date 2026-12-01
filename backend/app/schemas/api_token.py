@@ -6,9 +6,9 @@ and is shown once to the user. Subsequent reads only return metadata.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.user import ApiTokenScope
 
@@ -24,6 +24,19 @@ class ApiTokenCreate(BaseModel):
     # strict enum, an unrecognised value is rejected with a 422 rather than
     # silently falling back to `full`.
     scope: ApiTokenScope = ApiTokenScope.full
+
+    @field_validator("expires_at")
+    @classmethod
+    def _expires_in_future(cls, value: datetime | None) -> datetime | None:
+        """A timezone-naive value is read as UTC; the expiry must lie in the
+        future, otherwise the token would be born already dead."""
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        if value <= datetime.now(UTC):
+            raise ValueError("expires_at must be in the future")
+        return value
 
 
 class ApiTokenRead(BaseModel):

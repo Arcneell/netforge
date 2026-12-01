@@ -83,6 +83,18 @@ async def import_bulk(
     failure rolls the whole batch back. `dry_run=true` always rolls back.
     """
     payloads: list[tuple[str, bytes]] = []
+    total = 0
+
+    def _check_total() -> None:
+        # Enforced as members accumulate so a pile of ZIPs is refused as soon
+        # as the cap is crossed, not after every archive has been inflated.
+        if total > service.BULK_MAX_TOTAL_BYTES:
+            business_rule(
+                "BULK_TOO_LARGE",
+                f"Total upload exceeds the {service.BULK_MAX_TOTAL_BYTES} byte limit.",
+                details={"size": total, "max": service.BULK_MAX_TOTAL_BYTES},
+            )
+
     for f in files:
         name = f.filename or "upload.csv"
         # ZIP members are bounded by BULK_MAX_TOTAL_BYTES (50 MiB) on
@@ -94,18 +106,16 @@ async def import_bulk(
         # each so a single bogus file can't OOM the worker.
         if name.lower().endswith(".zip"):
             content = await _read_capped(f, max_bytes=service.BULK_MAX_TOTAL_BYTES)
-            payloads.extend(service.extract_zip(content))
+            extracted = service.extract_zip(
+                content, bulk_budget=service.BULK_MAX_TOTAL_BYTES - total
+            )
+            payloads.extend(extracted)
+            total += sum(len(c) for _, c in extracted)
         else:
             content = await _read_capped(f)
             payloads.append((name, content))
-
-    total = sum(len(c) for _, c in payloads)
-    if total > service.BULK_MAX_TOTAL_BYTES:
-        business_rule(
-            "BULK_TOO_LARGE",
-            f"Total upload exceeds the {service.BULK_MAX_TOTAL_BYTES} byte limit.",
-            details={"size": total, "max": service.BULK_MAX_TOTAL_BYTES},
-        )
+            total += len(content)
+        _check_total()
 
     return await service.run_bulk_import(db, payloads, dry_run=dry_run)
 

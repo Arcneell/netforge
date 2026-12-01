@@ -43,7 +43,9 @@ async def get_switch(db: AsyncSession, switch_id: int) -> Switch:
 
 
 async def create_switch(db: AsyncSession, payload: SwitchCreate) -> Switch:
-    switch = Switch(**payload.model_dump())
+    data = payload.model_dump()
+    data["snmp_community"] = data["snmp_community"] or None
+    switch = Switch(**data)
 
     # Auto-generate the N ports. They get attached via the `ports` relationship,
     # so SQLAlchemy will INSERT them in the same flush as the switch.
@@ -68,6 +70,8 @@ async def update_switch(
 ) -> Switch:
     switch = await get_switch(db, switch_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field == "snmp_community" and not value:
+            value = None  # "" clears the stored community
         setattr(switch, field, value)
     with catch_integrity_errors():
         await db.commit()
