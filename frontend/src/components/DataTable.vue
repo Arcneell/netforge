@@ -48,6 +48,9 @@ const props = withDefaults(
     columns: DataTableColumn<T>[]
     rows: T[]
     loading?: boolean
+    /** The load failed: an empty state would claim there is no data, so a
+     *  generic failure message shows instead (the caller reports the cause). */
+    error?: boolean
     /** Title shown in the empty-state when there are zero rows. */
     emptyTitle?: string
     emptyDescription?: string
@@ -62,6 +65,7 @@ const props = withDefaults(
   }>(),
   {
     loading: false,
+    error: false,
     emptyTitle: undefined,
     emptyDescription: undefined,
     clickable: false,
@@ -164,10 +168,12 @@ function cellValue(row: T, key: DataTableColumn<T>['key']): unknown {
             <td :colspan="columns.length">
               <EmptyState
                 :icon="Inbox"
-                :title="emptyTitle ?? t('common.empty.title')"
-                :description="emptyDescription ?? t('common.empty.description')"
+                :title="error ? t('errors.unknown') : (emptyTitle ?? t('common.empty.title'))"
+                :description="
+                  error ? undefined : (emptyDescription ?? t('common.empty.description'))
+                "
               >
-                <template v-if="$slots['empty-action']" #action>
+                <template v-if="!error && $slots['empty-action']" #action>
                   <slot name="empty-action" />
                 </template>
               </EmptyState>
@@ -231,10 +237,10 @@ function cellValue(row: T, key: DataTableColumn<T>['key']): unknown {
       <div v-else-if="rows.length === 0">
         <EmptyState
           :icon="Inbox"
-          :title="emptyTitle ?? t('common.empty.title')"
-          :description="emptyDescription ?? t('common.empty.description')"
+          :title="error ? t('errors.unknown') : (emptyTitle ?? t('common.empty.title'))"
+          :description="error ? undefined : (emptyDescription ?? t('common.empty.description'))"
         >
-          <template v-if="$slots['empty-action']" #action>
+          <template v-if="!error && $slots['empty-action']" #action>
             <slot name="empty-action" />
           </template>
         </EmptyState>

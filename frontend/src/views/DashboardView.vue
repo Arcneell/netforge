@@ -12,10 +12,12 @@ import { auditApi, devicesApi, subnetsApi, switchesApi, vlansApi } from '@/api'
 import type { AuditLog, Subnet } from '@/api'
 import type { SubnetCapacityOverview } from '@/api/endpoints/subnets'
 import { useAuth } from '@/composables/useAuth'
+import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import { formatNumber, formatRelativeTime } from '@/utils/formatters'
 
 const { t } = useI18n()
 const { isAdmin } = useAuth()
+const { notify } = useApiErrorMessage()
 
 const loading = ref(true)
 const counts = ref({ subnets: 0, vlans: 0, switches: 0, devices: 0 })
@@ -63,6 +65,8 @@ async function load() {
     bandSubnets.value = subnets.items
     recent.value = audit.items
     capacity.value = cap
+  } catch (err) {
+    notify(err)
   } finally {
     loading.value = false
   }

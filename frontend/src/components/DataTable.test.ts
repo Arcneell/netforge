@@ -71,6 +71,12 @@ describe('DataTable', () => {
     expect(inert.emitted('row-click')).toBeUndefined()
   })
 
+  it('shows a failure message instead of the empty state when `error` is set', () => {
+    const wrapper = mountTable({ rows: [], emptyTitle: 'Nothing here', error: true })
+    expect(wrapper.text()).not.toContain('Nothing here')
+    expect(wrapper.text()).toContain(i18n.global.t('errors.unknown'))
+  })
+
   it('shows the empty state (custom title) when there are no rows', () => {
     const wrapper = mountTable({ rows: [], emptyTitle: 'Nothing here' })
     expect(wrapper.text()).toContain('Nothing here')

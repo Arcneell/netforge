@@ -30,6 +30,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = 50
 const loading = ref(false)
+const loadError = ref(false)
 
 const query = ref('')
 const typeFilter = ref<DeviceType | ''>('')
@@ -46,6 +47,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = false
   try {
     const res = await devicesApi.list({
       page: page.value,
@@ -56,6 +58,10 @@ async function load() {
     if (seq !== loadSeq) return
     items.value = res.items
     total.value = res.total
+  } catch (err) {
+    if (seq !== loadSeq) return
+    loadError.value = true
+    notify(err)
   } finally {
     if (seq === loadSeq) loading.value = false
   }
@@ -194,6 +200,7 @@ const columns = computed<DataTableColumn[]>(() => [
       :columns="columns"
       :rows="items"
       :loading="loading"
+      :error="loadError"
       :empty-title="hasActiveFilters ? t('common.noMatch.title') : t('common.empty.title')"
       :empty-description="
         hasActiveFilters ? t('common.noMatch.description') : t('device.emptyHint')
