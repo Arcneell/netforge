@@ -454,3 +454,110 @@ async def test_full_scope_token_keeps_owners_real_role(client: AsyncClient) -> N
         app.dependency_overrides.clear()
     assert r.status_code == 200
     assert r.json()["role"] == "admin"
+
+
+# --- token management is session-only (S1, S8) ------------------------------
+
+
+def _bearer_row(plaintext: str, scope: ApiTokenScope) -> ApiToken:
+    return ApiToken(
+        id=1, user_id=1, name="ci",
+        token_hash=hashlib.sha256(plaintext.encode()).hexdigest(),
+        prefix=plaintext[:8],
+        scope=scope,
+    )
+
+
+@pytest.mark.asyncio
+async def test_read_only_token_cannot_mint_token(client: AsyncClient) -> None:
+    plaintext = "nfp_roescalate"
+    db = _install_bearer_db(_bearer_row(plaintext, ApiTokenScope.read_only), _user())
+    db.add = MagicMock()
+    r = await client.post(
+        "/api/auth/tokens",
+        json={"name": "full", "scope": "full"},
+        headers={"Authorization": f"Bearer {plaintext}"},
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"]["error"]["code"] == "SESSION_REQUIRED"
+    db.add.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_full_token_cannot_mint_token(client: AsyncClient) -> None:
+    plaintext = "nfp_fullescalate"
+    db = _install_bearer_db(_bearer_row(plaintext, ApiTokenScope.full), _user())
+    db.add = MagicMock()
+    r = await client.post(
+        "/api/auth/tokens",
+        json={"name": "another"},
+        headers={"Authorization": f"Bearer {plaintext}"},
+    )
+    assert r.status_code == 403
+    db.add.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_token_cannot_revoke_token(client: AsyncClient) -> None:
+    plaintext = "nfp_revokeattempt"
+    _install_bearer_db(_bearer_row(plaintext, ApiTokenScope.full), _user())
+    r = await client.delete(
+        "/api/auth/tokens/1", headers={"Authorization": f"Bearer {plaintext}"}
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"]["error"]["code"] == "SESSION_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_token_cannot_list_tokens(client: AsyncClient) -> None:
+    plaintext = "nfp_listattempt"
+    _install_bearer_db(_bearer_row(plaintext, ApiTokenScope.read_only), _user())
+    r = await client.get(
+        "/api/auth/tokens", headers={"Authorization": f"Bearer {plaintext}"}
+    )
+    assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_session_can_mint_and_revoke(client: AsyncClient) -> None:
+    async def _refresh(obj: object) -> None:
+        if getattr(obj, "id", None) is None:
+            obj.id = 42
+        if getattr(obj, "created_at", None) is None:
+            obj.created_at = _utcnow()
+
+    row = ApiToken(id=42, user_id=1, name="x", token_hash="h", prefix="nfp_xxxx")
+    db = _install_db(user=_user(), execute_returns=[_scalar(_session()), _scalar(row)])
+    db.refresh = AsyncMock(side_effect=_refresh)
+
+    r = await client.post(
+        "/api/auth/tokens",
+        json={"name": "ansible"},
+        cookies={"netforge_session": "sess"},
+    )
+    assert r.status_code == 201
+    r = await client.delete(
+        "/api/auth/tokens/42", cookies={"netforge_session": "sess"}
+    )
+    assert r.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_expires_at_in_past_rejected(client: AsyncClient) -> None:
+    _install_db(user=_user())
+    past = (_utcnow() - timedelta(days=1)).isoformat()
+    r = await client.post(
+        "/api/auth/tokens",
+        json={"name": "old", "expires_at": past},
+        cookies={"netforge_session": "sess"},
+    )
+    assert r.status_code == 422
+
+
+def test_expires_at_naive_treated_as_utc() -> None:
+    from app.schemas.api_token import ApiTokenCreate
+
+    future = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1)
+    parsed = ApiTokenCreate(name="n", expires_at=future)
+    assert parsed.expires_at is not None
+    assert parsed.expires_at.tzinfo is not None

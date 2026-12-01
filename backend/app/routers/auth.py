@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.base import AuthProvider
-from app.auth.dependencies import get_current_user, get_provider
+from app.auth.dependencies import get_current_user, get_provider, require_session_auth
 from app.auth.sessions import (
     clear_session_cookie,
     create_session,
@@ -94,7 +94,7 @@ async def me(user: User = Depends(get_current_user)) -> dict:
 
 @router.get("/tokens", response_model=list[ApiTokenRead])
 async def list_my_tokens(
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_session_auth),
     db: AsyncSession = Depends(get_db_session),
 ) -> list[ApiTokenRead]:
     """Tokens owned by the calling user, most recent first. Includes revoked
@@ -110,7 +110,7 @@ async def list_my_tokens(
 )
 async def create_my_token(
     payload: ApiTokenCreate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_session_auth),
     db: AsyncSession = Depends(get_db_session),
 ) -> ApiTokenCreated:
     """Mint a new API token for the calling user. The plaintext is returned
@@ -135,7 +135,7 @@ async def create_my_token(
 @router.delete("/tokens/{token_id}", status_code=204)
 async def revoke_my_token(
     token_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_session_auth),
     db: AsyncSession = Depends(get_db_session),
 ) -> None:
     """Revoke a token. Idempotent on already-revoked tokens — only returns
