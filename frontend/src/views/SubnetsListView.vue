@@ -16,7 +16,7 @@ import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import VlanBadge from '@/components/VlanBadge.vue'
 import SubnetTreeRow from '@/components/SubnetTreeRow.vue'
-import SubnetFillBar from '@/components/SubnetFillBar.vue'
+import UsageBar from '@/components/UsageBar.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { fetchAllPages, sitesApi, subnetsApi, vlansApi } from '@/api'
 import type { Site, Subnet, Vlan } from '@/api'
@@ -532,12 +532,7 @@ const columns = computed<DataTableColumn[]>(() => [
         <span class="text-fg-muted">{{ row.description || '—' }}</span>
       </template>
       <template #cell-usage="{ row }">
-        <SubnetFillBar
-          :used="row.used ?? 0"
-          :usable="row.usable ?? 0"
-          variant="full"
-          bar-class="w-20"
-        />
+        <UsageBar :used="row.used ?? 0" :total="row.usable ?? 0" variant="full" bar-class="w-20" />
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end gap-1">

@@ -44,6 +44,7 @@
   --color-success: rgb(var(--rgb-success));
   --color-warning: rgb(var(--rgb-warning));
   --color-danger: rgb(var(--rgb-danger));
+  --color-usage-carved: rgb(var(--rgb-usage-carved));
 }
 
 @theme {
@@ -225,6 +226,9 @@
   --rgb-warning: 154 99 4;
   --rgb-danger: 179 36 28;
 
+  /* Carved segment of UsageBar: space allocated to child prefixes. */
+  --rgb-usage-carved: 140 201 196;
+
   color-scheme: light;
 }
 
@@ -271,6 +275,9 @@
   --rgb-success: 76 201 138;
   --rgb-warning: 224 163 20;
   --rgb-danger: 240 98 95;
+
+  /* 3.17:1 against the dark track (--rgb-border). */
+  --rgb-usage-carved: 58 140 135;
 
   color-scheme: dark;
 }

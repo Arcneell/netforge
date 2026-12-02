@@ -7,7 +7,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import AddressSpaceBand from '@/components/AddressSpaceBand.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Badge from '@/components/ui/Badge.vue'
-import SubnetFillBar from '@/components/SubnetFillBar.vue'
+import UsageBar from '@/components/UsageBar.vue'
 import { auditApi, devicesApi, subnetsApi, switchesApi, vlansApi } from '@/api'
 import type { AuditLog, Subnet } from '@/api'
 import type { SubnetCapacityOverview } from '@/api/endpoints/subnets'
@@ -242,9 +242,9 @@ const actionTone = {
               >
                 <div class="flex items-center justify-between gap-3">
                   <span class="font-mono text-sm text-fg truncate">{{ entry.cidr }}</span>
-                  <SubnetFillBar
+                  <UsageBar
                     :used="entry.used"
-                    :usable="entry.usable"
+                    :total="entry.usable"
                     bar-class="w-16"
                     class="shrink-0"
                   />

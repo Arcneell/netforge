@@ -8,7 +8,7 @@ import Breadcrumb from '@/components/Breadcrumb.vue'
 import Button from '@/components/ui/Button.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Segmented, { type SegmentedOption } from '@/components/ui/Segmented.vue'
-import SubnetFillBar from '@/components/SubnetFillBar.vue'
+import UsageBar from '@/components/UsageBar.vue'
 import SwitchRackView from '@/components/SwitchRackView.vue'
 import PortTable from '@/components/PortTable.vue'
 import { fetchAllPages, portsApi, switchesApi, vlansApi } from '@/api'
@@ -174,9 +174,9 @@ function onEditSwitch() {
             <!-- Same fill bar the subnets use — a capacity ratio reads the
                  same way whether it counts addresses or ports. -->
             <dd class="mt-2">
-              <SubnetFillBar
+              <UsageBar
                 :used="portStats.used"
-                :usable="portStats.total"
+                :total="portStats.total"
                 variant="block"
                 :title="t('switch.portStats', { used: portStats.used, total: portStats.total })"
               />
