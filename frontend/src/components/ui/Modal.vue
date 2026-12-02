@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, toRef, useId, watch } from 'vue'
 import { X } from '@lucide/vue'
 
+import { useFocusTrap } from '@/composables/useFocusTrap'
 import { useScrollLock } from '@/composables/useScrollLock'
 import { pushModal, popModal, isTopmostModal } from '@/composables/useModalStack'
 
@@ -26,10 +27,6 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: 'close'): void }>()
 const dialogRef = ref<HTMLDivElement | null>(null)
 const titleId = useId()
-// Track the element that had focus before the dialog opened so we can hand
-// focus back to it on close — keyboard users land on the trigger again,
-// not at the top of the page.
-const previouslyFocused = ref<HTMLElement | null>(null)
 
 const sizeClass = {
   sm: 'max-w-sm',
@@ -37,24 +34,6 @@ const sizeClass = {
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
 } as const
-
-// CSS selector for elements that participate in the tab order. Matches what
-// most accessibility libraries use; intentionally loose so we don't have to
-// list every form control type.
-const FOCUSABLE_SELECTOR =
-  'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]),' +
-  ' textarea:not([disabled]), button:not([disabled]), iframe, object, embed,' +
-  ' [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
-
-function focusables(): HTMLElement[] {
-  const root = dialogRef.value
-  if (!root) return []
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    // Visible-only — `offsetParent` is null when the element (or its parent)
-    // is `display: none`. We also drop `aria-hidden` regions.
-    (el) => el.offsetParent !== null && el.getAttribute('aria-hidden') !== 'true',
-  )
-}
 
 // Per-instance identity that joins the global modal stack. Symbols are
 // unique even when the same Modal component renders multiple times.
@@ -69,28 +48,6 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && props.closable) {
     e.stopPropagation()
     emit('close')
-    return
-  }
-  if (e.key !== 'Tab') return
-
-  // Focus trap: keep keyboard navigation inside the dialog. Without this
-  // shift-tab from the first input escapes back into the page below the
-  // overlay, breaking the modal contract for keyboard users.
-  const els = focusables()
-  if (els.length === 0) {
-    e.preventDefault()
-    dialogRef.value?.focus()
-    return
-  }
-  const first = els[0]
-  const last = els[els.length - 1]
-  const active = document.activeElement as HTMLElement | null
-  if (e.shiftKey && (active === first || !dialogRef.value?.contains(active))) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && active === last) {
-    e.preventDefault()
-    first.focus()
   }
 }
 
@@ -99,6 +56,9 @@ function onKey(e: KeyboardEvent) {
 // modals stacked (closing the inner one released the lock while the
 // outer was still visible).
 useScrollLock(toRef(props, 'open'))
+// Tab cycling, focus-in on open, focus restore on close. Only the topmost
+// modal in the stack traps, so a nested ConfirmDialog keeps its own Tab loop.
+useFocusTrap(dialogRef, toRef(props, 'open'), () => isTopmostModal(stackId))
 
 onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => {
@@ -113,25 +73,11 @@ watch(
   (open, prev) => {
     if (open) {
       pushModal(stackId)
-      previouslyFocused.value = document.activeElement as HTMLElement | null
-      requestAnimationFrame(() => {
-        // Prefer the first focusable inside the dialog (input, button) so the
-        // user can start typing immediately. Fall back to the dialog itself
-        // when the modal has no focusable content (e.g. a pure message).
-        const els = focusables()
-        if (els.length > 0) els[0].focus()
-        else dialogRef.value?.focus()
-      })
     } else if (prev) {
       // Close-path only fires on a real open→close transition. Avoids
-      // running the focus-restore + popModal on the synthetic initial
+      // running popModal on the synthetic initial
       // run when the modal mounted with `open=false` (prev === undefined).
       popModal(stackId)
-      // Return focus to the trigger on close. Microtask defers until
-      // after the closing transition swaps focus targets.
-      const target = previouslyFocused.value
-      previouslyFocused.value = null
-      queueMicrotask(() => target?.focus?.())
     }
   },
   // `immediate: true` so a modal mounted with `open` already true (the

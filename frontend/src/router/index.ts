@@ -37,7 +37,7 @@ const routes: RouteRecordRaw[] = [
         path: 'subnets',
         name: 'subnets',
         component: () => import('@/views/SubnetsListView.vue'),
-        meta: { titleKey: 'nav.subnets' },
+        meta: { titleKey: 'nav.prefixes' },
       },
       // Declared BEFORE `subnets/:id` — otherwise the detail route matches
       // `/subnets/new` first and tries to load a subnet with id "new".

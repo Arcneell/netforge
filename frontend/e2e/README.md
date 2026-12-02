@@ -27,6 +27,16 @@ npm run test:e2e                     # headless
 npm run test:e2e:ui                  # interactive watch mode
 ```
 
+### Mobile project
+
+`*.mobile.spec.ts` files run only in the `mobile` project (Pixel 7 viewport,
+touch, same `PLAYWRIGHT_CHANNEL` handling as `edge`); the desktop project
+ignores them. To run just those, which is read-only against the demo database:
+
+```sh
+npx playwright test --project=mobile
+```
+
 ### Why Edge as the default channel
 
 The bundled `chrome-headless-shell.exe` is an unsigned auto-downloaded

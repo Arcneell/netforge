@@ -19,7 +19,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import Segmented, { type SegmentedOption } from '@/components/ui/Segmented.vue'
 import Select from '@/components/ui/Select.vue'
 import VlanBadge from '@/components/VlanBadge.vue'
-import SubnetFillBar from '@/components/SubnetFillBar.vue'
+import UsageBar from '@/components/UsageBar.vue'
 import IpGrid from '@/components/IpGrid.vue'
 import BulkIpDialog from '@/components/editors/BulkIpDialog.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -387,7 +387,7 @@ function statusKey(status: string): StatusKey {
             <!-- Same component, same green / amber / red ramp as the lists and
                  the dashboard, so a fill rate reads identically everywhere. -->
             <dd class="mt-2">
-              <SubnetFillBar :used="stats.used" :usable="stats.total" variant="block" />
+              <UsageBar :used="stats.used" :total="stats.total" variant="block" />
             </dd>
           </div>
         </dl>

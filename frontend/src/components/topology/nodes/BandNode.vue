@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Cable, ChevronDown, HardDrive, Router, Server } from '@lucide/vue'
+import { usageLevel } from '@/utils/usage'
 import { TOPOLOGY_GRAPH_API, type BandNodeData } from '../types'
 
 /**
@@ -33,9 +34,9 @@ const fill = computed(() => {
 })
 
 const meterClass = computed(() => {
-  const pct = fill.value ?? 0
-  if (pct >= 90) return 'bg-danger'
-  if (pct >= 75) return 'bg-warning'
+  const level = usageLevel((fill.value ?? 0) / 100)
+  if (level === 'danger') return 'bg-danger'
+  if (level === 'warning') return 'bg-warning'
   return 'bg-primary-500 dark:bg-primary-400'
 })
 

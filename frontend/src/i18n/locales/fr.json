@@ -15,7 +15,6 @@
     "remove": "Retirer",
     "search": "Rechercher",
     "searchHint": "Tapez au moins 2 caractères — IP, hostnames, MAC, switches, équipements…",
-    "menu": "Menu",
     "breadcrumb": "Fil d'Ariane",
     "alerts": "Alertes",
     "notifications": "Notifications",
@@ -99,7 +98,7 @@
   },
   "nav": {
     "dashboard": "Vue d'ensemble",
-    "subnets": "Sous-réseaux",
+    "prefixes": "Préfixes",
     "vlans": "VLAN",
     "switches": "Commutateurs",
     "devices": "Équipements",
@@ -113,14 +112,16 @@
     "settings": "Paramètres",
     "assistant": "Assistant",
     "data": "Données",
+    "more": "Plus",
+    "mobileTabs": "Navigation principale",
     "primary": "Principale",
-    "closeNavigation": "Fermer la navigation",
     "expandSidebar": "Développer la barre latérale",
     "collapseSidebar": "Réduire la barre latérale",
     "workspaceSections": "Sections",
     "sections": {
-      "network": "Réseau",
-      "administration": "Administration"
+      "ipam": "IPAM",
+      "infrastructure": "Infrastructure",
+      "tools": "Outils"
     }
   },
   "workspace": {

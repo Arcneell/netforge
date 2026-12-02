@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronDown, ChevronRight, FolderTree, Network } from '@lucide/vue'
 import VlanBadge from '@/components/VlanBadge.vue'
 import Badge from '@/components/ui/Badge.vue'
-import SubnetFillBar from '@/components/SubnetFillBar.vue'
+import UsageBar from '@/components/UsageBar.vue'
 import type { SubnetTreeNode } from '@/api/endpoints/subnets'
 import type { Vlan } from '@/api'
 
@@ -167,10 +167,10 @@ const childAncestorOpen = computed<boolean[]>(() =>
         </span>
 
         <span class="ml-auto flex items-center gap-3 shrink-0">
-          <SubnetFillBar
+          <UsageBar
             v-if="node.usable > 0 && !isSynthetic"
             :used="node.used"
-            :usable="node.usable"
+            :total="node.usable"
             class="hidden sm:inline-flex"
           />
           <Badge

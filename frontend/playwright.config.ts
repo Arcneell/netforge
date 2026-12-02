@@ -80,6 +80,20 @@ export default defineConfig({
         channel: process.env.PLAYWRIGHT_CHANNEL ?? 'msedge',
         storageState: '.playwright-auth.json',
       },
+      testIgnore: /.*\.mobile\.spec\.ts/,
+      dependencies: ['setup'],
+    },
+    {
+      // Phone viewport + touch (Pixel 7 is Chromium-based). Runs only the
+      // `*.mobile.spec.ts` specs; same channel override as `edge` so CI
+      // (PLAYWRIGHT_CHANNEL=chromium) never tries to launch msedge.
+      name: 'mobile',
+      testMatch: /.*\.mobile\.spec\.ts/,
+      use: {
+        ...devices['Pixel 7'],
+        channel: process.env.PLAYWRIGHT_CHANNEL ?? 'msedge',
+        storageState: '.playwright-auth.json',
+      },
       dependencies: ['setup'],
     },
   ],
