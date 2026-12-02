@@ -1,4 +1,6 @@
 import { request } from '@/api/client'
+import { fetchAllPages } from '@/api/pagination'
+import type { Page, PageParams } from '@/api/types'
 
 export interface Vrf {
   id: number
@@ -18,8 +20,11 @@ export interface VrfCreate {
 export type VrfUpdate = Partial<VrfCreate>
 
 export const vrfsApi = {
+  // `/vrfs` is paginated (`Page[VrfRead]`); callers want the whole list.
   list(): Promise<Vrf[]> {
-    return request<Vrf[]>({ method: 'GET', url: '/vrfs' })
+    return fetchAllPages((params: PageParams) =>
+      request<Page<Vrf>>({ method: 'GET', url: '/vrfs', params }),
+    )
   },
   get(id: number): Promise<Vrf> {
     return request<Vrf>({ method: 'GET', url: `/vrfs/${id}` })

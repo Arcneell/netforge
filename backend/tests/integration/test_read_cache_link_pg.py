@@ -13,8 +13,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.link import Link, LinkType
-from app.models.port import Port, PortAdminStatus, PortMode
+from app.models.port import Port, PortAdminStatus, PortMode, PortVlan
 from app.models.switch import Switch
+from app.models.vlan import Vlan
 from app.services.read_cache import _fingerprint
 
 from .conftest import INTEGRATION_DB_URL_VAR, integration_db_url
@@ -65,3 +66,30 @@ async def test_raw_sql_link_update_changes_fingerprint(db: AsyncSession) -> None
     await db.commit()
 
     assert await _fingerprint(db) != before
+
+
+async def test_fingerprint_survives_large_port_vlan_port_id(db: AsyncSession) -> None:
+    """`sum(port_id * 1_000_003 + vlan_id)` overflowed INTEGER once a
+    `port_vlan.port_id` passed ~2147, so every cached read returned 500."""
+    await db.execute(text("DELETE FROM switches WHERE name LIKE 'rc-%'"))
+    await db.execute(text("DELETE FROM vlans WHERE name = 'rc-vlan'"))
+    await db.commit()
+    sw = Switch(name="rc-big", port_count=1)
+    db.add(sw)
+    await db.flush()
+    port = Port(id=5000, switch_id=sw.id, number=1, mode=PortMode.access, admin_status=PortAdminStatus.up)
+    vlan = Vlan(vlan_id=3999, name="rc-vlan")
+    db.add_all([port, vlan])
+    await db.flush()
+    db.add(PortVlan(port_id=port.id, vlan_id=vlan.id))
+    await db.commit()
+
+    with_row = await _fingerprint(db)
+    assert len(with_row) == 20
+    int(with_row, 16)  # hex digest
+    await db.commit()
+
+    await db.execute(text("DELETE FROM port_vlan WHERE port_id = :p"), {"p": port.id})
+    await db.commit()
+
+    assert await _fingerprint(db) != with_row

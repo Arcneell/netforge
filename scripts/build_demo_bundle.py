@@ -888,13 +888,13 @@ LINKS: list[tuple] = [
     # P2) Strasbourg — pas de second switch, donc aucun lien intra-site
     # Inter-sites (logiques)
     ("sw-core-par-01", 48, "sw-core-lyo-01", 24, "virtual", 1000, "Tunnel inter-DC PAR ↔ LYO"),
-    ("sw-core-lyo-01", 24, "sw-core-mrs-01", 24, "virtual", 1000, "Tunnel inter-DC LYO ↔ MRS"),
+    ("sw-core-lyo-01", 23, "sw-core-mrs-01", 24, "virtual", 1000, "Tunnel inter-DC LYO ↔ MRS"),
     ("sw-core-par-01", 47, "sw-core-bor-01", 24, "virtual", 1000, "Tunnel inter-DC PAR ↔ BOR"),
-    ("sw-core-bor-01", 24, "sw-core-nts-01", 24, "virtual", 1000, "Tunnel inter-DC BOR ↔ NTS"),
-    ("sw-core-lyo-02", 6, "sw-edge-nce-01", 1, "virtual", 500, "VPN LYO ↔ NCE"),
+    ("sw-core-bor-01", 22, "sw-core-nts-01", 24, "virtual", 1000, "Tunnel inter-DC BOR ↔ NTS"),
+    ("sw-core-lyo-02", 24, "sw-edge-nce-01", 1, "virtual", 500, "VPN LYO ↔ NCE"),
     ("sw-core-bor-01", 23, "sw-edge-tls-01", 1, "virtual", 500, "VPN BOR ↔ TLS"),
     ("sw-core-par-02", 47, "sw-edge-lil-01", 1, "virtual", 500, "VPN PAR ↔ LIL"),
-    ("sw-core-par-02", 1, "sw-edge-str-01", 1, "virtual", 500, "VPN PAR ↔ STR — unique chemin (SPOF P2)"),
+    ("sw-core-par-02", 46, "sw-edge-str-01", 1, "virtual", 500, "VPN PAR ↔ STR — unique chemin (SPOF P2)"),
 ]
 
 
