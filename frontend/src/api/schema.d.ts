@@ -514,6 +514,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ips/{ip_id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ip Context */
+        get: operations["get_ip_context_api_ips__ip_id__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -597,6 +614,23 @@ export interface paths {
         };
         /** List Ports Of Switch */
         get: operations["list_ports_of_switch_api_switches__switch_id__ports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/switches/{switch_id}/ports/occupancy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Port Occupancy Of Switch */
+        get: operations["port_occupancy_of_switch_api_switches__switch_id__ports_occupancy_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2285,6 +2319,13 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** DeviceRef */
+        DeviceRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /**
          * DeviceType
          * @enum {string}
@@ -2435,6 +2476,19 @@ export interface components {
             /** Issues */
             issues: components["schemas"]["IntegrityIssueRead"][];
         };
+        /**
+         * IpContext
+         * @description Everything the IP side panel shows, in one round trip.
+         */
+        IpContext: {
+            ip: components["schemas"]["IpRead"];
+            subnet: components["schemas"]["SubnetRef"];
+            site: components["schemas"]["SiteRef"];
+            vlan?: components["schemas"]["VlanRef"] | null;
+            device?: components["schemas"]["DeviceRef"] | null;
+            /** Ports */
+            ports: components["schemas"]["IpPortContext"][];
+        };
         /** IpCreate */
         IpCreate: {
             /** Subnet Id */
@@ -2453,6 +2507,69 @@ export interface components {
             status: components["schemas"]["IpStatus"];
             /** Description */
             description?: string | null;
+            /** Connected Port Id */
+            connected_port_id?: number | null;
+            /**
+             * Move Port Occupant
+             * @default false
+             */
+            move_port_occupant: boolean;
+        };
+        /** IpListItem */
+        IpListItem: {
+            /** Subnet Id */
+            subnet_id: number;
+            /**
+             * Address
+             * @description IPv4 address, e.g. 10.0.30.42
+             */
+            address: string;
+            /** Hostname */
+            hostname?: string | null;
+            /** Mac */
+            mac?: string | null;
+            /** Device Id */
+            device_id?: number | null;
+            status: components["schemas"]["IpStatus"];
+            /** Description */
+            description?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Subnet Cidr */
+            subnet_cidr: string;
+            connected_port?: components["schemas"]["PortRef"] | null;
+        };
+        /** IpPortContext */
+        IpPortContext: {
+            /** Port Id */
+            port_id: number;
+            /** Port Number */
+            port_number: number;
+            /** Port Label */
+            port_label?: string | null;
+            /** Switch Id */
+            switch_id: number;
+            /** Switch Name */
+            switch_name: string;
+            port_mode: components["schemas"]["PortMode"];
+            room?: components["schemas"]["RoomRef"] | null;
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "ip" | "device";
+            /** Uplinks */
+            uplinks?: components["schemas"]["UplinkRef"][];
         };
         /** IpRead */
         IpRead: {
@@ -2505,6 +2622,13 @@ export interface components {
             status?: components["schemas"]["IpStatus"] | null;
             /** Description */
             description?: string | null;
+            /** Connected Port Id */
+            connected_port_id?: number | null;
+            /**
+             * Move Port Occupant
+             * @default false
+             */
+            move_port_occupant: boolean;
         };
         /** LinkCreate */
         LinkCreate: {
@@ -2659,10 +2783,10 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
-        /** Page[IpRead] */
-        Page_IpRead_: {
+        /** Page[IpListItem] */
+        Page_IpListItem_: {
             /** Items */
-            items: components["schemas"]["IpRead"][];
+            items: components["schemas"]["IpListItem"][];
             /** Total */
             total: number;
             /** Page */
@@ -2768,6 +2892,30 @@ export interface components {
          * @enum {string}
          */
         PortMode: "access" | "trunk" | "hybrid" | "disabled";
+        /** PortOccupancy */
+        PortOccupancy: {
+            /** Port Id */
+            port_id: number;
+            /** Number */
+            number: number;
+            /** Label */
+            label?: string | null;
+            mode: components["schemas"]["PortMode"];
+            admin_status: components["schemas"]["PortAdminStatus"];
+            occupant?: components["schemas"]["PortOccupant"] | null;
+        };
+        /** PortOccupant */
+        PortOccupant: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ip" | "device";
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+        };
         /** PortRead */
         PortRead: {
             /** Switch Id */
@@ -2790,6 +2938,22 @@ export interface components {
             notes?: string | null;
             /** Id */
             id: number;
+        };
+        /**
+         * PortRef
+         * @description Switch port an IP is plugged into (directly or through its device).
+         */
+        PortRef: {
+            /** Port Id */
+            port_id: number;
+            /** Port Number */
+            port_number: number;
+            /** Port Label */
+            port_label?: string | null;
+            /** Switch Id */
+            switch_id: number;
+            /** Switch Name */
+            switch_name: string;
         };
         /**
          * PortUpdate
@@ -2906,6 +3070,13 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** RoomRef */
+        RoomRef: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+        };
         /** RoomUpdate */
         RoomUpdate: {
             /** Site Id */
@@ -2989,6 +3160,15 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** SiteRef */
+        SiteRef: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** SiteUpdate */
         SiteUpdate: {
@@ -3179,6 +3359,7 @@ export interface components {
             device_id?: number | null;
             /** Description */
             description?: string | null;
+            connected_port?: components["schemas"]["PortRef"] | null;
         };
         /** SubnetIpsResponse */
         SubnetIpsResponse: {
@@ -3236,6 +3417,15 @@ export interface components {
              * @default 0
              */
             used: number;
+        };
+        /** SubnetRef */
+        SubnetRef: {
+            /** Id */
+            id: number;
+            /** Cidr */
+            cidr: string;
+            /** Gateway */
+            gateway?: string | null;
         };
         /**
          * SubnetTreeNode
@@ -3358,8 +3548,6 @@ export interface components {
             port_count: number;
             /** Firmware Version */
             firmware_version?: string | null;
-            /** Snmp Community */
-            snmp_community?: string | null;
             /** Asset Tag */
             asset_tag?: string | null;
             /** Warranty Expires At */
@@ -3368,6 +3556,8 @@ export interface components {
             eol_date?: string | null;
             /** Description */
             description?: string | null;
+            /** Snmp Community */
+            snmp_community?: string | null;
         };
         /** SwitchRead */
         SwitchRead: {
@@ -3595,6 +3785,20 @@ export interface components {
             };
         };
         /**
+         * UplinkRef
+         * @description Link from another port of the same switch to a different switch.
+         */
+        UplinkRef: {
+            /** Local Port Number */
+            local_port_number: number;
+            /** Remote Switch Id */
+            remote_switch_id: number;
+            /** Remote Switch Name */
+            remote_switch_name: string;
+            /** Remote Port Number */
+            remote_port_number: number;
+        };
+        /**
          * UsageBucketRead
          * @description Generic dimension bucket. `key` is "YYYY-MM-DD" for day, the enum value
          *     for kind, the provider name otherwise.
@@ -3681,6 +3885,17 @@ export interface components {
             color?: string | null;
             /** Id */
             id: number;
+        };
+        /** VlanRef */
+        VlanRef: {
+            /** Id */
+            id: number;
+            /** Vlan Id */
+            vlan_id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color?: string | null;
         };
         /** VlanUpdate */
         VlanUpdate: {
@@ -5066,6 +5281,9 @@ export interface operations {
                 subnet_id?: number | null;
                 status?: components["schemas"]["IpStatus"] | null;
                 q?: string | null;
+                site_id?: number | null;
+                vlan_id?: number | null;
+                address?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -5081,7 +5299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_IpRead_"];
+                    "application/json": components["schemas"]["Page_IpListItem_"];
                 };
             };
             /** @description Validation Error */
@@ -5211,6 +5429,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ip_context_api_ips__ip_id__context_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpContext"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5568,6 +5817,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_PortRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    port_occupancy_of_switch_api_switches__switch_id__ports_occupancy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                switch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortOccupancy"][];
                 };
             };
             /** @description Validation Error */

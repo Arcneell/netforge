@@ -422,7 +422,23 @@
       "hostname": "Nom DNS ou label interne (ex. srv-app-01). Facultatif mais très utile pour retrouver l'IP plus tard.",
       "mac": "Adresse MAC de l'équipement. Formats acceptés : aa:bb:cc:dd:ee:ff, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff (Cisco).",
       "device": "Lien optionnel vers un équipement de l'inventaire. Permet de naviguer de l'IP vers sa fiche complète."
-    }
+    },
+    "panelLegend": "IP",
+    "notFound": "Cette adresse n'existe plus",
+    "panel": {
+      "machine": "Machine",
+      "updated": "Modifiée",
+      "path": "Chemin réseau",
+      "site": "Site",
+      "vlan": "VLAN",
+      "port": "Port du switch",
+      "uplink": "Uplink",
+      "notConnected": "Non branchée",
+      "portLine": "{switch} · port {n}",
+      "uplinkLine": "{switch} · port {n}",
+      "mode": "mode {mode}"
+    },
+    "editAction": "Modifier"
   },
   "device": {
     "label": "Équipement",

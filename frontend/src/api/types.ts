@@ -100,9 +100,16 @@ export type SubnetUtilization = S['SubnetUtilization']
 // IPs
 // ---------------------------------------------------------------------------
 export type Ip = S['IpRead']
-export type IpCreate = S['IpCreate']
-export type IpUpdate = S['IpUpdate']
+// `move_port_occupant` has a server default (false); keep it optional for callers.
+export type IpCreate = Omit<S['IpCreate'], 'move_port_occupant'> & { move_port_occupant?: boolean }
+export type IpUpdate = Omit<S['IpUpdate'], 'move_port_occupant'> & { move_port_occupant?: boolean }
 export type IpStatus = S['IpStatus']
+export type IpListItem = S['IpListItem']
+export type IpContext = S['IpContext']
+export type IpPortContext = S['IpPortContext']
+export type PortRef = S['PortRef']
+export type PortOccupancy = S['PortOccupancy']
+export type PortOccupant = S['PortOccupant']
 
 // ---------------------------------------------------------------------------
 // Devices

@@ -1,5 +1,5 @@
 import { request } from '@/api/client'
-import type { Page, PageParams, Port, PortUpdate, Vlan } from '@/api/types'
+import type { Page, PageParams, Port, PortOccupancy, PortUpdate, Vlan } from '@/api/types'
 
 export const portsApi = {
   /** Nested route — paginated; backend default page_size=50, max 200. */
@@ -9,6 +9,9 @@ export const portsApi = {
       url: `/switches/${switchId}/ports`,
       params,
     })
+  },
+  portOccupancy(switchId: number): Promise<PortOccupancy[]> {
+    return request<PortOccupancy[]>({ method: 'GET', url: `/switches/${switchId}/ports/occupancy` })
   },
   get(id: number): Promise<Port> {
     return request<Port>({ method: 'GET', url: `/ports/${id}` })
