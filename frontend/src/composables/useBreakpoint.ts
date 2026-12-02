@@ -5,7 +5,8 @@
  * when the first consumer's scope starts using it and removed when the last
  * consumer's scope is disposed. Entries are dropped at that point, so no state
  * survives between unrelated consumers (or test files). Falls back to `false`
- * when `window.matchMedia` is unavailable.
+ * when `window.matchMedia` is unavailable. Outside an effect scope the result
+ * is a non-reactive snapshot (no listener is kept).
  */
 import { getCurrentScope, onScopeDispose, readonly, ref, type Ref } from 'vue'
 
@@ -40,6 +41,17 @@ function acquire(query: string): Ref<boolean> {
   mql.addEventListener('change', onChange)
   entries.set(query, { matches, mql, onChange, consumers: 1 })
   return matches
+}
+
+/**
+ * TEST ONLY: removes every registered listener and clears the shared state, so
+ * a test that forgot to unmount cannot leak a stale `matchMedia` into the next.
+ */
+export function __resetBreakpointForTests(): void {
+  for (const entry of entries.values()) {
+    entry.mql.removeEventListener('change', entry.onChange)
+  }
+  entries.clear()
 }
 
 function release(query: string): void {

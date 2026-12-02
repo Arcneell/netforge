@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { mount } from '@vue/test-utils'
-import { useBreakpoint } from './useBreakpoint'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { __resetBreakpointForTests, useBreakpoint } from './useBreakpoint'
 
 type Listener = (e: { matches: boolean }) => void
 
@@ -47,7 +47,10 @@ function makeComp(out: { value?: ReturnType<typeof useBreakpoint> }) {
   })
 }
 
+enableAutoUnmount(afterEach)
+
 afterEach(() => {
+  __resetBreakpointForTests()
   vi.unstubAllGlobals()
 })
 
@@ -91,5 +94,19 @@ describe('useBreakpoint', () => {
     expect(out.value!.isMobile.value).toBe(false)
     expect(out.value!.isWide.value).toBe(false)
     w.unmount()
+  })
+
+  it('isolation: a test that never unmounts does not leak into the next (A)', () => {
+    stubMatchMedia({ [MOBILE]: true })
+    const out: { value?: ReturnType<typeof useBreakpoint> } = {}
+    mount(makeComp(out)) // deliberately not unmounted
+    expect(out.value!.isMobile.value).toBe(true)
+  })
+
+  it('isolation: next test sees its own stub (B)', () => {
+    stubMatchMedia({ [MOBILE]: false })
+    const out: { value?: ReturnType<typeof useBreakpoint> } = {}
+    mount(makeComp(out))
+    expect(out.value!.isMobile.value).toBe(false)
   })
 })
