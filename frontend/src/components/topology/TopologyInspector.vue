@@ -8,9 +8,10 @@ import { useManagementIp } from '@/composables/useManagementIp'
 import { useSpeedFormat } from './format'
 
 /**
- * The selection details panel. Pure presentation: everything it shows arrives
- * as props, every action leaves as an event — no API calls in here, so the
- * view stays the single owner of data and mutations.
+ * The selection details panel. Everything it shows arrives as props and its
+ * edit/delete/select actions leave as events, so the view owns the data and
+ * mutations. The one exception is the management IP button, which looks the
+ * address up and opens the shared IP panel (see `useManagementIp`).
  */
 const props = defineProps<{
   node: TopologyNodeData | null

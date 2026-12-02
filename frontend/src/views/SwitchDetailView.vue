@@ -13,6 +13,7 @@ import SwitchRackView from '@/components/SwitchRackView.vue'
 import PortTable from '@/components/PortTable.vue'
 import { fetchAllPages, portsApi, switchesApi, vlansApi } from '@/api'
 import type { Port, PortOccupancy, Switch, Vlan } from '@/api'
+import { useIpPanel } from '@/composables/useIpPanel'
 import { useManagementIp } from '@/composables/useManagementIp'
 import { useAuth } from '@/composables/useAuth'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
@@ -28,6 +29,7 @@ const sw = ref<Switch | null>(null)
 const ports = ref<Port[]>([])
 const occupancy = ref<PortOccupancy[]>([])
 const { openManagementIp } = useManagementIp()
+const { version: ipPanelVersion } = useIpPanel()
 const vlansById = ref<Map<number, Vlan>>(new Map())
 const loading = ref(true)
 // Persist tab choice so flipping between switches keeps the view the user
@@ -47,18 +49,16 @@ async function loadAll() {
   const seq = ++detailLoadSeq
   loading.value = true
   try {
-    const [s, p, v, occ] = await Promise.all([
+    const [s, p, v] = await Promise.all([
       switchesApi.get(id.value),
       // `fetchAllPages` walks past the server's 200-row page cap, so even a
       // stacked > 200-port frame or a large VLAN plan loads completely.
       fetchAllPages((params) => portsApi.listForSwitch(id.value, params)),
       fetchAllPages((params) => vlansApi.list(params)),
-      portsApi.portOccupancy(id.value),
     ])
     if (seq !== detailLoadSeq) return
     sw.value = s
     ports.value = p
-    occupancy.value = occ
     vlansById.value = new Map(v.map((vl) => [vl.id, vl]))
   } catch (err) {
     if (seq !== detailLoadSeq) return
@@ -69,8 +69,29 @@ async function loadAll() {
   }
 }
 
-onMounted(loadAll)
-watch(id, loadAll)
+// Optional enrichment of the port table: a failure leaves the column at "—"
+// instead of making the whole switch page unreachable.
+let occupancySeq = 0
+async function loadOccupancy() {
+  const seq = ++occupancySeq
+  try {
+    const occ = await portsApi.portOccupancy(id.value)
+    if (seq === occupancySeq) occupancy.value = occ
+  } catch {
+    if (seq === occupancySeq) occupancy.value = []
+  }
+}
+
+onMounted(() => {
+  void loadAll()
+  void loadOccupancy()
+})
+watch(id, () => {
+  void loadAll()
+  void loadOccupancy()
+})
+// A panel save can change which IP sits on a port.
+watch(ipPanelVersion, () => void loadOccupancy())
 
 const portStats = computed(() => {
   const used = ports.value.filter(
