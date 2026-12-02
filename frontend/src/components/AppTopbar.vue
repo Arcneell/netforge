@@ -68,9 +68,9 @@ async function onLogout() {
     >
       <ArrowLeft class="w-[18px] h-[18px]" aria-hidden="true" />
     </button>
-    <h1 class="md:hidden min-w-0 truncate text-base font-semibold tracking-[-0.01em]">
+    <p class="md:hidden min-w-0 truncate text-base font-semibold tracking-[-0.01em]">
       {{ pageTitle }}
-    </h1>
+    </p>
 
     <!-- Desktop search. A milled slot: recessed and square, looking like the
          field it opens so the shortcut is discoverable without a tour. -->

@@ -184,6 +184,9 @@
    `bg-surface`, `text-fg/60` etc. work in both themes without a `dark:` prefix.
    --------------------------------------------------------------------------- */
 :root {
+  /* Mobile tab bar height (incl. safe area). Shared by the bar itself, the
+     shell's bottom padding, sticky action bars and toasts. */
+  --nf-tabbar-h: calc(60px + env(safe-area-inset-bottom));
   /* Cabinet grey. Deliberately not off-white — the page is the painted panel,
      and the content sits on it as label stock. This is the one real risk in
      the palette: a mid-grey ground is heavier than the SaaS default, and it is

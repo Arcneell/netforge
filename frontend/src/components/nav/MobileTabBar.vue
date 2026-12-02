@@ -18,7 +18,7 @@ const cell =
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 z-30 flex bg-plate text-plate-fg border-t border-plate-border h-[calc(60px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)]"
+    class="fixed inset-x-0 bottom-0 z-30 flex bg-plate text-plate-fg border-t border-plate-border h-(--nf-tabbar-h) pb-[env(safe-area-inset-bottom)]"
     :aria-label="$t('nav.mobileTabs')"
   >
     <button

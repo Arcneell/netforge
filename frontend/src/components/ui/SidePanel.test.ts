@@ -57,7 +57,9 @@ function mountPanel(mobile = false, open = true) {
 
 function touch(el: Element, type: string, y: number) {
   const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [{ clientY: y }] })
+  Object.defineProperty(e, 'touches', {
+    value: type === 'touchend' || type === 'touchcancel' ? [] : [{ clientY: y }],
+  })
   Object.defineProperty(e, 'changedTouches', { value: [{ clientY: y }] })
   el.dispatchEvent(e)
 }
@@ -134,6 +136,15 @@ describe('SidePanel', () => {
     touch(handle, 'touchmove', 200)
     touch(handle, 'touchend', 200)
     expect(w.emitted('close')).toHaveLength(1)
+  })
+
+  it('touchcancel after a long drag does not close the sheet', () => {
+    const { w } = mountPanel(true)
+    const handle = document.body.querySelector('[data-testid="panel-handle"]')!
+    touch(handle, 'touchstart', 100)
+    touch(handle, 'touchmove', 200)
+    touch(handle, 'touchcancel', 200)
+    expect(w.emitted('close')).toBeUndefined()
   })
 
   it('locks body scroll while open', () => {

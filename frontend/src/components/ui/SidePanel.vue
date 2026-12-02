@@ -73,6 +73,11 @@ function onTouchEnd() {
   if (dy > SWIPE_CLOSE_PX) emit('close')
 }
 
+function onTouchCancel() {
+  startY = null
+  dragY.value = 0
+}
+
 const dragStyle = computed(() =>
   isMobile.value && dragY.value > 0 ? { transform: `translateY(${dragY.value}px)` } : undefined,
 )
@@ -111,7 +116,7 @@ const dragStyle = computed(() =>
             @touchstart.passive="onTouchStart"
             @touchmove.passive="onTouchMove"
             @touchend="onTouchEnd"
-            @touchcancel="onTouchEnd"
+            @touchcancel="onTouchCancel"
           >
             <div v-if="isMobile" class="flex justify-center pt-2" aria-hidden="true">
               <span class="block h-1 w-10 rounded-sm bg-plate-fg/30" />
