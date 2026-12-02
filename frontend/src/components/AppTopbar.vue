@@ -1,18 +1,30 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search, LogOut, ChevronDown, Menu } from '@lucide/vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Search, LogOut, ChevronDown, ArrowLeft } from '@lucide/vue'
 import { useAuth } from '@/composables/useAuth'
-import { useUiStore } from '@/stores/ui'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const { user, role, logout } = useAuth()
-const ui = useUiStore()
 const menuOpen = ref(false)
 
 defineEmits<{ (e: 'open-search'): void }>()
+
+// Plate header (< md): current page name, and a way back when there is a
+// previous entry in the history stack.
+const pageTitle = computed(() => {
+  const key = route.meta.titleKey
+  return key ? t(String(key)) : t('app.name')
+})
+const canGoBack = computed(() => {
+  void route.fullPath
+  return Boolean(window.history.state?.back)
+})
 
 const initials = computed(() => {
   const name = user.value?.display_name || user.value?.email || '?'
@@ -45,17 +57,20 @@ async function onLogout() {
   <!-- 52px, not 64: this is an instrument strip, and the height it doesn't take
        goes to the data below it. -->
   <header
-    class="h-13 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 border-b border-border bg-bg sticky top-0 z-20 shrink-0"
+    class="h-13 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 border-b border-plate-border md:border-border bg-plate text-plate-fg md:bg-bg md:text-fg sticky top-0 z-20 shrink-0"
   >
-    <!-- Mobile-only hamburger -->
     <button
+      v-if="canGoBack"
       type="button"
-      class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-panel"
-      :aria-label="t('common.menu')"
-      @click="ui.toggleMobileNav()"
+      class="md:hidden inline-flex items-center justify-center w-11 h-11 -ml-2 rounded-md text-plate-fg-muted hover:bg-plate-raised hover:text-plate-fg transition-colors duration-150 ease-panel"
+      :aria-label="t('common.back')"
+      @click="router.back()"
     >
-      <Menu class="w-[18px] h-[18px]" aria-hidden="true" />
+      <ArrowLeft class="w-[18px] h-[18px]" aria-hidden="true" />
     </button>
+    <h1 class="md:hidden min-w-0 truncate text-base font-semibold tracking-[-0.01em]">
+      {{ pageTitle }}
+    </h1>
 
     <!-- Desktop search. A milled slot: recessed and square, looking like the
          field it opens so the shortcut is discoverable without a tour. -->
@@ -74,7 +89,7 @@ async function onLogout() {
     <!-- Mobile search icon-only -->
     <button
       type="button"
-      class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-panel"
+      class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-plate-fg-muted hover:bg-plate-raised hover:text-plate-fg transition-colors duration-150 ease-panel"
       :aria-label="$t('common.search')"
       @click="$emit('open-search')"
     >
@@ -82,13 +97,16 @@ async function onLogout() {
     </button>
     <div class="flex-1" />
 
-    <LocaleSwitcher />
-    <ThemeToggle />
+    <!-- Under md these live in the "More" sheet. -->
+    <div class="hidden md:flex items-center gap-2 sm:gap-3">
+      <LocaleSwitcher />
+      <ThemeToggle />
+    </div>
 
     <div class="relative">
       <button
         type="button"
-        class="inline-flex items-center gap-2 h-8 pl-1 pr-1.5 rounded-md hover:bg-surface-hover transition-colors duration-150 ease-panel"
+        class="inline-flex items-center gap-2 h-11 md:h-8 pl-1 pr-1.5 rounded-md hover:bg-plate-raised md:hover:bg-surface-hover transition-colors duration-150 ease-panel"
         :aria-haspopup="true"
         :aria-expanded="menuOpen"
         @click="toggleMenu"
@@ -105,7 +123,7 @@ async function onLogout() {
         <span class="hidden md:inline text-sm font-medium text-fg max-w-40 truncate">
           {{ user?.display_name || user?.email || '—' }}
         </span>
-        <ChevronDown class="w-3.5 h-3.5 text-fg-subtle" aria-hidden="true" />
+        <ChevronDown class="w-3.5 h-3.5 text-plate-fg-muted md:text-fg-subtle" aria-hidden="true" />
       </button>
 
       <Transition
