@@ -105,19 +105,35 @@ describe('IpPanel view mode', () => {
     expect(text()).toContain('Not connected')
   })
 
-  it('hides Edit for viewers and shows it for admins', async () => {
+  const button = (name: string) =>
+    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === name)
+
+  it('hides Edit for viewers', async () => {
     vi.spyOn(ipsApi, 'context').mockResolvedValue(makeCtx())
     await mountPanel(false)
-    expect(text()).not.toContain('Edit')
-    document.body.innerHTML = ''
-    await mountPanel(true)
-    expect(text()).toContain('Edit')
+    expect(button('Edit')).toBeUndefined()
   })
 
-  it('shows not-found on 404', async () => {
-    vi.spyOn(ipsApi, 'context').mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'nope'))
+  it('shows Edit for admins', async () => {
+    vi.spyOn(ipsApi, 'context').mockResolvedValue(makeCtx())
     await mountPanel(true)
+    expect(button('Edit')).toBeDefined()
+  })
+
+  it('shows not-found on 404 and closes from the close button', async () => {
+    vi.spyOn(ipsApi, 'context').mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'nope'))
+    const router = await mountPanel(true)
     expect(text()).toContain('This address no longer exists')
-    expect(document.body.querySelector('[data-testid="ip-panel-not-found"]')).not.toBeNull()
+    button('Close')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.ip).toBeUndefined()
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('shows an alert on a non-404 error', async () => {
+    vi.spyOn(ipsApi, 'context').mockRejectedValue(new ApiError(500, 'UNKNOWN', 'boom'))
+    await mountPanel(true)
+    expect(document.body.querySelector('[role="alert"]')).not.toBeNull()
+    expect(document.body.querySelector('[data-testid="ip-panel-not-found"]')).toBeNull()
   })
 })
