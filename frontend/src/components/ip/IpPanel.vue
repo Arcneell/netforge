@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ApiError, ipsApi } from '@/api'
 import type { IpContext } from '@/api/types'
@@ -17,7 +18,8 @@ type Mode = 'view' | 'edit' | 'create'
 
 const { t } = useI18n()
 const auth = useAuthStore()
-const { ipId, createRequest, version, close } = useIpPanel()
+const route = useRoute()
+const { ipId, createRequest, version, close, cancelCreate } = useIpPanel()
 const formRef = ref<InstanceType<typeof IpEditForm> | null>(null)
 const createKey = ref(0)
 
@@ -65,6 +67,13 @@ watch(
     void load(id)
   },
   { immediate: true },
+)
+
+// The create sheet has no history entry of its own: leaving the page (link or
+// browser Back) must close it. Query-only changes (filters) keep it open.
+watch(
+  () => route.path,
+  () => cancelCreate(),
 )
 
 watch(createRequest, (req) => {
@@ -161,7 +170,7 @@ function onCancel(): void {
               <span class="nf-legend block">{{ t('ip.panel.vlan') }}</span>
               <VlanBadge :vlan="ctx.vlan" />
               <span v-if="firstMode" class="text-fg-muted">
-                {{ t('ip.panel.mode', { mode: firstMode }) }}
+                {{ t('ip.panel.mode', { mode: t(`port.modes.${firstMode}`) }) }}
               </span>
             </li>
             <template v-if="ctx.ports.length">

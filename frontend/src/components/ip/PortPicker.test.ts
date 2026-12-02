@@ -75,6 +75,35 @@ describe('PortPicker', () => {
     expect(w.emitted('update:move')![0]).toEqual([false])
   })
 
+  it('clears the port and move flag when the user changes the switch, not on prefill', async () => {
+    vi.spyOn(switchesApi, 'list').mockResolvedValue({
+      items: [
+        { id: 4, name: 'sw-a' },
+        { id: 5, name: 'sw-b' },
+      ],
+      total: 2,
+      page: 1,
+      page_size: 200,
+    } as never)
+    vi.spyOn(portsApi, 'portOccupancy').mockResolvedValue([occ({ port_id: 3, number: 3 })])
+    const w = mount(PortPicker, {
+      attachTo: document.body,
+      props: { modelValue: 3, ipLabel: '10.10.21.47', initialSwitchId: 4 },
+      global: { plugins: [createPinia(), i18n] },
+    })
+    await flushPromises()
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    expect(w.emitted('update:move')).toBeUndefined()
+    triggers()[0]!.click()
+    await flushPromises()
+    options()
+      .find((o) => o.textContent?.trim() === 'sw-b')!
+      .click()
+    await flushPromises()
+    expect(w.emitted('update:modelValue')![0]).toEqual([null])
+    expect(w.emitted('update:move')![0]).toEqual([false])
+  })
+
   it('asks for confirmation on an occupied port, then emits port + move', async () => {
     const w = setup()
     await flushPromises()

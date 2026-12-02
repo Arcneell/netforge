@@ -24,6 +24,7 @@ export function useIpPanel(): {
   openIp: (id: number) => Promise<void>
   openCreate: (req: IpCreateRequest) => Promise<void>
   close: () => Promise<void>
+  cancelCreate: () => void
   notifyChanged: () => void
 } {
   const route = useRoute()
@@ -31,8 +32,10 @@ export function useIpPanel(): {
   const panel = usePanelQuery('ip')
 
   async function openIp(id: number): Promise<void> {
-    createRequest.value = null
+    // Push first: clearing the request before ?ip= is set would close the sheet
+    // for a frame, then reopen it in view mode.
     await panel.open(id)
+    createRequest.value = null
   }
 
   async function openCreate(req: IpCreateRequest): Promise<void> {
@@ -49,6 +52,11 @@ export function useIpPanel(): {
     await panel.close()
   }
 
+  /** Drops the create request without touching the URL (the sheet has no history entry). */
+  function cancelCreate(): void {
+    createRequest.value = null
+  }
+
   function notifyChanged(): void {
     version.value++
   }
@@ -60,6 +68,7 @@ export function useIpPanel(): {
     openIp,
     openCreate,
     close,
+    cancelCreate,
     notifyChanged,
   }
 }

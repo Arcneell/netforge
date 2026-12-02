@@ -80,7 +80,13 @@ async function loadOccupancy(id: number): Promise<void> {
   }
 }
 
-watch(switchId, (id) => void loadOccupancy(id))
+watch(switchId, (id) => {
+  // The chosen port belongs to the previous switch: drop it (also covers a
+  // pending move). The prefill from `initialSwitchId` never goes through here.
+  emit('update:modelValue', null)
+  emit('update:move', false)
+  void loadOccupancy(id)
+})
 
 onMounted(async () => {
   try {

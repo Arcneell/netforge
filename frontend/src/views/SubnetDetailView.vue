@@ -72,6 +72,8 @@ const id = computed(() => Number(route.params.id))
 // between adjacent subnet detail pages quickly. Without this token, the
 // stale response from the previous subnet can overwrite the fresh view.
 let detailLoadSeq = 0
+// Subnet id whose page last loaded completely (see the catch in load()).
+let loadedId: number | null = null
 
 const MAX_PARENT_DEPTH = 8
 
@@ -142,10 +144,13 @@ async function load() {
         throw err
       }
     }
+    loadedId = id.value
   } catch (err) {
     if (seq !== detailLoadSeq) return
     notify(err)
-    router.replace('/subnets')
+    // A failed refresh (e.g. after a panel save) must not kick the user out of
+    // a page that is already showing; only a subnet that never loaded leaves.
+    if (!Object.is(loadedId, id.value)) router.replace('/subnets')
   } finally {
     if (seq === detailLoadSeq) loading.value = false
   }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, enableAutoUnmount, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { i18n } from '@/i18n'
+import { i18n, setLocale } from '@/i18n'
 import { ApiError, devicesApi, ipsApi, portsApi, subnetsApi, switchesApi } from '@/api'
 import type { IpContext } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
@@ -106,6 +106,18 @@ describe('IpPanel view mode', () => {
     expect(text()).toContain('Servers')
     expect(text()).toContain('sw-a · port 2')
     expect(text()).toContain('sw-core · port 1')
+  })
+
+  it('translates the port mode', async () => {
+    vi.spyOn(ipsApi, 'context').mockResolvedValue(makeCtx())
+    setLocale('fr')
+    try {
+      await mountPanel(false)
+      expect(text()).toContain('mode Accès')
+      expect(text()).not.toContain('mode access')
+    } finally {
+      setLocale('en')
+    }
   })
 
   it('shows "Not connected" without ports', async () => {
@@ -217,6 +229,46 @@ describe('IpPanel edit / create', () => {
     expect(document.body.querySelector('[data-testid="ip-edit-form"]')).toBeNull()
     expect(button('Save')).toBeUndefined()
     expect(button('Release')).toBeUndefined()
+  })
+
+  it('keeps the same dialog mounted when a created IP switches to view mode', async () => {
+    vi.spyOn(ipsApi, 'context').mockResolvedValue(makeCtx())
+    vi.spyOn(subnetsApi, 'nextFree').mockResolvedValue({ address: '10.10.21.47' })
+    await mountPanel(true)
+    await panel.openCreate({ subnetId: 3, address: null })
+    await flushPromises()
+    const dialog = document.body.querySelector('[role="dialog"]')
+    expect(dialog).not.toBeNull()
+    await panel.openIp(5)
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"]')).toBe(dialog)
+    expect(document.body.querySelector('[data-testid="ip-edit-form"]')).toBeNull()
+    expect(document.body.textContent).toContain('srv-app')
+  })
+
+  it('closes the create sheet on a path change and on Back, not on query changes', async () => {
+    vi.spyOn(ipsApi, 'context').mockResolvedValue(makeCtx())
+    vi.spyOn(subnetsApi, 'nextFree').mockResolvedValue({ address: '10.10.21.47' })
+    const router = await mountPanel(true)
+    await router.push('/subnets/1')
+    await panel.openCreate({ subnetId: 3, address: null })
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
+    await router.push({ path: '/subnets/1', query: { status: 'dhcp' } })
+    await flushPromises()
+    expect(panel.createRequest.value).not.toBeNull()
+    await router.push('/subnets/2')
+    await flushPromises()
+    expect(panel.createRequest.value).toBeNull()
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+
+    await panel.openCreate({ subnetId: 3, address: null })
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
+    router.back()
+    await flushPromises()
+    expect(panel.createRequest.value).toBeNull()
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
   })
 
   it('create mode renders the form with only Save / Cancel; Cancel closes', async () => {

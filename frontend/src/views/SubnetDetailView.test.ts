@@ -165,6 +165,19 @@ describe('SubnetDetailView', () => {
     expect(subnetsApi.ips).toHaveBeenCalledTimes(2)
   })
 
+  it('a failed reload after a panel save keeps the page and notifies', async () => {
+    const { wrapper, ui } = await mountView(SubnetDetailView, { admin: true })
+    await settle()
+    const router = wrapper.vm.$router
+    const replace = vi.spyOn(router, 'replace')
+    vi.mocked(subnetsApi.ips).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'))
+    panel(wrapper).notifyChanged()
+    await settle()
+    expect(replace).not.toHaveBeenCalled()
+    expect(ui.toasts.length).toBeGreaterThan(0)
+    expect(wrapper.text()).toContain('10.10.21.0/24')
+  })
+
   it('keeps the too-large notice and renders tabs without counts', async () => {
     vi.mocked(subnetsApi.ips).mockRejectedValue(new ApiError(400, 'SUBNET_TOO_LARGE', 'big'))
     const { wrapper } = await mountView(SubnetDetailView, { admin: true })

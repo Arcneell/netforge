@@ -178,7 +178,10 @@ async def ip_context(db: AsyncSession, ip: Ip) -> IpContext:
             port_mode=port.mode,
             room=None if room_id is None else RoomRef(id=room_id, code=room_code),
             via="ip" if port.connected_ip_id == ip.id else "device",
-            uplinks=[u for local_id, u in uplinks.get(port.switch_id, []) if local_id != port.id],
+            uplinks=sorted(
+                (u for local_id, u in uplinks.get(port.switch_id, []) if local_id != port.id),
+                key=lambda u: (u.local_port_number, u.remote_switch_name, u.remote_port_number),
+            ),
         )
         for port, switch_name, room_id, room_code in rows
     ]

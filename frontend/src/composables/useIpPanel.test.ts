@@ -52,6 +52,26 @@ describe('useIpPanel', () => {
     expect(api.createRequest.value).toBeNull()
   })
 
+  it('openIp keeps the request until ?ip= is set', async () => {
+    const { api, router } = await setup('/x')
+    await api.openCreate({ subnetId: null, address: null })
+    let seenDuringPush: unknown = 'unset'
+    router.beforeEach(() => {
+      seenDuringPush = api.createRequest.value
+    })
+    await api.openIp(7)
+    expect(seenDuringPush).not.toBeNull()
+    expect(api.createRequest.value).toBeNull()
+  })
+
+  it('cancelCreate drops the request and leaves the URL alone', async () => {
+    const { api, router } = await setup('/x?keep=1')
+    await api.openCreate({ subnetId: null, address: null })
+    api.cancelCreate()
+    expect(api.createRequest.value).toBeNull()
+    expect(router.currentRoute.value.query).toEqual({ keep: '1' })
+  })
+
   it('notifyChanged bumps version', async () => {
     const { api } = await setup('/x')
     const v = api.version.value

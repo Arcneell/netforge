@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { ipsApi } from '@/api'
+import { ApiError, ipsApi } from '@/api'
 import type { TopologyNodeData } from '@/api'
 import { i18n } from '@/i18n'
 import TopologyInspector from './TopologyInspector.vue'
@@ -10,11 +10,13 @@ import { inspectorLayoutClass } from './inspectorLayout'
 const openIp = vi.hoisted(() => vi.fn())
 vi.mock('@/composables/useIpPanel', () => ({ useIpPanel: () => ({ openIp }) }))
 const info = vi.hoisted(() => vi.fn())
-vi.mock('@/composables/useToast', () => ({ useToast: () => ({ info, error: vi.fn() }) }))
+const error = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useToast', () => ({ useToast: () => ({ info, error }) }))
 
 beforeEach(() => {
   openIp.mockReset()
   info.mockReset()
+  error.mockReset()
 })
 
 const sw = {
@@ -113,5 +115,34 @@ describe('inspector management IP', () => {
     await flushPromises()
     expect(openIp).not.toHaveBeenCalled()
     expect(info).toHaveBeenCalledWith(expect.stringContaining('10.0.0.1'))
+  })
+
+  it('does not call the API for a non-IPv4 address and toasts "no record"', async () => {
+    const list = vi.spyOn(ipsApi, 'list').mockClear()
+    const wrapper = mountInspector({
+      ...sw,
+      management_ip: '2001:db8::1/128',
+    } as unknown as TopologyNodeData)
+    await wrapper.get('button[data-test="management-ip"]').trigger('click')
+    await flushPromises()
+    expect(list).not.toHaveBeenCalled()
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('2001:db8::1'))
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('treats a 422 as "no record" and other errors as an error toast', async () => {
+    const list = vi
+      .spyOn(ipsApi, 'list')
+      .mockRejectedValueOnce(new ApiError(422, 'VALIDATION_ERROR', 'bad'))
+    const wrapper = mountInspector(swWithIp)
+    await wrapper.get('button[data-test="management-ip"]').trigger('click')
+    await flushPromises()
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('10.0.0.1'))
+    expect(error).not.toHaveBeenCalled()
+
+    list.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'boom'))
+    await wrapper.get('button[data-test="management-ip"]').trigger('click')
+    await flushPromises()
+    expect(error).toHaveBeenCalledTimes(1)
   })
 })

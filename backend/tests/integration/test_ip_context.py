@@ -119,6 +119,26 @@ async def test_context_of_ip_on_port(http: AsyncClient, seed: Seed) -> None:
     }]
 
 
+async def test_context_uplinks_are_ordered(http: AsyncClient, db: AsyncSession, seed: Seed) -> None:
+    # Extra links inserted in "wrong" order: sw-a:6 -> core:3 first, sw-a:5 -> core:4 second.
+    # Expected order: local port number, then remote switch name, then remote port.
+    extra = [Port(switch_id=seed.sw_a, number=n) for n in (5, 6)]
+    extra += [Port(switch_id=seed.sw_core, number=n) for n in (3, 4)]
+    db.add_all(extra)
+    await db.flush()
+    p5, p6, c3, c4 = (p.id for p in extra)
+    for a, b in ((p6, c3), (p5, c4)):
+        lo, hi = sorted([a, b])
+        db.add(Link(port_a_id=lo, port_b_id=hi, link_type=LinkType.fiber))
+    await db.commit()
+    body = (await http.get(f"/api/ips/{seed.ips['10.0.1.5']}/context")).json()
+    got = [
+        (u["local_port_number"], u["remote_switch_name"], u["remote_port_number"])
+        for u in body["ports"][0]["uplinks"]
+    ]
+    assert got == [(1, "sw-core", 1), (5, "sw-core", 4), (6, "sw-core", 3)]
+
+
 async def test_context_lists_ip_port_then_device_ports(http: AsyncClient, seed: Seed) -> None:
     # 10.0.1.5 plugged on sw-a:2 by IP; its device also sits on sw-a:3 (via
     # device).
