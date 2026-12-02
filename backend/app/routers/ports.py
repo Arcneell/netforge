@@ -9,9 +9,10 @@ from app.auth.dependencies import get_current_user, require_role
 from app.db import get_session as get_db
 from app.models.user import UserRole
 from app.schemas.common import Page, PageParams
-from app.schemas.port import PortRead, PortUpdate, TaggedVlanAdd
+from app.schemas.port import PortOccupancy, PortRead, PortUpdate, TaggedVlanAdd
 from app.schemas.vlan import VlanRead
 from app.services import ports as service
+from app.services.ip_connections import switch_port_occupancy
 
 # /api/switches/{switch_id}/ports — listing only
 nested_router = APIRouter(prefix="/switches", tags=["ports"])
@@ -34,6 +35,17 @@ async def list_ports_of_switch(
         page=page.page,
         page_size=page.page_size,
     )
+
+
+@nested_router.get(
+    "/{switch_id}/ports/occupancy",
+    response_model=list[PortOccupancy],
+    dependencies=[Depends(get_current_user)],
+)
+async def port_occupancy_of_switch(
+    switch_id: int, db: AsyncSession = Depends(get_db)
+) -> list[PortOccupancy]:
+    return await switch_port_occupancy(db, switch_id)
 
 
 # /api/ports/{port_id}  — detail, update, tagged-VLAN management

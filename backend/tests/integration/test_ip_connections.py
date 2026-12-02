@@ -7,20 +7,16 @@ from dataclasses import dataclass
 
 import pytest
 import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_user
-from app.db import get_session as get_db_session
-from app.main import app
 from app.models.core import Room, Site
 from app.models.device import Device, DeviceType
 from app.models.ip import Ip, IpStatus
 from app.models.port import Port
 from app.models.subnet import Subnet
 from app.models.switch import Switch
-from app.models.user import User, UserRole
 from app.models.vlan import Vlan
 from app.schemas.common import PageParams
 from app.services.ips import list_ips
@@ -116,21 +112,6 @@ async def test_address_exact(db: AsyncSession, seed: Seed) -> None:
 async def test_q_matches_mac(db: AsyncSession, seed: Seed) -> None:
     assert await _list(db, q="aa:bb") == ["10.0.1.5"]
     assert await _list(db, q="aa:bb:cc:00:00:05") == ["10.0.1.5"]
-
-
-@pytest_asyncio.fixture
-async def http(db: AsyncSession) -> AsyncIterator[AsyncClient]:
-    async def _db() -> AsyncIterator[AsyncSession]:
-        yield db
-
-    app.dependency_overrides[get_db_session] = _db
-    app.dependency_overrides[get_current_user] = lambda: User(
-        id=1, provider="github", subject="v", email="v@example.com",
-        display_name="V", role=UserRole.viewer,
-    )
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
-        yield c
-    app.dependency_overrides.clear()
 
 
 async def test_http_items_carry_cidr_and_port(http: AsyncClient, seed: Seed) -> None:

@@ -11,9 +11,9 @@ from app.auth.dependencies import get_current_user, require_role
 from app.db import get_session as get_db
 from app.models.user import UserRole
 from app.schemas.common import Page, PageParams
-from app.schemas.ip import IpCreate, IpListItem, IpRead, IpStatus, IpUpdate
+from app.schemas.ip import IpContext, IpCreate, IpListItem, IpRead, IpStatus, IpUpdate
 from app.services import ips as service
-from app.services.ip_connections import ports_for_ips
+from app.services.ip_connections import ip_context, ports_for_ips
 
 router = APIRouter(prefix="/ips", tags=["ips"])
 
@@ -62,6 +62,13 @@ async def list_ips(
 async def get_ip(ip_id: int, db: AsyncSession = Depends(get_db)) -> IpRead:
     ip = await service.get_ip(db, ip_id)
     return IpRead.model_validate(ip)
+
+
+@router.get(
+    "/{ip_id}/context", response_model=IpContext, dependencies=[Depends(get_current_user)]
+)
+async def get_ip_context(ip_id: int, db: AsyncSession = Depends(get_db)) -> IpContext:
+    return await ip_context(db, await service.get_ip(db, ip_id))
 
 
 @router.post(

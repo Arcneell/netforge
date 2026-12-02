@@ -28,6 +28,7 @@ from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
+from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -153,3 +154,26 @@ async def site_id(db: AsyncSession) -> int:
     await db.commit()
     await db.refresh(site)
     return site.id
+
+
+@pytest.fixture
+async def http(db: AsyncSession) -> AsyncIterator[AsyncClient]:
+    """HTTP client on the app bound to the integration session, as a viewer."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.auth.dependencies import get_current_user
+    from app.db import get_session as get_db_session
+    from app.main import app
+    from app.models.user import User, UserRole
+
+    async def _db() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    app.dependency_overrides[get_db_session] = _db
+    app.dependency_overrides[get_current_user] = lambda: User(
+        id=1, provider="github", subject="v", email="v@example.com",
+        display_name="V", role=UserRole.viewer,
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        yield c
+    app.dependency_overrides.clear()
