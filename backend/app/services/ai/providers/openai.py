@@ -49,16 +49,25 @@ def _translate_provider_error(exc: Exception, *, context: str) -> AIProviderErro
     return AIProviderError(f"{context}: {exc}")
 
 
+# `max_completion_tokens` also counts reasoning tokens on reasoning models, so
+# the answer budget is topped up to keep reasoning from eating it (otherwise
+# the call ends with `finish_reason=length`). Same value as the Gemini
+# provider's `GEMINI_PRO_THINKING_BUDGET`.
+OPENAI_REASONING_HEADROOM = 8192
+
+
 def _is_reasoning_model(model: str) -> bool:
     """GPT-5 and the o-series reject `max_tokens` and a custom `temperature`."""
     return model.startswith(("gpt-5", "o1", "o3", "o4"))
 
 
 def _sampling_kwargs(model: str, max_tokens: int, temperature: float) -> dict[str, Any]:
-    kwargs: dict[str, Any] = {"max_completion_tokens": max_tokens}
-    if not _is_reasoning_model(model):
-        kwargs["temperature"] = temperature
-    return kwargs
+    if _is_reasoning_model(model):
+        return {
+            "max_completion_tokens": max_tokens + OPENAI_REASONING_HEADROOM,
+            "reasoning_effort": "low",
+        }
+    return {"max_completion_tokens": max_tokens, "temperature": temperature}
 
 
 class OpenAIProvider:

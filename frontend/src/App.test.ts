@@ -67,9 +67,17 @@ describe('App retry re-runs the router guard (real router)', () => {
     const wrapper = mount(App, { global: { plugins: [pinia, i18n, router] } })
     await vi.waitFor(() => expect(useAuthStore().status).toBe('error'))
     expect(router.currentRoute.value.path).toBe('/subnets/new')
+    // Resolves once the forced re-navigation (and any guard redirect) has
+    // finished, lazy route components included — a fixed sleep was flaky in CI.
+    const settled = new Promise<void>((resolve) => {
+      const off = router.afterEach(() => {
+        off()
+        resolve()
+      })
+    })
     await wrapper.find('[data-test="auth-retry"]').trigger('click')
     await vi.waitFor(() => expect(useAuthStore().status).not.toBe('error'))
-    await new Promise((r) => setTimeout(r, 50)) // let the forced navigation settle
+    await settled
     await flushPromises()
     const path = router.currentRoute.value.path
     wrapper.unmount() // vue-router resets currentRoute on unmount

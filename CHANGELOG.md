@@ -8,6 +8,23 @@ Pin a released tag (e.g. `v0.1.0`) rather than `latest` — see
 
 ## [Unreleased]
 
+### Fixed
+- AI: OpenAI reasoning models (`gpt-5*`, `o1`, `o3`, `o4`) get 8192 extra
+  completion tokens and `reasoning_effort=low`, so reasoning no longer eats the
+  answer budget and ends the call with `finish_reason=length`.
+- Frontend: the topology page shows an error instead of the "no devices yet"
+  empty state when its load fails; a non-401 rejection of the AI chat stream
+  shows a translated message instead of a raw English one.
+- CI: release runs are serialized (`concurrency` group), so an older release can
+  no longer finish last and overwrite `latest`.
+
+### Documentation
+- `.env.example` documents `WEBHOOK_OUTBOX_SWEEP_ENABLED`; the deployment guide
+  documents the `restore.sh` environment variables (`COMPOSE_FILE`,
+  `SAFETY_DIR`, `SKIP_SAFETY_BACKUP`) and that backup rotation also deletes
+  pre-restore snapshots; the security guide describes the shipped
+  `RATE_LIMIT_STORE=redis` backend instead of calling it a future step.
+
 ## [0.1.0] - 2026-12-01
 
 Initial tracked baseline: IPAM/infra inventory (sites, rooms, racks,

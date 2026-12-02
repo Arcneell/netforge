@@ -134,6 +134,8 @@ const {
 // Guards against a slow response for a filter the user has already changed
 // landing after a fast one for the filter now selected.
 let loadSeq = 0
+// Set when the latest load failed, so a 500 is not shown as "no devices yet".
+const loadError = ref(false)
 
 async function loadGraph() {
   const seq = ++loadSeq
@@ -147,12 +149,14 @@ async function loadGraph() {
     })
     if (seq !== loadSeq) return
     graph.value = data
+    loadError.value = false
     // A node that dropped out of the new payload cannot stay selected.
     if (selectedId.value && !elementById.value.has(selectedId.value)) {
       selectedId.value = null
     }
   } catch (err) {
     if (seq !== loadSeq) return
+    loadError.value = true
     toastError(describe(err))
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -267,7 +271,10 @@ const elementById = computed(() => {
 })
 
 const isEmpty = computed(
-  () => !loading.value && !nodes.value.some((nd) => nd.kind === 'switch' || nd.kind === 'device'),
+  () =>
+    !loading.value &&
+    !loadError.value &&
+    !nodes.value.some((nd) => nd.kind === 'switch' || nd.kind === 'device'),
 )
 
 const selectedNode = computed(() =>
@@ -599,6 +606,14 @@ async function onLinkSaved() {
          on screen so the page does not blink between two similar views. -->
     <div v-if="loading && !graph" class="flex-1 min-h-0 p-4">
       <Skeleton class="h-full w-full rounded-lg" />
+    </div>
+
+    <div
+      v-else-if="loadError"
+      class="flex-1 min-h-0 grid place-items-center px-6 text-base text-fg-muted"
+      role="alert"
+    >
+      {{ t('errors.unknown') }}
     </div>
 
     <div v-else-if="isEmpty" class="flex-1 min-h-0 grid place-items-center">

@@ -33,7 +33,6 @@
     "success": "Succès",
     "back": "Retour",
     "refresh": "Rafraîchir",
-    "comingSoon": "Bientôt disponible",
     "all": "Tous",
     "none": "Aucun",
     "choose": "Choisir…",
@@ -1082,6 +1081,7 @@
     }
   },
   "ai": {
+    "streamRejected": "Le service IA a refusé la requête (HTTP {status}).",
     "suggestLinks": {
       "confidenceLabel": "Confiance",
       "cta": "Suggestions IA",
