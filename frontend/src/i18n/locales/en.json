@@ -99,6 +99,7 @@
   "nav": {
     "dashboard": "Overview",
     "prefixes": "Prefixes",
+    "ips": "IP addresses",
     "vlans": "VLANs",
     "switches": "Switches",
     "devices": "Devices",
@@ -429,6 +430,13 @@
     "range": {
       "free": "{n} free address | {n} free addresses",
       "reserve": "Reserve"
+    },
+    "page": {
+      "subtitle": "Every recorded address across all prefixes.",
+      "allStatuses": "All statuses",
+      "allPrefixes": "All prefixes",
+      "empty": "No IP address recorded yet.",
+      "prefix": "Prefix"
     },
     "reserveAction": "Reserve an IP",
     "notFound": "This address no longer exists",

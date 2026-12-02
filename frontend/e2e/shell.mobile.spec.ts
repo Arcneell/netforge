@@ -27,6 +27,13 @@ test.describe('mobile shell', () => {
     )
   })
 
+  test('IP addresses tab opens the global IP list', async ({ page }) => {
+    const tabs = page.getByRole('navigation', { name: 'Main navigation' })
+    await expect(tabs.getByRole('link')).toHaveText(['Prefixes', 'IP addresses', 'VLANs'])
+    await tabs.getByRole('link', { name: 'IP addresses' }).tap()
+    await expect(page).toHaveURL(/\/ips$/)
+  })
+
   test('More sheet lists the remaining destinations and closes on navigate', async ({ page }) => {
     await page
       .getByRole('navigation', { name: 'Main navigation' })

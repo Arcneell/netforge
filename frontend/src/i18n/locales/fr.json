@@ -99,6 +99,7 @@
   "nav": {
     "dashboard": "Vue d'ensemble",
     "prefixes": "Préfixes",
+    "ips": "Adresses IP",
     "vlans": "VLAN",
     "switches": "Commutateurs",
     "devices": "Équipements",
@@ -429,6 +430,13 @@
     "range": {
       "free": "{n} adresse libre | {n} adresses libres",
       "reserve": "Réserver"
+    },
+    "page": {
+      "subtitle": "Toutes les adresses enregistrées, tous préfixes confondus.",
+      "allStatuses": "Tous les statuts",
+      "allPrefixes": "Tous les préfixes",
+      "empty": "Aucune adresse IP enregistrée pour l'instant.",
+      "prefix": "Préfixe"
     },
     "reserveAction": "Réserver une IP",
     "notFound": "Cette adresse n'existe plus",

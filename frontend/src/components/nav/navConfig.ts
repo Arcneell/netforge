@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import {
   Database,
+  Hash,
   LayoutGrid,
   Network,
   Tags,
@@ -39,6 +40,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     legendKey: 'nav.sections.ipam',
     items: [
       { to: '/subnets', icon: Network, labelKey: 'nav.prefixes', mobilePrimary: true },
+      { to: '/ips', icon: Hash, labelKey: 'nav.ips', mobilePrimary: true },
       { to: '/vlans', icon: Tags, labelKey: 'nav.vlans', mobilePrimary: true },
     ],
   },
