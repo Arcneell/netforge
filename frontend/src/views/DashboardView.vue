@@ -119,7 +119,7 @@ onMounted(load)
 const cards = computed(() => [
   {
     key: 'subnets',
-    labelKey: 'nav.subnets',
+    labelKey: 'nav.prefixes',
     icon: Network,
     to: '/subnets',
     value: counts.value.subnets,

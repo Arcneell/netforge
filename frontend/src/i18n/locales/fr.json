@@ -99,7 +99,7 @@
   },
   "nav": {
     "dashboard": "Vue d'ensemble",
-    "subnets": "Sous-réseaux",
+    "prefixes": "Préfixes",
     "vlans": "VLAN",
     "switches": "Commutateurs",
     "devices": "Équipements",
@@ -119,8 +119,9 @@
     "collapseSidebar": "Réduire la barre latérale",
     "workspaceSections": "Sections",
     "sections": {
-      "network": "Réseau",
-      "administration": "Administration"
+      "ipam": "IPAM",
+      "infrastructure": "Infrastructure",
+      "tools": "Outils"
     }
   },
   "workspace": {

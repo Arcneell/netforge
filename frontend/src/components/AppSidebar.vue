@@ -1,77 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import {
-  Database,
-  LayoutGrid,
-  Network,
-  Tags,
-  Router as RouterIcon,
-  Server,
-  Share2,
-  Settings,
-  Sparkles,
-  X,
-} from '@lucide/vue'
+import { X } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
 import { useUiStore } from '@/stores/ui'
 import { useAuth } from '@/composables/useAuth'
 import { prefetchRoute, prefetchRoutesWhenIdle } from '@/composables/useRoutePrefetch'
 import BrandMark from '@/components/BrandMark.vue'
-
-interface NavItem {
-  to: string
-  icon: typeof LayoutGrid
-  labelKey: string
-  adminOnly?: boolean
-  /** Small trailing tag, e.g. to flag a section that is being rebuilt. */
-  badgeKey?: string
-}
-
-interface NavGroup {
-  /** Legend above the group. Names what kind of thing lives in it. */
-  legendKey: string
-  items: NavItem[]
-}
-
-// Two groups, because there are genuinely two kinds of entry here: things the
-// network *is* (records you look up all day) and tools that act on them. The
-// legends aren't decoration — they tell you which half you're in before you
-// read a single label. Six inventory entries stay one click away; everything
-// administrative collapses into the three workspaces, which carry their own
-// tabs.
-const groups: NavGroup[] = [
-  {
-    legendKey: 'nav.sections.network',
-    items: [
-      { to: '/', icon: LayoutGrid, labelKey: 'nav.dashboard' },
-      { to: '/subnets', icon: Network, labelKey: 'nav.subnets' },
-      { to: '/vlans', icon: Tags, labelKey: 'nav.vlans' },
-      { to: '/switches', icon: RouterIcon, labelKey: 'nav.switches' },
-      { to: '/devices', icon: Server, labelKey: 'nav.devices' },
-      { to: '/topology', icon: Share2, labelKey: 'nav.topology' },
-    ],
-  },
-  {
-    legendKey: 'nav.sections.administration',
-    items: [
-      { to: '/assistant', icon: Sparkles, labelKey: 'nav.assistant', adminOnly: true },
-      { to: '/data', icon: Database, labelKey: 'nav.data', adminOnly: true },
-      { to: '/settings', icon: Settings, labelKey: 'nav.settings', adminOnly: true },
-    ],
-  },
-]
+import { visibleNavGroups } from '@/components/nav/navConfig'
 
 const ui = useUiStore()
 const { sidebarCollapsed, mobileNavOpen } = storeToRefs(ui)
 const { isAdmin } = useAuth()
 const route = useRoute()
 
-const visibleGroups = computed(() =>
-  groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => !i.adminOnly || isAdmin.value) }))
-    .filter((g) => g.items.length > 0),
-)
+const visibleGroups = computed(() => visibleNavGroups(isAdmin.value))
 
 // Labels are hidden on the desktop rail when collapsed, but the mobile drawer
 // is always full width — it slides in over the content and has room.
@@ -151,19 +94,19 @@ watch(
     </div>
 
     <nav class="flex-1 overflow-y-auto overflow-x-hidden pb-4">
-      <div v-for="(group, gi) in visibleGroups" :key="group.legendKey">
+      <div v-for="(group, gi) in visibleGroups" :key="group.legendKey ?? 'lead'">
         <!-- Legend, or a bare hairline once the rail is collapsed and there is
              no room to name the group. The first group needs neither: the
              brand above it already closes off the top. -->
         <p
-          v-if="showLabels"
+          v-if="showLabels && group.legendKey"
           class="nf-legend text-plate-fg-muted px-4 pt-5 pb-2"
           :class="gi === 0 ? 'md:pt-3' : ''"
         >
           {{ $t(group.legendKey) }}
         </p>
         <hr
-          v-else-if="gi > 0"
+          v-else-if="!showLabels && gi > 0"
           class="hidden md:block border-plate-border mx-3 my-3"
           aria-hidden="true"
         />
@@ -202,12 +145,6 @@ watch(
                   aria-hidden="true"
                 />
                 <span v-if="showLabels" class="truncate">{{ $t(item.labelKey) }}</span>
-                <span
-                  v-if="item.badgeKey && showLabels"
-                  class="ml-auto nf-legend text-[0.625rem] text-warning"
-                >
-                  {{ $t(item.badgeKey) }}
-                </span>
               </a>
             </RouterLink>
           </li>
