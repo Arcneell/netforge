@@ -438,7 +438,27 @@
       "uplinkLine": "{switch} · port {n}",
       "mode": "mode {mode}"
     },
-    "editAction": "Modifier"
+    "editAction": "Modifier",
+    "form": {
+      "prefix": "Préfixe",
+      "selectPrefix": "Choisir un préfixe",
+      "connectedTo": "Branchée sur",
+      "switch": "Switch",
+      "port": "Port",
+      "selectSwitch": "Choisir un switch",
+      "selectPort": "Choisir un port",
+      "portFree": "port {n}",
+      "portOccupied": "port {n} — occupé par {who}",
+      "unplug": "Débrancher",
+      "moveTitle": "Débrancher {occupant} et brancher {ip} ?",
+      "moveConfirm": "Débrancher et brancher",
+      "release": "Libérer",
+      "releaseTitle": "Libérer {address} ?",
+      "releaseMessage": "La fiche est supprimée.",
+      "subnetFull": "Plus d'adresse libre dans ce préfixe.",
+      "duplicate": "Cette adresse est déjà enregistrée.",
+      "notInSubnet": "Cette adresse n'est pas dans le préfixe."
+    }
   },
   "device": {
     "label": "Équipement",

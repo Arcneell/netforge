@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, ipsApi } from '@/api'
 import type { IpContext } from '@/api/types'
+import IpEditForm from '@/components/ip/IpEditForm.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import SidePanel from '@/components/ui/SidePanel.vue'
@@ -17,6 +18,8 @@ type Mode = 'view' | 'edit' | 'create'
 const { t } = useI18n()
 const auth = useAuthStore()
 const { ipId, createRequest, version, close } = useIpPanel()
+const formRef = ref<InstanceType<typeof IpEditForm> | null>(null)
+const createKey = ref(0)
 
 const mode = ref<Mode>('view')
 const ctx = ref<IpContext | null>(null)
@@ -65,10 +68,15 @@ watch(
 )
 
 watch(createRequest, (req) => {
-  if (req) mode.value = 'create'
+  if (req) {
+    mode.value = 'create'
+    createKey.value++
+  }
 })
 
-const title = computed(() => ctx.value?.ip.address ?? t('ip.label'))
+const title = computed(() =>
+  mode.value === 'create' ? t('ip.new') : (ctx.value?.ip.address ?? t('ip.label')),
+)
 
 const statusTone = { assigned: 'success', reserved: 'warning', dhcp: 'primary' } as const
 
@@ -77,6 +85,11 @@ const room = computed(() => ctx.value?.ports.find((p) => p.room)?.room ?? null)
 
 function onEdit(): void {
   mode.value = 'edit'
+}
+
+function onCancel(): void {
+  if (mode.value === 'create') void close()
+  else mode.value = 'view'
 }
 </script>
 
@@ -96,6 +109,14 @@ function onEdit(): void {
       </div>
 
       <p v-else-if="failed" class="py-6 text-danger" role="alert">{{ t('common.error') }}</p>
+
+      <IpEditForm
+        v-else-if="ctx && mode === 'edit' && auth.isAdmin"
+        ref="formRef"
+        mode="edit"
+        :ctx="ctx"
+        @saved="mode = 'view'"
+      />
 
       <template v-else-if="ctx">
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -171,8 +192,30 @@ function onEdit(): void {
       </template>
     </template>
 
+    <IpEditForm
+      v-else-if="mode === 'create' && auth.isAdmin"
+      :key="createKey"
+      ref="formRef"
+      mode="create"
+      :request="createRequest"
+    />
+
     <template v-if="auth.isAdmin && ctx && mode === 'view' && !notFound" #footer>
       <Button variant="secondary" @click="onEdit">{{ t('ip.editAction') }}</Button>
+    </template>
+    <template v-else-if="auth.isAdmin && (mode === 'create' || (mode === 'edit' && ctx))" #footer>
+      <Button :disabled="!formRef?.canSave" :loading="formRef?.saving" @click="formRef?.submit()">
+        {{ t('common.save') }}
+      </Button>
+      <Button
+        v-if="mode === 'edit'"
+        variant="danger"
+        :disabled="formRef?.saving"
+        @click="formRef?.askRelease()"
+      >
+        {{ t('ip.form.release') }}
+      </Button>
+      <Button variant="secondary" @click="onCancel">{{ t('common.cancel') }}</Button>
     </template>
   </SidePanel>
 </template>

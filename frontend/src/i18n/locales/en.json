@@ -438,7 +438,27 @@
       "uplinkLine": "{switch} · port {n}",
       "mode": "mode {mode}"
     },
-    "editAction": "Edit"
+    "editAction": "Edit",
+    "form": {
+      "prefix": "Prefix",
+      "selectPrefix": "Choose a prefix",
+      "connectedTo": "Connected to",
+      "switch": "Switch",
+      "port": "Port",
+      "selectSwitch": "Choose a switch",
+      "selectPort": "Choose a port",
+      "portFree": "port {n}",
+      "portOccupied": "port {n} — occupied by {who}",
+      "unplug": "Unplug",
+      "moveTitle": "Unplug {occupant} and plug {ip}?",
+      "moveConfirm": "Unplug and plug",
+      "release": "Release",
+      "releaseTitle": "Release {address}?",
+      "releaseMessage": "The record is deleted.",
+      "subnetFull": "No free address left in this prefix.",
+      "duplicate": "This address is already recorded.",
+      "notInSubnet": "This address is not in the prefix."
+    }
   },
   "device": {
     "label": "Device",
