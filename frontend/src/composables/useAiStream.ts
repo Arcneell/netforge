@@ -1,5 +1,6 @@
 import { getCurrentScope, onScopeDispose } from 'vue'
 import { ApiError, aiApi, type QueryHistoryTurn } from '@/api'
+import { i18n } from '@/i18n'
 
 /**
  * Per-stream cancellation token. Each `send()` captures a fresh
@@ -151,7 +152,7 @@ export function useAiStream() {
     }
     if (cancelToken.v) return outcome
     if (!resp.ok || !resp.body) {
-      throw new Error(`stream rejected: HTTP ${resp.status}`)
+      throw new Error(i18n.global.t('ai.streamRejected', { status: resp.status }))
     }
     const reader = resp.body.getReader()
     activeReader = reader

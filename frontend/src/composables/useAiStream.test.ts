@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { registerApiHooks } from '@/api/client'
+import { i18n } from '@/i18n'
 import { useAiStream } from './useAiStream'
 
 const onUnauthorized = vi.fn()
@@ -34,6 +35,17 @@ describe('useAiStream', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
     expect(outcome.completed).toBe(false)
     expect(onDelta).not.toHaveBeenCalled()
+  })
+
+  it('a non-401 HTTP rejection throws a translated message', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 500 })))
+    const { beginStream, streamAnswer } = useAiStream()
+    const token = beginStream()
+    await expect(streamAnswer(request(token), vi.fn())).rejects.toThrow(
+      i18n.global.t('ai.streamRejected', { status: 500 }),
+    )
+    expect(i18n.global.t('ai.streamRejected', { status: 500 })).toContain('500')
+    expect(onUnauthorized).not.toHaveBeenCalled()
   })
 
   it('aborting before response cancels fetch (signal passed through, no state update)', async () => {

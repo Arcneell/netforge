@@ -33,7 +33,6 @@
     "success": "Success",
     "back": "Back",
     "refresh": "Refresh",
-    "comingSoon": "Coming soon",
     "all": "All",
     "none": "None",
     "choose": "Choose…",
@@ -1082,6 +1081,7 @@
     }
   },
   "ai": {
+    "streamRejected": "The AI service rejected the request (HTTP {status}).",
     "suggestLinks": {
       "confidenceLabel": "Confidence",
       "cta": "AI suggestions",
