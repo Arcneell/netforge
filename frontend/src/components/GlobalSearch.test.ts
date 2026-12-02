@@ -6,6 +6,9 @@ import { searchApi } from '@/api'
 import { deferred, settle } from '@/test/viewHarness'
 import GlobalSearch from './GlobalSearch.vue'
 
+const openIp = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useIpPanel', () => ({ useIpPanel: () => ({ openIp }) }))
+
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
   searchApi: { search: vi.fn() },
@@ -16,7 +19,10 @@ const DEBOUNCE_MS = 260
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-beforeEach(() => search.mockReset())
+beforeEach(() => {
+  search.mockReset()
+  openIp.mockReset()
+})
 afterEach(() => vi.unstubAllGlobals())
 
 describe('GlobalSearch', () => {
@@ -48,5 +54,29 @@ describe('GlobalSearch', () => {
     expect(wrapper.text()).not.toContain('core-sw')
     // And the "Loading…" placeholder must not be stuck on.
     expect(wrapper.text()).toContain(i18n.global.t('common.searchHint'))
+  })
+
+  it('opens the IP panel for an ip result, without navigating', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const push = vi.spyOn(router, 'push')
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    search.mockResolvedValueOnce({
+      results: [{ type: 'ip', id: 42, label: '10.0.0.5', parent_id: 7 }],
+    })
+    await wrapper.find('input').setValue('10.0.0')
+    await wait(DEBOUNCE_MS)
+    await settle()
+
+    await wrapper.find('[role="option"]').trigger('click')
+
+    expect(openIp).toHaveBeenCalledWith(42)
+    expect(push).not.toHaveBeenCalled()
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })

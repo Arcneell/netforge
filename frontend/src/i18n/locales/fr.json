@@ -99,6 +99,7 @@
   "nav": {
     "dashboard": "Vue d'ensemble",
     "prefixes": "Préfixes",
+    "ips": "Adresses IP",
     "vlans": "VLAN",
     "switches": "Commutateurs",
     "devices": "Équipements",
@@ -341,6 +342,7 @@
     "nextFree": "Prochaine IP libre",
     "nextFreeFound": "Prochaine adresse libre : {address}",
     "nextFreeNone": "Aucune adresse libre dans ce sous-réseau.",
+    "dhcpDisabled": "désactivé",
     "tooLargeTitle": "Bloc trop grand pour la vue détaillée",
     "tooLargeBody": "{cidr} contient plus de 4096 adresses. NetForge ne peut pas afficher chaque IP individuellement, mais le taux de remplissage ci-dessus reste exact et toutes les opérations de plus haut niveau restent disponibles.",
     "tooLargeHint": {
@@ -412,9 +414,6 @@
       "dhcp": "DHCP",
       "free": "Libre"
     },
-    "statusFilter": {
-      "all": "Tous les statuts"
-    },
     "searchPlaceholder": "Filtrer IP, hôte, MAC…",
     "help": {
       "address": "Adresse IPv4 à attribuer. Doit appartenir à ce sous-réseau et être encore libre. Non modifiable après création.",
@@ -422,6 +421,59 @@
       "hostname": "Nom DNS ou label interne (ex. srv-app-01). Facultatif mais très utile pour retrouver l'IP plus tard.",
       "mac": "Adresse MAC de l'équipement. Formats acceptés : aa:bb:cc:dd:ee:ff, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff (Cisco).",
       "device": "Lien optionnel vers un équipement de l'inventaire. Permet de naviguer de l'IP vers sa fiche complète."
+    },
+    "panelLegend": "IP",
+    "tabs": {
+      "label": "Filtrer par statut",
+      "all": "Toutes"
+    },
+    "range": {
+      "free": "{n} adresse libre | {n} adresses libres",
+      "reserve": "Réserver"
+    },
+    "page": {
+      "subtitle": "Toutes les adresses enregistrées, tous préfixes confondus.",
+      "allStatuses": "Tous les statuts",
+      "allPrefixes": "Tous les préfixes",
+      "empty": "Aucune adresse IP enregistrée pour l'instant.",
+      "prefix": "Préfixe"
+    },
+    "reserveAction": "Réserver une IP",
+    "noRecordFor": "Aucune fiche IP pour {address}",
+    "notFound": "Cette adresse n'existe plus",
+    "panel": {
+      "machine": "Machine",
+      "updated": "Modifiée",
+      "path": "Chemin réseau",
+      "site": "Site",
+      "vlan": "VLAN",
+      "port": "Port du switch",
+      "uplink": "Uplink",
+      "notConnected": "Non branchée",
+      "portLine": "{switch} · port {n}",
+      "uplinkLine": "{switch} · port {n}",
+      "mode": "mode {mode}"
+    },
+    "editAction": "Modifier",
+    "form": {
+      "prefix": "Préfixe",
+      "selectPrefix": "Choisir un préfixe",
+      "connectedTo": "Branchée sur",
+      "switch": "Switch",
+      "port": "Port",
+      "selectSwitch": "Choisir un switch",
+      "selectPort": "Choisir un port",
+      "portFree": "port {n}",
+      "portOccupied": "port {n} — occupé par {who}",
+      "unplug": "Débrancher",
+      "moveTitle": "Débrancher {occupant} et brancher {ip} ?",
+      "moveConfirm": "Débrancher et brancher",
+      "release": "Libérer",
+      "releaseTitle": "Libérer {address} ?",
+      "releaseMessage": "La fiche est supprimée.",
+      "subnetFull": "Plus d'adresse libre dans ce préfixe.",
+      "duplicate": "Cette adresse est déjà enregistrée.",
+      "notInSubnet": "Cette adresse n'est pas dans le préfixe."
     }
   },
   "device": {
@@ -551,6 +603,7 @@
       "nativeVlan": "VLAN natif",
       "taggedVlans": "VLAN tagués",
       "adminStatus": "Statut admin",
+      "occupant": "Branchée sur",
       "connectedDevice": "Équipement connecté",
       "connectedIp": "IP connectée",
       "notes": "Notes"

@@ -32,7 +32,7 @@ def _rows(rows: list) -> MagicMock:
 
 
 def _mock_db(
-    ips: list[Ip] | None = None,
+    ip_join_rows: list[tuple[Ip, str | None]] | None = None,
     devices: list[Device] | None = None,
     switches: list[Switch] | None = None,
     port_join_rows: list[tuple[Port, Switch]] | None = None,
@@ -46,7 +46,7 @@ def _mock_db(
     db = AsyncMock()
     db.execute = AsyncMock(
         side_effect=[
-            _scalars(ips or []),
+            _rows(ip_join_rows or []),
             _scalars(devices or []),
             _scalars(switches or []),
             _rows(port_join_rows or []),
@@ -106,10 +106,13 @@ async def test_search_does_not_crash_on_metacharacter_query() -> None:
 @pytest.mark.asyncio
 async def test_search_ip_match_includes_hostname_in_context() -> None:
     db = _mock_db(
-        ips=[
-            Ip(
-                id=42, subnet_id=1, address="10.0.30.5",
-                status=IpStatus.assigned, hostname="srv-ad-01",
+        ip_join_rows=[
+            (
+                Ip(
+                    id=42, subnet_id=1, address="10.0.30.5",
+                    status=IpStatus.assigned, hostname="srv-ad-01",
+                ),
+                "10.0.30.0/24",
             )
         ]
     )
@@ -120,6 +123,25 @@ async def test_search_ip_match_includes_hostname_in_context() -> None:
     assert r.id == 42
     assert r.label == "10.0.30.5"
     assert "srv-ad-01" in (r.context or "")
+
+
+@pytest.mark.asyncio
+async def test_search_ip_context_is_hostname_mac_subnet_cidr() -> None:
+    ip = Ip(
+        id=42, subnet_id=1, address="10.0.30.5", status=IpStatus.assigned,
+        hostname="srv-ad-01", mac="aa:bb:cc:dd:ee:ff",
+    )
+    db = _mock_db(ip_join_rows=[(ip, "10.0.30.0/24")])
+    results = await service.search(db, "srv-ad")
+    assert results[0].context == "srv-ad-01 / aa:bb:cc:dd:ee:ff / 10.0.30.0/24"
+
+
+@pytest.mark.asyncio
+async def test_search_ip_context_skips_empty_bits() -> None:
+    ip = Ip(id=43, subnet_id=1, address="10.0.30.6", status=IpStatus.assigned)
+    db = _mock_db(ip_join_rows=[(ip, "10.0.30.0/24")])
+    results = await service.search(db, "10.0.30.6")
+    assert results[0].context == "10.0.30.0/24"
 
 
 @pytest.mark.asyncio
@@ -159,13 +181,22 @@ async def test_search_port_match_renders_switch_qualified_label() -> None:
     assert results[0].type == "port"
     assert results[0].id == 712
     assert results[0].label == "SW-SRV-01 / port 14"
-    assert results[0].context == "Bureau compta 3"
+    assert results[0].context == "SW-SRV-01 · Bureau compta 3"
+
+
+@pytest.mark.asyncio
+async def test_search_port_context_is_switch_name_when_no_label() -> None:
+    sw = Switch(id=3, name="SW-SRV-01", port_count=48)
+    port = Port(id=713, switch_id=3, number=15, label=None)
+    db = _mock_db(port_join_rows=[(port, sw)])
+    results = await service.search(db, "15")
+    assert results[0].context == "SW-SRV-01"
 
 
 @pytest.mark.asyncio
 async def test_search_returns_all_categories_when_multiple_match() -> None:
     db = _mock_db(
-        ips=[Ip(id=1, subnet_id=1, address="10.0.30.5", status=IpStatus.assigned, hostname="x")],
+        ip_join_rows=[(Ip(id=1, subnet_id=1, address="10.0.30.5", status=IpStatus.assigned, hostname="x"), "10.0.30.0/24")],
         devices=[Device(id=2, name="x", type=DeviceType.server)],
         switches=[Switch(id=3, name="x", port_count=24)],
         port_join_rows=[(Port(id=4, switch_id=3, number=1, label="x"), Switch(id=3, name="SW-A", port_count=24))],

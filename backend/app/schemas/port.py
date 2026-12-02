@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -55,3 +56,18 @@ class PortRead(PortBase):
 
 class TaggedVlanAdd(BaseModel):
     vlan_id: int = Field(gt=0)
+
+
+class PortOccupant(BaseModel):
+    kind: Literal["ip", "device"]
+    id: int
+    label: str
+
+
+class PortOccupancy(BaseModel):
+    port_id: int
+    number: int
+    label: str | None = None
+    mode: PortMode
+    admin_status: PortAdminStatus
+    occupant: PortOccupant | None = None

@@ -99,6 +99,7 @@
   "nav": {
     "dashboard": "Overview",
     "prefixes": "Prefixes",
+    "ips": "IP addresses",
     "vlans": "VLANs",
     "switches": "Switches",
     "devices": "Devices",
@@ -341,6 +342,7 @@
     "nextFree": "Next free IP",
     "nextFreeFound": "Next free address: {address}",
     "nextFreeNone": "No free address left in this subnet.",
+    "dhcpDisabled": "disabled",
     "tooLargeTitle": "Block too large for per-address view",
     "tooLargeBody": "{cidr} contains more than 4096 addresses. NetForge can't render each IP individually, but the fill rate above stays accurate and every higher-level operation still works.",
     "tooLargeHint": {
@@ -412,9 +414,6 @@
       "dhcp": "DHCP",
       "free": "Free"
     },
-    "statusFilter": {
-      "all": "All statuses"
-    },
     "searchPlaceholder": "Filter IP, host, MAC…",
     "help": {
       "address": "IPv4 address to assign. Must belong to this subnet and not already be in use. Immutable after creation.",
@@ -422,6 +421,59 @@
       "hostname": "DNS name or internal label (e.g. srv-app-01). Optional but very helpful to find the IP later.",
       "mac": "MAC of the device using this IP. Accepted formats: aa:bb:cc:dd:ee:ff, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff (Cisco).",
       "device": "Optional link to a device in the inventory. Lets you jump from the IP to its full record."
+    },
+    "panelLegend": "IP",
+    "tabs": {
+      "label": "Filter by status",
+      "all": "All"
+    },
+    "range": {
+      "free": "{n} free address | {n} free addresses",
+      "reserve": "Reserve"
+    },
+    "page": {
+      "subtitle": "Every recorded address across all prefixes.",
+      "allStatuses": "All statuses",
+      "allPrefixes": "All prefixes",
+      "empty": "No IP address recorded yet.",
+      "prefix": "Prefix"
+    },
+    "reserveAction": "Reserve an IP",
+    "noRecordFor": "No IP record for {address}",
+    "notFound": "This address no longer exists",
+    "panel": {
+      "machine": "Machine",
+      "updated": "Updated",
+      "path": "Network path",
+      "site": "Site",
+      "vlan": "VLAN",
+      "port": "Switch port",
+      "uplink": "Uplink",
+      "notConnected": "Not connected",
+      "portLine": "{switch} · port {n}",
+      "uplinkLine": "{switch} · port {n}",
+      "mode": "mode {mode}"
+    },
+    "editAction": "Edit",
+    "form": {
+      "prefix": "Prefix",
+      "selectPrefix": "Choose a prefix",
+      "connectedTo": "Connected to",
+      "switch": "Switch",
+      "port": "Port",
+      "selectSwitch": "Choose a switch",
+      "selectPort": "Choose a port",
+      "portFree": "port {n}",
+      "portOccupied": "port {n} — occupied by {who}",
+      "unplug": "Unplug",
+      "moveTitle": "Unplug {occupant} and plug {ip}?",
+      "moveConfirm": "Unplug and plug",
+      "release": "Release",
+      "releaseTitle": "Release {address}?",
+      "releaseMessage": "The record is deleted.",
+      "subnetFull": "No free address left in this prefix.",
+      "duplicate": "This address is already recorded.",
+      "notInSubnet": "This address is not in the prefix."
     }
   },
   "device": {
@@ -551,6 +603,7 @@
       "nativeVlan": "Native VLAN",
       "taggedVlans": "Tagged VLANs",
       "adminStatus": "Admin status",
+      "occupant": "Connected to",
       "connectedDevice": "Connected device",
       "connectedIp": "Connected IP",
       "notes": "Notes"

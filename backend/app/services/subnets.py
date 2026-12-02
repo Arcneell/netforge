@@ -32,6 +32,7 @@ from app.services.errors import (
     conflict,
     not_found,
 )
+from app.services.ip_connections import ports_for_ips
 from app.services.like import LIKE_ESCAPE, escape_like
 from app.services.net_text import ip_text as _ip_text
 
@@ -741,6 +742,7 @@ async def list_subnet_ips(
     # for every host in the loop.
     dhcp = _dhcp_bounds(subnet)
 
+    ports = await ports_for_ips(db, list(used.values()))
     entries: list[SubnetIpEntry] = []
     for host in network.hosts():
         s = str(host)
@@ -767,6 +769,7 @@ async def list_subnet_ips(
                     mac=None if ip.mac is None else str(ip.mac),
                     device_id=ip.device_id,
                     description=ip.description,
+                    connected_port=ports.get(ip.id),
                 )
             )
     return subnet, entries

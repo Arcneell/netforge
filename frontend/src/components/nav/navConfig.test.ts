@@ -22,6 +22,7 @@ describe('navConfig', () => {
     expect(paths(true)).toEqual([
       '/',
       '/subnets',
+      '/ips',
       '/vlans',
       '/switches',
       '/devices',
@@ -39,7 +40,7 @@ describe('navConfig', () => {
   })
 
   it('lists mobile primary items in config order', () => {
-    expect(mobilePrimaryItems(false).map((i) => i.to)).toEqual(['/subnets', '/vlans'])
+    expect(mobilePrimaryItems(false).map((i) => i.to)).toEqual(['/subnets', '/ips', '/vlans'])
   })
 })
 

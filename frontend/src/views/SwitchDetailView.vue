@@ -12,7 +12,9 @@ import UsageBar from '@/components/UsageBar.vue'
 import SwitchRackView from '@/components/SwitchRackView.vue'
 import PortTable from '@/components/PortTable.vue'
 import { fetchAllPages, portsApi, switchesApi, vlansApi } from '@/api'
-import type { Port, Switch, Vlan } from '@/api'
+import type { Port, PortOccupancy, Switch, Vlan } from '@/api'
+import { useIpPanel } from '@/composables/useIpPanel'
+import { useManagementIp } from '@/composables/useManagementIp'
 import { useAuth } from '@/composables/useAuth'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import { useStoredRef } from '@/composables/useStoredRef'
@@ -25,6 +27,9 @@ const { notify } = useApiErrorMessage()
 
 const sw = ref<Switch | null>(null)
 const ports = ref<Port[]>([])
+const occupancy = ref<PortOccupancy[]>([])
+const { openManagementIp } = useManagementIp()
+const { version: ipPanelVersion } = useIpPanel()
 const vlansById = ref<Map<number, Vlan>>(new Map())
 const loading = ref(true)
 // Persist tab choice so flipping between switches keeps the view the user
@@ -64,8 +69,29 @@ async function loadAll() {
   }
 }
 
-onMounted(loadAll)
-watch(id, loadAll)
+// Optional enrichment of the port table: a failure leaves the column at "—"
+// instead of making the whole switch page unreachable.
+let occupancySeq = 0
+async function loadOccupancy() {
+  const seq = ++occupancySeq
+  try {
+    const occ = await portsApi.portOccupancy(id.value)
+    if (seq === occupancySeq) occupancy.value = occ
+  } catch {
+    if (seq === occupancySeq) occupancy.value = []
+  }
+}
+
+onMounted(() => {
+  void loadAll()
+  void loadOccupancy()
+})
+watch(id, () => {
+  void loadAll()
+  void loadOccupancy()
+})
+// A panel save can change which IP sits on a port.
+watch(ipPanelVersion, () => void loadOccupancy())
 
 const portStats = computed(() => {
   const used = ports.value.filter(
@@ -147,7 +173,16 @@ function onEditSwitch() {
           <div class="bg-surface px-5 py-4 min-w-0">
             <dt class="nf-label">{{ t('switch.fields.managementIp') }}</dt>
             <dd class="mt-2 font-mono text-base text-fg truncate">
-              {{ sw.management_ip || '—' }}
+              <button
+                v-if="sw.management_ip"
+                type="button"
+                data-test="management-ip"
+                class="text-primary-700 hover:underline"
+                @click="openManagementIp(sw.management_ip)"
+              >
+                {{ sw.management_ip }}
+              </button>
+              <template v-else>—</template>
             </dd>
           </div>
           <div class="bg-surface px-5 py-4 min-w-0">
@@ -207,6 +242,7 @@ function onEditSwitch() {
           :ports="ports"
           :vlans="vlansById"
           :loading="loading"
+          :occupancy="occupancy"
           @select="onPortSelect"
         />
       </section>

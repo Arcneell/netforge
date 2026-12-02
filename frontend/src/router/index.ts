@@ -75,6 +75,12 @@ const routes: RouteRecordRaw[] = [
         meta: { minRole: 'admin', titleKey: 'ip.edit' },
       },
       {
+        path: 'ips',
+        name: 'ips',
+        component: () => import('@/views/IpsListView.vue'),
+        meta: { titleKey: 'nav.ips' },
+      },
+      {
         path: 'vlans',
         name: 'vlans',
         component: () => import('@/views/VlansListView.vue'),

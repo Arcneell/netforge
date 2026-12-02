@@ -240,3 +240,36 @@ async function createTopologyPair(request: APIRequestContext): Promise<{ a: Swit
   await attachDevice(request, `E2E-SRV-${stamp}`, roomA.id, ports[3], 'server')
   return { a, b }
 }
+
+interface SeededIp {
+  id: number
+  address: string
+  hostname: string | null
+}
+
+/**
+ * Create a reserved IP in a subnet at its next free address, with a hostname
+ * the caller made unique. Callers own the cleanup (`deleteIp`).
+ */
+export async function createIp(
+  request: APIRequestContext,
+  subnetId: number,
+  hostname: string,
+): Promise<SeededIp> {
+  const free = await request.post(`/api/subnets/${subnetId}/next-free`)
+  if (!free.ok()) throw new Error(`next-free failed: ${free.status()} ${await free.text()}`)
+  const { address } = (await free.json()) as { address: string }
+  const res = await request.post('/api/ips', {
+    data: { subnet_id: subnetId, address, status: 'reserved', hostname },
+  })
+  if (!res.ok()) throw new Error(`createIp failed: ${res.status()} ${await res.text()}`)
+  return res.json()
+}
+
+/** Best-effort delete of an IP created by a spec; a 404 (already gone) is fine. */
+export async function deleteIp(request: APIRequestContext, id: number): Promise<void> {
+  const res = await request.delete(`/api/ips/${id}`)
+  if (!res.ok() && res.status() !== 404) {
+    throw new Error(`deleteIp failed for ${id}: ${res.status()} ${await res.text()}`)
+  }
+}

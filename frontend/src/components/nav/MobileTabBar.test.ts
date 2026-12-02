@@ -12,11 +12,17 @@ afterEach(() => {
 })
 
 describe('MobileTabBar', () => {
-  it('renders Search, Prefixes, VLANs, More for a viewer, in that order', async () => {
+  it('renders Search, Prefixes, IP addresses, VLANs, More for a viewer, in that order', async () => {
     stubViewport(true)
     const { wrapper } = await mountAt(MobileTabBar)
     const cells = wrapper.findAll('nav > *')
-    expect(cells.map((c) => c.text())).toEqual(['Search', 'Prefixes', 'VLANs', 'More'])
+    expect(cells.map((c) => c.text())).toEqual([
+      'Search',
+      'Prefixes',
+      'IP addresses',
+      'VLANs',
+      'More',
+    ])
   })
 
   it('labels the nav distinctly from the desktop sidebar', async () => {
@@ -38,7 +44,7 @@ describe('MobileTabBar', () => {
     const { wrapper } = await mountAt(MobileTabBar)
     const cells = wrapper.findAll('nav > *')
     await cells[0]!.trigger('click')
-    await cells[3]!.trigger('click')
+    await cells[4]!.trigger('click')
     expect(wrapper.emitted('open-search')).toHaveLength(1)
     expect(wrapper.emitted('open-more')).toHaveLength(1)
   })

@@ -8,6 +8,7 @@ import MobileMoreSheet from '@/components/nav/MobileMoreSheet.vue'
 import ToastContainer from '@/components/ui/Toast.vue'
 import NavigationProgress from '@/components/NavigationProgress.vue'
 import GlobalSearch from '@/components/GlobalSearch.vue'
+import IpPanel from '@/components/ip/IpPanel.vue'
 import KeyboardShortcutsHelp from '@/components/KeyboardShortcutsHelp.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { useGlobalShortcuts } from '@/composables/useShortcuts'
@@ -66,6 +67,7 @@ useGlobalShortcuts({
     </template>
     <GlobalSearch :open="searchOpen" @close="searchOpen = false" />
     <KeyboardShortcutsHelp :open="helpOpen" @close="helpOpen = false" />
+    <IpPanel />
     <ToastContainer />
   </div>
 </template>

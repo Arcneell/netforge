@@ -76,6 +76,8 @@ _READ_PATHS = [
     "/api/devices",
     "/api/switches",
     "/api/switches/1/ports",
+    "/api/switches/1/ports/occupancy",
+    "/api/ips/1/context",
     "/api/ports/1/vlans",
     "/api/links",
     "/api/audit",
