@@ -413,9 +413,6 @@
       "dhcp": "DHCP",
       "free": "Libre"
     },
-    "statusFilter": {
-      "all": "Tous les statuts"
-    },
     "searchPlaceholder": "Filtrer IP, hôte, MAC…",
     "help": {
       "address": "Adresse IPv4 à attribuer. Doit appartenir à ce sous-réseau et être encore libre. Non modifiable après création.",
