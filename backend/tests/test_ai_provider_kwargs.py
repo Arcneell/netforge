@@ -16,6 +16,7 @@ from app.services.ai.pricing import (
     CACHE_WRITE_MULTIPLIER,
     estimate_cost_usd,
 )
+from app.services.ai.providers.openai import OPENAI_REASONING_HEADROOM
 
 # --- OpenAI ------------------------------------------------------------
 
@@ -49,9 +50,24 @@ async def test_openai_reasoning_model_kwargs(model: str) -> None:
     captured: dict[str, Any] = {}
     provider = _openai_provider(model, captured)
     await provider.call(system="s", prompt="p", max_tokens=500)
-    assert captured["max_completion_tokens"] == 500
+    assert captured["max_completion_tokens"] == 500 + OPENAI_REASONING_HEADROOM
+    assert captured["reasoning_effort"] == "low"
     assert "max_tokens" not in captured
     assert "temperature" not in captured
+
+
+@pytest.mark.parametrize(
+    ("model", "expected"),
+    [
+        ("gpt-5.5", {"max_completion_tokens": 2048 + 8192, "reasoning_effort": "low"}),
+        ("o3-mini", {"max_completion_tokens": 2048 + 8192, "reasoning_effort": "low"}),
+        ("gpt-4o", {"max_completion_tokens": 2048, "temperature": 0.2}),
+    ],
+)
+def test_openai_sampling_kwargs(model: str, expected: dict[str, Any]) -> None:
+    from app.services.ai.providers.openai import _sampling_kwargs
+
+    assert _sampling_kwargs(model, 2048, 0.2) == expected
 
 
 @pytest.mark.asyncio
@@ -85,7 +101,8 @@ async def test_openai_stream_reasoning_model_kwargs() -> None:
     )
     chunks = [c async for c in provider.stream_call(system="s", prompt="p", max_tokens=64)]
     assert chunks
-    assert captured["max_completion_tokens"] == 64
+    assert captured["max_completion_tokens"] == 64 + OPENAI_REASONING_HEADROOM
+    assert captured["reasoning_effort"] == "low"
     assert "max_tokens" not in captured
     assert "temperature" not in captured
 

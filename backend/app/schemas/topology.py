@@ -2,10 +2,11 @@
 
 Shape notes
 -----------
-Nodes carry a `parent` id, which is how the frontend draws grouped nodes:
-a switch whose `parent` is `"room-3"` renders inside that room's box,
-and the room's own `parent` puts that box inside its site. The frontend needs
-no grouping logic of its own — the hierarchy is in the payload.
+Nodes carry a `parent` id, which is how the payload expresses the
+site > room > switch hierarchy: a switch whose `parent` is `"room-3"` belongs
+to that room, and the room's own `parent` places it in its site. The backend
+does no layout; the frontend (`useTopologyGraph.ts`, with `bandFold.ts`)
+derives grouping, folding and placement from these `parent` ids.
 
 `id` is a prefixed string rather than the raw integer PK because a single
 graph mixes four entity tables, and element ids share one
