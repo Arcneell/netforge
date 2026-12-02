@@ -130,6 +130,11 @@ find "$BACKUP_DIR" -name 'netforge-*.dump' -mtime +30 -delete
 
 Cron: daily at 02:30.
 
+The rotation glob `netforge-*.dump` also matches the
+`netforge-pre-restore-*.dump` safety snapshots that `scripts/restore.sh` writes
+(see [Restore](#restore)), so when they live in the same directory they are
+deleted after the retention period too (`RETENTION_DAYS`, default 30).
+
 ### Restore
 ```bash
 docker compose stop backend
@@ -145,6 +150,18 @@ the archive, snapshots the current database, then restores with
 `pg_restore --clean --if-exists --single-transaction --exit-on-error`. The
 restore is atomic: if any statement fails (for example a corrupted dump), the
 transaction rolls back and the database is left unchanged.
+
+`scripts/restore.sh` reads three optional environment variables:
+
+- `COMPOSE_FILE`: the compose file used for every `docker compose` call
+  (default `/opt/netforge/docker-compose.yml`). Set it when you run the script
+  from another checkout, otherwise the compose calls fail.
+- `SAFETY_DIR`: directory that receives the pre-restore snapshot
+  (`netforge-pre-restore-<stamp>.dump`). Defaults to `$BACKUP_DIR` when set,
+  else `/mnt/veeam/netforge`.
+- `SKIP_SAFETY_BACKUP=1`: skip the snapshot (for example when restoring onto
+  an empty database). The script otherwise aborts if the snapshot cannot be
+  taken.
 
 ### Redis
 Not backed up, on purpose. Redis holds only caches — sessions, assembled read
