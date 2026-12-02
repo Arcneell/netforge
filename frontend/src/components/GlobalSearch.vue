@@ -17,12 +17,14 @@ import {
 import { searchApi } from '@/api'
 import type { SearchResult } from '@/api'
 import { useDebounce } from '@/composables/useDebounce'
+import { useIpPanel } from '@/composables/useIpPanel'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const { t } = useI18n()
 const router = useRouter()
+const { openIp } = useIpPanel()
 
 const query = ref('')
 const debounced = useDebounce(query, 200)
@@ -108,12 +110,8 @@ function routeFor(r: SearchResult): {
     case 'switch':
       return { name: 'switch-detail', params: { id: r.id } }
     case 'ip':
-      // parent_id is the IP's subnet — jump to that subnet's detail page.
-      // No per-IP route exists; the SubnetDetailView shows the full grid
-      // including the IP we want.
-      return r.parent_id != null
-        ? { name: 'subnet-detail', params: { id: r.parent_id } }
-        : { name: 'subnets' }
+      // Handled in selectActive: IPs open the panel on the current page.
+      return null
     case 'device':
       return { name: 'devices' }
     case 'port':
@@ -144,9 +142,14 @@ function routeFor(r: SearchResult): {
 function selectActive() {
   const r = results.value[activeIndex.value]
   if (!r) return
+  // Close search first so it and the IP panel never overlap as dialogs.
+  emit('close')
+  if (r.type === 'ip') {
+    void openIp(r.id)
+    return
+  }
   const route = routeFor(r)
   if (route) router.push(route)
-  emit('close')
 }
 
 function onKey(e: KeyboardEvent) {

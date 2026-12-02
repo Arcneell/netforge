@@ -439,6 +439,7 @@
       "prefix": "Prefix"
     },
     "reserveAction": "Reserve an IP",
+    "noRecordFor": "No IP record for {address}",
     "notFound": "This address no longer exists",
     "panel": {
       "machine": "Machine",
@@ -602,6 +603,7 @@
       "nativeVlan": "Native VLAN",
       "taggedVlans": "Tagged VLANs",
       "adminStatus": "Admin status",
+      "occupant": "Connected to",
       "connectedDevice": "Connected device",
       "connectedIp": "Connected IP",
       "notes": "Notes"

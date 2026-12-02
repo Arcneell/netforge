@@ -1,9 +1,21 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { ipsApi } from '@/api'
 import type { TopologyNodeData } from '@/api'
 import { i18n } from '@/i18n'
 import TopologyInspector from './TopologyInspector.vue'
 import { inspectorLayoutClass } from './inspectorLayout'
+
+const openIp = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useIpPanel', () => ({ useIpPanel: () => ({ openIp }) }))
+const info = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useToast', () => ({ useToast: () => ({ info, error: vi.fn() }) }))
+
+beforeEach(() => {
+  openIp.mockReset()
+  info.mockReset()
+})
 
 const sw = {
   id: 'sw-1',
@@ -72,5 +84,34 @@ describe('inspector accessibility', () => {
     const wrapper = mountInspector()
     expect(wrapper.find('aside').attributes('aria-live')).toBeUndefined()
     expect(wrapper.find('[aria-live="polite"]').text()).toContain('core-01')
+  })
+})
+
+describe('inspector management IP', () => {
+  const swWithIp = { ...sw, management_ip: '10.0.0.1/32' } as unknown as TopologyNodeData
+
+  it('opens the IP panel when a record exists (prefix stripped)', async () => {
+    const list = vi
+      .spyOn(ipsApi, 'list')
+      .mockResolvedValue({ items: [{ id: 9 }], total: 1, page: 1, page_size: 1 } as never)
+    const wrapper = mountInspector(swWithIp)
+    await wrapper.get('button[data-test="management-ip"]').trigger('click')
+    await flushPromises()
+    expect(list).toHaveBeenCalledWith({ address: '10.0.0.1', page_size: 1 })
+    expect(openIp).toHaveBeenCalledWith(9)
+  })
+
+  it('toasts when no record exists', async () => {
+    vi.spyOn(ipsApi, 'list').mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 1,
+    } as never)
+    const wrapper = mountInspector(swWithIp)
+    await wrapper.get('button[data-test="management-ip"]').trigger('click')
+    await flushPromises()
+    expect(openIp).not.toHaveBeenCalled()
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('10.0.0.1'))
   })
 })

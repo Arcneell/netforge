@@ -34,10 +34,12 @@ async def search(db: AsyncSession, q: str) -> list[SearchResult]:
     pattern = f"%{_escape_like(q)}%"
     results: list[SearchResult] = []
 
-    # IPs — match address, hostname, or MAC.
+    # IPs — match address, hostname, or MAC. The subnet CIDR joins in so the
+    # result line says which prefix the address lives in (no N+1).
     ip_rows = (
         await db.execute(
-            select(Ip)
+            select(Ip, Subnet.cidr)
+            .outerjoin(Subnet, Ip.subnet_id == Subnet.id)
             .where(
                 or_(
                     func.host(Ip.address).ilike(pattern, escape=_LIKE_ESCAPE),
@@ -47,9 +49,9 @@ async def search(db: AsyncSession, q: str) -> list[SearchResult]:
             )
             .limit(_PER_TYPE_LIMIT)
         )
-    ).scalars().all()
-    for ip in ip_rows:
-        context_bits = [b for b in (ip.hostname, _mac_str(ip.mac)) if b]
+    ).all()
+    for ip, cidr in ip_rows:
+        context_bits = [b for b in (ip.hostname, _mac_str(ip.mac), _mac_str(cidr)) if b]
         results.append(
             SearchResult(
                 type="ip",
@@ -125,7 +127,7 @@ async def search(db: AsyncSession, q: str) -> list[SearchResult]:
                 type="port",
                 id=port.id,
                 label=f"{sw.name} / port {port.number}",
-                context=port.label,
+                context=f"{sw.name} · {port.label}" if port.label else sw.name,
                 parent_id=sw.id,
             )
         )

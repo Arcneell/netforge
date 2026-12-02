@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Network, Pencil, Trash2, X as XIcon } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import type { TopologyEdgeData, TopologyNodeData } from '@/api'
+import { useManagementIp } from '@/composables/useManagementIp'
 import { useSpeedFormat } from './format'
 
 /**
@@ -34,6 +35,7 @@ const emit = defineEmits<{
 
 const { t, n } = useI18n()
 const formatSpeed = useSpeedFormat()
+const { openManagementIp } = useManagementIp()
 
 const hasSelection = computed(() => !!(props.node || props.edge))
 
@@ -99,7 +101,16 @@ const portUtilisation = computed(() => {
           </div>
           <div v-if="node.management_ip" class="flex justify-between gap-3">
             <dt class="text-fg-muted">{{ t('switch.fields.managementIp') }}</dt>
-            <dd class="text-fg text-end font-mono text-xs">{{ node.management_ip }}</dd>
+            <dd class="text-end font-mono text-xs">
+              <button
+                type="button"
+                data-test="management-ip"
+                class="text-primary-700 hover:underline"
+                @click="openManagementIp(node.management_ip!)"
+              >
+                {{ node.management_ip }}
+              </button>
+            </dd>
           </div>
           <div v-if="node.device_type" class="flex justify-between gap-3">
             <dt class="text-fg-muted">{{ t('device.fields.type') }}</dt>
