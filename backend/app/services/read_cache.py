@@ -72,7 +72,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from pydantic import TypeAdapter
-from sqlalchemy import func, select
+from sqlalchemy import BigInteger, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import __version__
@@ -114,7 +114,7 @@ _TRACKED: list[tuple[Any, Any]] = [
     (Port, func.max(Port.updated_at)),
     (Cable, func.max(Cable.updated_at)),
     (Link, func.max(Link.updated_at)),
-    (PortVlan, func.sum(PortVlan.port_id * _PORT_VLAN_WEIGHT + PortVlan.vlan_id)),
+    (PortVlan, func.sum(cast(PortVlan.port_id, BigInteger) * _PORT_VLAN_WEIGHT + PortVlan.vlan_id)),
 ]
 
 
