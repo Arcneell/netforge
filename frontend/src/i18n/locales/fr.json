@@ -341,6 +341,7 @@
     "nextFree": "Prochaine IP libre",
     "nextFreeFound": "Prochaine adresse libre : {address}",
     "nextFreeNone": "Aucune adresse libre dans ce sous-réseau.",
+    "dhcpDisabled": "désactivé",
     "tooLargeTitle": "Bloc trop grand pour la vue détaillée",
     "tooLargeBody": "{cidr} contient plus de 4096 adresses. NetForge ne peut pas afficher chaque IP individuellement, mais le taux de remplissage ci-dessus reste exact et toutes les opérations de plus haut niveau restent disponibles.",
     "tooLargeHint": {
@@ -424,6 +425,15 @@
       "device": "Lien optionnel vers un équipement de l'inventaire. Permet de naviguer de l'IP vers sa fiche complète."
     },
     "panelLegend": "IP",
+    "tabs": {
+      "label": "Filtrer par statut",
+      "all": "Toutes"
+    },
+    "range": {
+      "free": "{n} adresse libre | {n} adresses libres",
+      "reserve": "Réserver"
+    },
+    "reserveAction": "Réserver une IP",
     "notFound": "Cette adresse n'existe plus",
     "panel": {
       "machine": "Machine",

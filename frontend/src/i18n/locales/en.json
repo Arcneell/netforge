@@ -341,6 +341,7 @@
     "nextFree": "Next free IP",
     "nextFreeFound": "Next free address: {address}",
     "nextFreeNone": "No free address left in this subnet.",
+    "dhcpDisabled": "disabled",
     "tooLargeTitle": "Block too large for per-address view",
     "tooLargeBody": "{cidr} contains more than 4096 addresses. NetForge can't render each IP individually, but the fill rate above stays accurate and every higher-level operation still works.",
     "tooLargeHint": {
@@ -424,6 +425,15 @@
       "device": "Optional link to a device in the inventory. Lets you jump from the IP to its full record."
     },
     "panelLegend": "IP",
+    "tabs": {
+      "label": "Filter by status",
+      "all": "All"
+    },
+    "range": {
+      "free": "{n} free address | {n} free addresses",
+      "reserve": "Reserve"
+    },
+    "reserveAction": "Reserve an IP",
     "notFound": "This address no longer exists",
     "panel": {
       "machine": "Machine",
