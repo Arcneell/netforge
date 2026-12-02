@@ -35,7 +35,10 @@ class IpBase(BaseModel):
 
 
 class IpCreate(IpBase):
-    pass
+    # Write-only: assign the IP to a switch port in the same transaction.
+    # Unset = ports untouched, null = unlink from every port.
+    connected_port_id: int | None = Field(default=None, gt=0)
+    move_port_occupant: bool = False
 
 
 class IpUpdate(PatchModel):
@@ -48,6 +51,9 @@ class IpUpdate(PatchModel):
     device_id: int | None = Field(default=None, gt=0)
     status: IpStatus | None = None
     description: str | None = None
+    # Write-only, see `IpCreate`.
+    connected_port_id: int | None = Field(default=None, gt=0)
+    move_port_occupant: bool = False
 
     @field_validator("address", mode="before")
     @classmethod

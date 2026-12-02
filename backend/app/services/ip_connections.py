@@ -92,6 +92,12 @@ def _addr(value: object) -> str:
     return str(value).split("/")[0]
 
 
+def ip_occupant(ip_id: int, address: object, hostname: str | None) -> PortOccupant:
+    """Occupant for an IP: "<address> (<hostname>)", or "<address>" without hostname."""
+    addr = _addr(address)
+    return PortOccupant(kind="ip", id=ip_id, label=f"{addr} ({hostname})" if hostname else addr)
+
+
 async def _uplinks_by_switch(
     db: AsyncSession, switch_ids: set[int]
 ) -> dict[int, list[tuple[int, UplinkRef]]]:
@@ -201,9 +207,7 @@ async def switch_port_occupancy(db: AsyncSession, switch_id: int) -> list[PortOc
     for port, ip_id, address, hostname, device_id, device_name in rows.all():
         occupant: PortOccupant | None = None
         if ip_id is not None:
-            addr = _addr(address)
-            label = f"{addr} ({hostname})" if hostname else addr
-            occupant = PortOccupant(kind="ip", id=ip_id, label=label)
+            occupant = ip_occupant(ip_id, address, hostname)
         elif device_id is not None:
             occupant = PortOccupant(kind="device", id=device_id, label=device_name)
         out.append(
