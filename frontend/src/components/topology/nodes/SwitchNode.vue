@@ -10,6 +10,7 @@ import {
   TOPOLOGY_GRAPH_API,
   type SwitchNodeData,
 } from '../types'
+import { usageLevel } from '@/utils/usage'
 
 /**
  * A switch reads as an engraved rack plate: the darkest surface in the theme
@@ -39,9 +40,9 @@ const fill = computed(() => {
 
 /** Fill only turns warm where it is actually worth acting on. */
 const meterClass = computed(() => {
-  const pct = fill.value ?? 0
-  if (pct >= 90) return 'bg-danger'
-  if (pct >= 75) return 'bg-warning'
+  const level = usageLevel((fill.value ?? 0) / 100)
+  if (level === 'danger') return 'bg-danger'
+  if (level === 'warning') return 'bg-warning'
   return 'bg-primary-400'
 })
 
