@@ -62,6 +62,21 @@ class IpRead(IpBase):
     updated_at: datetime
 
 
+class PortRef(BaseModel):
+    """Switch port an IP is plugged into (directly or through its device)."""
+
+    port_id: int
+    port_number: int
+    port_label: str | None = None
+    switch_id: int
+    switch_name: str
+
+
+class IpListItem(IpRead):
+    subnet_cidr: str
+    connected_port: PortRef | None = None
+
+
 class BulkIpAction(str, Enum):
     reserve = "reserve"
     release = "release"

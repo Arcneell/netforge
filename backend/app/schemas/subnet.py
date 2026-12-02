@@ -8,6 +8,7 @@ from ipaddress import IPv4Address, IPv4Network
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.common import PatchModel
+from app.schemas.ip import PortRef
 
 
 def _to_str_v4_network(value: str | IPv4Network) -> str:
@@ -142,6 +143,7 @@ class SubnetIpEntry(BaseModel):
     mac: str | None = None
     device_id: int | None = None
     description: str | None = None
+    connected_port: PortRef | None = None
 
 
 class SubnetIpsResponse(BaseModel):

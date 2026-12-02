@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ipaddress import IPv4Address, IPv4Network
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Text, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ip import Ip
@@ -40,9 +40,24 @@ async def list_ips(
     subnet_id: int | None = None,
     status: IpStatus | None = None,
     q: str | None = None,
+    site_id: int | None = None,
+    vlan_id: int | None = None,
+    address: str | None = None,
 ) -> tuple[list[Ip], int]:
     base = select(Ip)
     count_q = select(func.count()).select_from(Ip)
+    if site_id is not None or vlan_id is not None:
+        base = base.join(Subnet, Subnet.id == Ip.subnet_id)
+        count_q = count_q.join(Subnet, Subnet.id == Ip.subnet_id)
+    if site_id is not None:
+        base = base.where(Subnet.site_id == site_id)
+        count_q = count_q.where(Subnet.site_id == site_id)
+    if vlan_id is not None:
+        base = base.where(Subnet.vlan_id == vlan_id)
+        count_q = count_q.where(Subnet.vlan_id == vlan_id)
+    if address is not None:
+        base = base.where(func.host(Ip.address) == address)
+        count_q = count_q.where(func.host(Ip.address) == address)
     if subnet_id is not None:
         base = base.where(Ip.subnet_id == subnet_id)
         count_q = count_q.where(Ip.subnet_id == subnet_id)
@@ -56,6 +71,7 @@ async def list_ips(
         cond = or_(
             Ip.hostname.ilike(like, escape=LIKE_ESCAPE),
             func.host(Ip.address).ilike(like, escape=LIKE_ESCAPE),
+            cast(Ip.mac, Text).ilike(like, escape=LIKE_ESCAPE),
         )
         base = base.where(cond)
         count_q = count_q.where(cond)
@@ -65,6 +81,16 @@ async def list_ips(
         base.order_by(Ip.address).offset(page.offset).limit(page.limit)
     )
     return list(result.scalars().all()), int(total)
+
+
+async def subnet_cidrs(db: AsyncSession, subnet_ids: set[int]) -> dict[int, str]:
+    """`subnet.id -> cidr` text for the given ids (one query)."""
+    if not subnet_ids:
+        return {}
+    rows = await db.execute(
+        select(Subnet.id, Subnet.cidr).where(Subnet.id.in_(subnet_ids))
+    )
+    return {int(sid): str(cidr) for sid, cidr in rows.all()}
 
 
 async def get_ip(db: AsyncSession, ip_id: int) -> Ip:
