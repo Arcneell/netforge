@@ -780,6 +780,15 @@
       "description": "Add one to notify external systems when your inventory changes."
     }
   },
+  "views": {
+    "ariaLabel": "Saved views",
+    "all": "All",
+    "save": "Save view",
+    "nameLabel": "View name",
+    "saveConfirm": "Save",
+    "deleteView": "Delete view {name}",
+    "removeFilter": "Remove filter {label}"
+  },
   "vrf": {
     "label": "VRF",
     "labelPlural": "VRFs",

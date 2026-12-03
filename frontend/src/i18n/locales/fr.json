@@ -780,6 +780,15 @@
       "description": "Ajoutez-en un pour avertir un système externe lors des changements d'inventaire."
     }
   },
+  "views": {
+    "ariaLabel": "Vues enregistrées",
+    "all": "Tous",
+    "save": "Enregistrer la vue",
+    "nameLabel": "Nom de la vue",
+    "saveConfirm": "Enregistrer",
+    "deleteView": "Supprimer la vue {name}",
+    "removeFilter": "Retirer le filtre {label}"
+  },
   "vrf": {
     "label": "VRF",
     "labelPlural": "VRF",

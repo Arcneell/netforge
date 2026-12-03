@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -64,5 +64,31 @@ describe('useQueryFilters', () => {
     router.back()
     await flushPromises()
     expect(api.filters.status.value).toBe('assigned')
+  })
+})
+
+describe('useQueryFilters batch writes', () => {
+  it('keeps both filters written in the same tick', async () => {
+    const { router, api } = await setup('/ips?ip=7')
+    api.filters.status.value = 'dhcp'
+    api.filters.q.value = 'pc'
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ ip: '7', status: 'dhcp', q: 'pc' })
+  })
+
+  it('setFilters does one replace, drops page, keeps other params', async () => {
+    const { router, api } = await setup('/ips?ip=7&page=3&q=pc')
+    const spy = vi.spyOn(router, 'replace')
+    api.setFilters({ status: 'dhcp', q: null })
+    await flushPromises()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query).toEqual({ ip: '7', status: 'dhcp' })
+  })
+
+  it('ignores undeclared keys in setFilters', async () => {
+    const { router, api } = await setup('/ips?ip=7')
+    api.setFilters({ nope: 'x', status: 'a' } as never)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ ip: '7', status: 'a' })
   })
 })
