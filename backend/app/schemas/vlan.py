@@ -63,3 +63,41 @@ class VlanMatrixRow(BaseModel):
 class VlanMatrix(BaseModel):
     sites: list[VlanMatrixSite]
     vlans: list[VlanMatrixRow]
+
+
+class VlanDetailSite(BaseModel):
+    id: int
+    code: str
+    name: str
+    subnet_count: int
+    port_count: int
+
+
+class VlanDetailSubnet(BaseModel):
+    id: int
+    cidr: str
+    site_id: int
+    site_code: str
+    vrf_id: int | None
+    description: str | None
+    used: int
+    usable: int
+
+
+class VlanPortRef(BaseModel):
+    port_id: int
+    port_number: int
+    port_label: str | None
+    mode: str
+    tagged: bool
+    switch_id: int
+    switch_name: str
+    site_id: int | None
+
+
+class VlanDetail(BaseModel):
+    vlan: VlanRead
+    sites: list[VlanDetailSite]
+    subnets: list[VlanDetailSubnet]
+    ports: list[VlanPortRef]
+    ports_total: int

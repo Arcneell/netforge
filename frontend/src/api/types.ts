@@ -89,6 +89,10 @@ export type VlanMatrixRow = S['VlanMatrixRow']
 export type VlanMatrixCell = S['VlanMatrixCell']
 export type VlanMatrixSubnet = S['VlanMatrixSubnet']
 export type VlanMatrixSite = S['VlanMatrixSite']
+export type VlanDetail = S['VlanDetail']
+export type VlanDetailSite = S['VlanDetailSite']
+export type VlanDetailSubnet = S['VlanDetailSubnet']
+export type VlanPortRef = S['VlanPortRef']
 
 // ---------------------------------------------------------------------------
 // Subnets

@@ -263,6 +263,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vlans/{vlan_pk}/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vlan Detail */
+        get: operations["vlan_detail_api_vlans__vlan_pk__detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vlans/{vlan_pk}": {
         parameters: {
             query?: never;
@@ -3917,6 +3934,50 @@ export interface components {
             /** Color */
             color?: string | null;
         };
+        /** VlanDetail */
+        VlanDetail: {
+            vlan: components["schemas"]["VlanRead"];
+            /** Sites */
+            sites: components["schemas"]["VlanDetailSite"][];
+            /** Subnets */
+            subnets: components["schemas"]["VlanDetailSubnet"][];
+            /** Ports */
+            ports: components["schemas"]["VlanPortRef"][];
+            /** Ports Total */
+            ports_total: number;
+        };
+        /** VlanDetailSite */
+        VlanDetailSite: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Subnet Count */
+            subnet_count: number;
+            /** Port Count */
+            port_count: number;
+        };
+        /** VlanDetailSubnet */
+        VlanDetailSubnet: {
+            /** Id */
+            id: number;
+            /** Cidr */
+            cidr: string;
+            /** Site Id */
+            site_id: number;
+            /** Site Code */
+            site_code: string;
+            /** Vrf Id */
+            vrf_id: number | null;
+            /** Description */
+            description: string | null;
+            /** Used */
+            used: number;
+            /** Usable */
+            usable: number;
+        };
         /** VlanMatrix */
         VlanMatrix: {
             /** Sites */
@@ -3967,6 +4028,25 @@ export interface components {
             used: number;
             /** Usable */
             usable: number;
+        };
+        /** VlanPortRef */
+        VlanPortRef: {
+            /** Port Id */
+            port_id: number;
+            /** Port Number */
+            port_number: number;
+            /** Port Label */
+            port_label: string | null;
+            /** Mode */
+            mode: string;
+            /** Tagged */
+            tagged: boolean;
+            /** Switch Id */
+            switch_id: number;
+            /** Switch Name */
+            switch_name: string;
+            /** Site Id */
+            site_id: number | null;
         };
         /** VlanRead */
         VlanRead: {
@@ -4767,6 +4847,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VlanMatrix"];
+                };
+            };
+        };
+    };
+    vlan_detail_api_vlans__vlan_pk__detail_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vlan_pk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
