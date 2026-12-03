@@ -87,7 +87,13 @@ function validate(): boolean {
   return ok
 }
 
+// `?from=` (an in-app path) returns the user to the page they came from.
 function goBack() {
+  const from = route.query.from
+  if (typeof from === 'string' && from.startsWith('/')) {
+    router.push(from)
+    return
+  }
   router.push({ name: 'vlans' })
 }
 

@@ -60,7 +60,7 @@ function _citationHref(type: string, id: string): string | null {
       // switches list. The bottom-chips already do this.
       return '/switches'
     case 'vlan':
-      return '/vlans'
+      return `/vlans/${id}`
     case 'device':
       return '/devices'
     case 'site':

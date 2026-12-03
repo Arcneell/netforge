@@ -290,6 +290,20 @@
       "color": "Couleur d'affichage des badges VLAN dans l'interface. Aucun impact réseau — purement visuel."
     },
     "sitesCount": "{n} site | {n} sites",
+    "deleteInUse": "{subnets} préfixes et {ports} ports utilisent ce VLAN ; ils le perdront.",
+    "detail": {
+      "sites": "Sites",
+      "prefixes": "Préfixes",
+      "ports": "Ports",
+      "worstFill": "Pire remplissage",
+      "native": "Natif",
+      "tagged": "Tagué",
+      "notFound": "VLAN introuvable",
+      "noSubnets": "Aucun préfixe n'utilise ce VLAN.",
+      "noPorts": "Aucun port n'utilise ce VLAN.",
+      "portsTruncated": "{shown} ports affichés sur {total}",
+      "siteCounts": "{subnets} préfixes · {ports} ports"
+    },
     "viewVlan": "Voir le VLAN",
     "matrix": {
       "subnets": "{n} subnet | {n} subnets",

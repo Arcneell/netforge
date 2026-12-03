@@ -79,4 +79,24 @@ describe('GlobalSearch', () => {
     expect(push).not.toHaveBeenCalled()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
+
+  it('opens the VLAN detail page for a vlan result', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    search.mockResolvedValueOnce({ results: [{ type: 'vlan', id: 9, label: 'VLAN 10 USERS' }] })
+    await wrapper.find('input').setValue('users')
+    await wait(DEBOUNCE_MS)
+    await settle()
+
+    await wrapper.find('[role="option"]').trigger('click')
+
+    expect(push).toHaveBeenCalledWith({ name: 'vlan-detail', params: { id: 9 } })
+  })
 })

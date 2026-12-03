@@ -94,6 +94,12 @@ const routes: RouteRecordRaw[] = [
         meta: { minRole: 'admin', titleKey: 'vlan.new' },
       },
       {
+        path: 'vlans/:id',
+        name: 'vlan-detail',
+        component: () => import('@/views/VlanDetailView.vue'),
+        meta: { titleKey: 'vlan.label' },
+      },
+      {
         path: 'vlans/:id/edit',
         name: 'vlan-edit',
         component: () => import('@/views/forms/VlanFormView.vue'),
