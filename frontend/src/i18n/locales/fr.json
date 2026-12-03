@@ -51,6 +51,7 @@
     },
     "resultCount": "Aucun résultat | 1 résultat | {count} résultats",
     "clearFilters": "Effacer les filtres",
+    "retry": "Réessayer",
     "noMatch": {
       "title": "Aucun résultat",
       "description": "Rien ne correspond à la recherche et aux filtres actuels. Élargissez la recherche ou effacez les filtres pour tout revoir."
@@ -303,6 +304,23 @@
       "noPorts": "Aucun port n'utilise ce VLAN.",
       "portsTruncated": "{shown} ports affichés sur {total}",
       "siteCounts": "{subnets} préfixes · {ports} ports"
+    },
+    "summary": "{n} VLAN sur {sites} sites, {watch} à surveiller | {n} VLAN sur {sites} sites, {watch} à surveiller",
+    "searchPlaceholder": "Chercher ID, nom, description…",
+    "views": {
+      "watch": "À surveiller"
+    },
+    "modes": {
+      "matrix": "Par site",
+      "list": "Liste"
+    },
+    "chips": {
+      "site": "Site"
+    },
+    "columns": {
+      "sites": "Sites",
+      "prefixes": "Préfixes",
+      "usage": "Utilisation"
     },
     "viewVlan": "Voir le VLAN",
     "matrix": {
