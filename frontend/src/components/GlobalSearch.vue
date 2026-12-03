@@ -123,10 +123,7 @@ function routeFor(r: SearchResult): {
     case 'subnet':
       return { name: 'subnet-detail', params: { id: r.id } }
     case 'vlan':
-      // No per-VLAN detail route — land on the VLAN list with `?highlight=`
-      // so the list scrolls to and rings the matching row (useRowHighlight)
-      // instead of just dropping the user on the bare list.
-      return { name: 'vlans', query: { highlight: String(r.id) } }
+      return { name: 'vlan-detail', params: { id: r.id } }
     case 'site':
       // Sites aren't owners of a dedicated detail page; they live in the
       // Sites tab of SettingsView. `?tab=` opens the right tab, `?highlight=`

@@ -51,6 +51,7 @@
     },
     "resultCount": "Aucun résultat | 1 résultat | {count} résultats",
     "clearFilters": "Effacer les filtres",
+    "retry": "Réessayer",
     "noMatch": {
       "title": "Aucun résultat",
       "description": "Rien ne correspond à la recherche et aux filtres actuels. Élargissez la recherche ou effacez les filtres pour tout revoir."
@@ -288,6 +289,49 @@
     "help": {
       "vlanId": "Tag VLAN, entre 1 et 4094. Doit être unique. Les IDs 1, 1002–1005 sont généralement réservés sur du matériel Cisco.",
       "color": "Couleur d'affichage des badges VLAN dans l'interface. Aucun impact réseau — purement visuel."
+    },
+    "sitesCount": "{n} site | {n} sites",
+    "deleteInUse": "{subnets} et {ports} utilisent ce VLAN ; ils le perdront.",
+    "inUsePrefixes": "{n} préfixe | {n} préfixes",
+    "inUsePorts": "{n} port | {n} ports",
+    "detail": {
+      "sites": "Sites",
+      "prefixes": "Préfixes",
+      "ports": "Ports",
+      "worstFill": "Pire remplissage",
+      "native": "Natif",
+      "tagged": "Tagué",
+      "notFound": "VLAN introuvable",
+      "noSubnets": "Aucun préfixe n'utilise ce VLAN.",
+      "noSites": "Aucun site pour ce VLAN.",
+      "noPorts": "Aucun port n'utilise ce VLAN.",
+      "portsTruncated": "{shown} ports affichés sur {total}",
+      "siteCounts": "{subnets} préfixes · {ports} ports"
+    },
+    "summary": "{n} VLAN sur {sites}, {watch} à surveiller | {n} VLAN sur {sites}, {watch} à surveiller",
+    "searchPlaceholder": "Chercher ID, nom, description…",
+    "views": {
+      "watch": "À surveiller"
+    },
+    "modes": {
+      "matrix": "Par site",
+      "list": "Liste"
+    },
+    "chips": {
+      "site": "Site"
+    },
+    "columns": {
+      "sites": "Sites",
+      "prefixes": "Préfixes",
+      "usage": "Utilisation"
+    },
+    "viewVlan": "Voir le VLAN",
+    "matrix": {
+      "subnets": "{n} subnet | {n} subnets",
+      "orphan": "Aucun subnet sur aucun site",
+      "orphanDelete": "à supprimer ?",
+      "orphanInUse": "utilisé par {n} port | utilisé par {n} ports",
+      "vlanColumn": "VLAN"
     }
   },
   "subnet": {

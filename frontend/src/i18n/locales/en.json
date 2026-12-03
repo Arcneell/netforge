@@ -51,6 +51,7 @@
     },
     "resultCount": "No results | 1 result | {count} results",
     "clearFilters": "Clear filters",
+    "retry": "Retry",
     "noMatch": {
       "title": "No matches",
       "description": "Nothing matches the current search and filters. Try a broader term, or clear the filters to see everything again."
@@ -288,6 +289,49 @@
     "help": {
       "vlanId": "VLAN tag, between 1 and 4094. Must be unique. IDs 1, 1002–1005 are usually reserved on Cisco gear.",
       "color": "Display color for VLAN badges in the UI. No impact on the network — purely cosmetic."
+    },
+    "sitesCount": "{n} site | {n} sites",
+    "deleteInUse": "{subnets} and {ports} use this VLAN; they will lose it.",
+    "inUsePrefixes": "{n} prefix | {n} prefixes",
+    "inUsePorts": "{n} port | {n} ports",
+    "detail": {
+      "sites": "Sites",
+      "prefixes": "Prefixes",
+      "ports": "Ports",
+      "worstFill": "Worst fill",
+      "native": "Native",
+      "tagged": "Tagged",
+      "notFound": "VLAN not found",
+      "noSubnets": "No prefix uses this VLAN.",
+      "noSites": "No site for this VLAN.",
+      "noPorts": "No port uses this VLAN.",
+      "portsTruncated": "Showing {shown} of {total} ports",
+      "siteCounts": "{subnets} prefixes · {ports} ports"
+    },
+    "summary": "{n} VLAN on {sites}, {watch} to watch | {n} VLANs on {sites}, {watch} to watch",
+    "searchPlaceholder": "Search VLAN id, name, description…",
+    "views": {
+      "watch": "Watch list"
+    },
+    "modes": {
+      "matrix": "By site",
+      "list": "List"
+    },
+    "chips": {
+      "site": "Site"
+    },
+    "columns": {
+      "sites": "Sites",
+      "prefixes": "Prefixes",
+      "usage": "Usage"
+    },
+    "viewVlan": "View VLAN",
+    "matrix": {
+      "subnets": "{n} subnet | {n} subnets",
+      "orphan": "No subnet on any site",
+      "orphanDelete": "delete?",
+      "orphanInUse": "used by {n} port | used by {n} ports",
+      "vlanColumn": "VLAN"
     }
   },
   "subnet": {

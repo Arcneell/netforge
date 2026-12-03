@@ -1,12 +1,26 @@
 import { request } from '@/api/client'
-import type { Page, PageParams, Vlan, VlanCreate, VlanUpdate } from '@/api/types'
+import type {
+  Page,
+  PageParams,
+  Vlan,
+  VlanCreate,
+  VlanDetail,
+  VlanMatrix,
+  VlanUpdate,
+} from '@/api/types'
 
 export const vlansApi = {
   list(params: PageParams = {}): Promise<Page<Vlan>> {
     return request<Page<Vlan>>({ method: 'GET', url: '/vlans', params })
   },
+  matrix(): Promise<VlanMatrix> {
+    return request<VlanMatrix>({ method: 'GET', url: '/vlans/matrix' })
+  },
   get(id: number): Promise<Vlan> {
     return request<Vlan>({ method: 'GET', url: `/vlans/${id}` })
+  },
+  detail(id: number): Promise<VlanDetail> {
+    return request<VlanDetail>({ method: 'GET', url: `/vlans/${id}/detail` })
   },
   create(data: VlanCreate): Promise<Vlan> {
     return request<Vlan>({ method: 'POST', url: '/vlans', data })

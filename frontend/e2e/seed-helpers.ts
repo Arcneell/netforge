@@ -15,6 +15,7 @@ const E2E_SITE_CODE = 'E2E'
 const E2E_SUBNET_CIDR = '10.250.0.0/24'
 const E2E_PREFIX_CONTAINER_CIDR = '10.251.0.0/16'
 const E2E_PREFIX_CHILD_CIDR = '10.251.1.0/24'
+const E2E_VLAN_SUBNET_CIDR = '10.252.1.0/24'
 
 // `createSwitch` below is intentionally non-idempotent (timestamped names,
 // one fresh pair per topology run) — but nothing deleted them afterwards, so
@@ -70,6 +71,13 @@ interface Subnet {
   id: number
   cidr: string
   site_id: number
+  vlan_id?: number | null
+}
+
+interface Vlan {
+  id: number
+  vlan_id: number
+  name: string
 }
 
 interface Switch {
@@ -182,6 +190,60 @@ export async function ensurePrefixContainer(
     parent_subnet_id: container.id,
   })
   return { container, child }
+}
+
+async function getOrCreateVlan(
+  request: APIRequestContext,
+  vlanId: number,
+  name: string,
+): Promise<Vlan> {
+  // Walk every page: a busy instance can hold more than 200 VLANs.
+  for (let page = 1; ; page++) {
+    const res = await request.get(`/api/vlans?page_size=200&page=${page}`)
+    if (!res.ok()) break
+    const body = (await res.json()) as { items: Vlan[] }
+    const found = body.items.find((v) => v.vlan_id === vlanId)
+    if (found) return found
+    if (body.items.length < 200) break
+  }
+  const res = await request.post('/api/vlans', { data: { vlan_id: vlanId, name } })
+  if (!res.ok()) throw new Error(`create vlan failed: ${res.status()} ${await res.text()}`)
+  return res.json()
+}
+
+/**
+ * VLAN matrix fixture: VLAN 3901 "E2E-MATRIX" carrying subnet 10.252.1.0/24 on
+ * the E2E site, and VLAN 3902 "E2E-ORPHAN" with no subnet and no port (shown as
+ * an orphan row). Idempotent.
+ */
+export async function ensureVlanMatrixData(
+  request: APIRequestContext,
+): Promise<{ vlan: Vlan; orphan: Vlan; subnet: Subnet }> {
+  const site = await ensureSite(request)
+  const vlan = await getOrCreateVlan(request, 3901, 'E2E-MATRIX')
+  const orphan = await getOrCreateVlan(request, 3902, 'E2E-ORPHAN')
+  const existing = await findByList<Subnet>(
+    request,
+    `/api/subnets?q=${encodeURIComponent(E2E_VLAN_SUBNET_CIDR)}&page_size=200`,
+    (s) => s.cidr === E2E_VLAN_SUBNET_CIDR,
+  )
+  if (existing) {
+    if (existing.vlan_id === vlan.id) return { vlan, orphan, subnet: existing }
+    const put = await request.put(`/api/subnets/${existing.id}`, { data: { vlan_id: vlan.id } })
+    if (!put.ok()) throw new Error(`update subnet failed: ${put.status()} ${await put.text()}`)
+    return { vlan, orphan, subnet: await put.json() }
+  }
+  const res = await request.post('/api/subnets', {
+    data: {
+      cidr: E2E_VLAN_SUBNET_CIDR,
+      site_id: site.id,
+      vlan_id: vlan.id,
+      description: 'E2E VLAN matrix subnet',
+      dhcp_enabled: false,
+    },
+  })
+  if (!res.ok()) throw new Error(`create subnet failed: ${res.status()} ${await res.text()}`)
+  return { vlan, orphan, subnet: await res.json() }
 }
 
 /** Best-effort delete of a subnet by CIDR; no-op when absent (or already gone). */

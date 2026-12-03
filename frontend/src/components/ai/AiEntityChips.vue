@@ -27,7 +27,7 @@ function entityRoute(e: QueryEntityRef): string | null {
     case 'subnet':
       return `/subnets/${e.id}`
     case 'vlan':
-      return '/vlans'
+      return e.id != null ? `/vlans/${e.id}` : '/vlans'
     case 'device':
       return '/devices'
     default:
