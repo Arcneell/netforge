@@ -70,6 +70,8 @@ export type ApiErrorCode =
 export type Site = S['SiteRead']
 export type SiteCreate = S['SiteCreate']
 export type SiteUpdate = S['SiteUpdate']
+export type SiteOverview = S['SiteOverview']
+export type RoomOverview = S['RoomOverview']
 
 // ---------------------------------------------------------------------------
 // Rooms

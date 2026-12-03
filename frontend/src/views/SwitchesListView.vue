@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Plus, Pencil, Trash2 } from '@lucide/vue'
@@ -9,8 +9,11 @@ import Pagination from '@/components/Pagination.vue'
 import Button from '@/components/ui/Button.vue'
 import HelpTooltip from '@/components/ui/HelpTooltip.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ViewsBar from '@/components/views/ViewsBar.vue'
 import { switchesApi } from '@/api'
 import type { Switch } from '@/api'
+import { useQueryFilters } from '@/composables/useQueryFilters'
+import { useSiteRoomFilter } from '@/composables/useSiteRoomFilter'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
@@ -23,7 +26,12 @@ const router = useRouter()
 
 const items = ref<Switch[]>([])
 const total = ref(0)
-const page = ref(1)
+const { filters, page, setFilters } = useQueryFilters(['site', 'room'] as const)
+const { siteId, roomId, chips, updateFilter } = useSiteRoomFilter(filters, setFilters)
+const hasActiveFilters = computed(() => siteId.value !== undefined || roomId.value !== undefined)
+const allView = computed(() => [
+  { id: 'all', name: t('views.all'), query: {} as Record<string, string>, builtIn: true },
+])
 const pageSize = 50
 const loading = ref(false)
 const loadError = ref(false)
@@ -40,7 +48,12 @@ async function load() {
   loading.value = true
   loadError.value = false
   try {
-    const res = await switchesApi.list({ page: page.value, page_size: pageSize })
+    const res = await switchesApi.list({
+      page: page.value,
+      page_size: pageSize,
+      site_id: siteId.value,
+      room_id: roomId.value,
+    })
     if (seq !== loadSeq) return
     items.value = res.items
     total.value = res.total
@@ -54,6 +67,7 @@ async function load() {
 }
 
 onMounted(load)
+watch([siteId, roomId, page], load)
 
 // Create and edit are full pages, not modals — see components/FormPage.vue.
 function onNew() {
@@ -108,6 +122,16 @@ const columns = computed<DataTableColumn[]>(() => [
     <!-- Same toolbar slot as the other list pages. `/switches` exposes no
          search param, so the bar carries only the honest result count —
          filtering the current page client-side would lie about the total. -->
+    <ViewsBar
+      class="mb-3"
+      :views="allView"
+      :active-id="hasActiveFilters ? null : 'all'"
+      :chips="chips"
+      :can-save="false"
+      @select="() => setFilters({ site: null, room: null })"
+      @update-filter="updateFilter"
+    />
+
     <div class="nf-toolbar">
       <span class="ml-auto text-sm text-fg-muted tabular-nums whitespace-nowrap" aria-live="polite">
         {{ t('common.resultCount', total) }}
@@ -180,12 +204,7 @@ const columns = computed<DataTableColumn[]>(() => [
           :page="page"
           :page-size="pageSize"
           :total="total"
-          @update:page="
-            (p) => {
-              page = p
-              load()
-            }
-          "
+          @update:page="(p) => (page = p)"
         />
       </template>
     </DataTable>

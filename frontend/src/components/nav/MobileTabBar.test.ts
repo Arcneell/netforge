@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
 import MobileTabBar from './MobileTabBar.vue'
-import { mountAt, stubViewport } from './mobileHarness'
+import { mountAt, stubViewport } from '@/test/mobileHarness'
 
 enableAutoUnmount(afterEach)
 afterEach(() => {
@@ -53,5 +53,16 @@ describe('MobileTabBar', () => {
     stubViewport(true)
     const { wrapper } = await mountAt(MobileTabBar)
     for (const c of wrapper.findAll('nav > *')) expect(c.classes()).toContain('min-h-11')
+  })
+})
+
+describe('MobileTabBar More state', () => {
+  it('marks More current on a non-primary route', async () => {
+    stubViewport(true)
+    const { wrapper } = await mountAt(MobileTabBar, { path: '/switches' })
+    const current = wrapper.findAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]!.text()).toBe('More')
+    expect(current[0]!.classes()).toContain('border-primary-400')
   })
 })

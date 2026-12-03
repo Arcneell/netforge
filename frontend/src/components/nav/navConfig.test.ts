@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { i18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import AppSidebar from '@/components/AppSidebar.vue'
-import { mobilePrimaryItems, visibleNavGroups } from './navConfig'
+import { isMoreActive, mobilePrimaryItems, visibleNavGroups } from './navConfig'
 
 const paths = (isAdmin: boolean) =>
   visibleNavGroups(isAdmin).flatMap((g) => g.items.map((i) => i.to))
@@ -24,6 +24,7 @@ describe('navConfig', () => {
       '/subnets',
       '/ips',
       '/vlans',
+      '/sites',
       '/switches',
       '/devices',
       '/topology',
@@ -69,5 +70,16 @@ describe('AppSidebar', () => {
     const wrapper = mount(AppSidebar, { global: { plugins: [pinia, i18n, router] } })
     const legends = wrapper.findAll('p.nf-legend').map((p) => p.text())
     expect(legends).toEqual(['IPAM', 'Infrastructure', 'Tools'])
+  })
+})
+
+describe('isMoreActive', () => {
+  it('is true on a non-primary visible item, prefix matched', () => {
+    expect(isMoreActive('/switches/3', true)).toBe(true)
+    expect(isMoreActive('/', true)).toBe(true)
+  })
+  it('is false on primary items and hidden admin items', () => {
+    expect(isMoreActive('/subnets', true)).toBe(false)
+    expect(isMoreActive('/settings', false)).toBe(false)
   })
 })

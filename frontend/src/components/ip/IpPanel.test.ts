@@ -8,7 +8,7 @@ import type { IpContext } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
 import { __resetIpPanelForTests, useIpPanel } from '@/composables/useIpPanel'
-import { stubViewport } from '@/components/nav/mobileHarness'
+import { stubViewport } from '@/test/mobileHarness'
 import IpPanel from './IpPanel.vue'
 
 enableAutoUnmount(afterEach)

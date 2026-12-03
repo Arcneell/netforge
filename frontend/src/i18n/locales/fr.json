@@ -98,6 +98,7 @@
     "UNKNOWN": "Une erreur est survenue."
   },
   "nav": {
+    "sites": "Sites",
     "dashboard": "Vue d'ensemble",
     "prefixes": "Préfixes",
     "ips": "Adresses IP",
@@ -234,6 +235,24 @@
     }
   },
   "site": {
+    "page": {
+      "sites": "{n} site | {n} sites",
+      "rooms": "{n} salle | {n} salles"
+    },
+    "counts": {
+      "prefixes": "Préfixes",
+      "ips": "Adresses IP",
+      "vlans": "VLAN",
+      "switches": "Switches",
+      "devices": "Équipements"
+    },
+    "roomCounts": {
+      "switches": "{n} switch | {n} switches",
+      "devices": "{n} équipement | {n} équipements"
+    },
+    "rooms": "Salles",
+    "noRooms": "Aucune salle.",
+    "addRoom": "Ajouter une salle",
     "label": "Site",
     "labelPlural": "Sites",
     "fields": {
@@ -802,16 +821,12 @@
     }
   },
   "settings": {
-    "subtitle": "Sites, salles, intégrations et accès.",
-    "sitesTab": "Sites",
-    "roomsTab": "Salles",
+    "subtitle": "Intégrations et accès.",
     "tokensTab": "Jetons API",
     "aiTab": "IA",
     "webhooksTab": "Webhooks",
     "vrfsTab": "VRF",
-    "tabsLabel": "Sections des paramètres",
-    "sitesDescription": "Emplacements physiques. Chaque salle, switch et subnet est rattaché à un site.",
-    "roomsDescription": "Salles d'un site — là où se trouvent physiquement les switches et les baies de brassage."
+    "tabsLabel": "Sections des paramètres"
   },
   "webhooks": {
     "subtitle": "Avertir vos propres systèmes quand l'inventaire change.",
@@ -1113,6 +1128,8 @@
       "help": "Afficher cette liste",
       "goDashboard": "Aller au tableau de bord",
       "goSubnets": "Aller aux préfixes",
+      "goSites": "Aller aux sites",
+      "goIps": "Aller aux adresses IP",
       "goVlans": "Aller aux VLANs",
       "goSwitches": "Aller aux commutateurs",
       "goDevices": "Aller aux équipements",

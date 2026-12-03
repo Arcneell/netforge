@@ -81,6 +81,12 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'nav.ips' },
       },
       {
+        path: 'sites',
+        name: 'sites',
+        component: () => import('@/views/SitesView.vue'),
+        meta: { titleKey: 'nav.sites' },
+      },
+      {
         path: 'vlans',
         name: 'vlans',
         component: () => import('@/views/VlansListView.vue'),

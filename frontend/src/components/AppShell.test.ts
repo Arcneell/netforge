@@ -3,7 +3,7 @@ import { enableAutoUnmount } from '@vue/test-utils'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
 import AppShell from './AppShell.vue'
 import MobileMoreSheet from './nav/MobileMoreSheet.vue'
-import { mountAt, stubViewport } from './nav/mobileHarness'
+import { mountAt, stubViewport } from '@/test/mobileHarness'
 import { nextTick } from 'vue'
 
 type Listener = (e: { matches: boolean }) => void

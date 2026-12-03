@@ -100,3 +100,71 @@ describe('GlobalSearch', () => {
     expect(push).toHaveBeenCalledWith({ name: 'vlan-detail', params: { id: 9 } })
   })
 })
+
+describe('GlobalSearch mobile', () => {
+  it('renders a full-screen panel with a 44px close button', async () => {
+    const { stubViewport } = await import('@/test/mobileHarness')
+    const { __resetBreakpointForTests } = await import('@/composables/useBreakpoint')
+    __resetBreakpointForTests()
+    stubViewport(true)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    expect(wrapper.find('[data-testid="search-fullscreen"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="search-close"]').classes()).toContain('max-md:min-h-11')
+    await wrapper.find('[data-testid="search-close"]').trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+    __resetBreakpointForTests()
+  })
+
+  it('gives the inner clear button a 44px touch target', async () => {
+    const { stubViewport } = await import('@/test/mobileHarness')
+    const { __resetBreakpointForTests } = await import('@/composables/useBreakpoint')
+    __resetBreakpointForTests()
+    stubViewport(true)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    await wrapper.find('input').setValue('ab')
+    const clear = wrapper.find(`button[aria-label="${i18n.global.t('common.reset')}"]`)
+    expect(clear.exists()).toBe(true)
+    expect(clear.classes()).toContain('max-md:min-h-11')
+    expect(clear.classes()).toContain('max-md:min-w-11')
+    wrapper.unmount()
+    __resetBreakpointForTests()
+  })
+})
+
+describe('GlobalSearch sites and rooms', () => {
+  it.each([
+    ['site' as const, 3, 'site-3'],
+    ['room' as const, 4, 'room-4'],
+  ])('routes a %s result to the Sites page', async (type, id, key) => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    search.mockResolvedValueOnce({ results: [{ type, id, label: 'X' }] })
+    await wrapper.find('input').setValue('par')
+    await wait(DEBOUNCE_MS)
+    await settle()
+    await wrapper.find('[role="option"]').trigger('click')
+    expect(push).toHaveBeenCalledWith({ name: 'sites', query: { highlight: key } })
+  })
+})

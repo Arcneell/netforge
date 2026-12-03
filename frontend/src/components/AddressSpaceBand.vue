@@ -269,16 +269,66 @@ function usedHeight(cell: Cell): number {
 
 const cursor = ref<{ track: number; cell: number } | null>(null)
 
-/** One listener per track rather than one per cell: 512 mouseenter handlers is
- *  a lot of bookkeeping for a value we can read off the pointer's offset. Bounds
- *  come from the track's own cell count, which is below CELLS on narrow tracks. */
-function onTrackMove(event: MouseEvent, trackIndex: number) {
+/** Pointer events cover mouse, touch and pen with one code path. A mouse hovers
+ *  (no button needed); touch and pen only track while a finger is down, and the
+ *  last selection stays after release. Bounds come from the track's own cell
+ *  count, which is below CELLS on narrow tracks. */
+let dragging = false
+let dragMoved = false
+
+function selectAt(event: PointerEvent, trackIndex: number) {
   const count = tracks.value[trackIndex]?.cells.length ?? 0
   if (count === 0) return
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   if (rect.width === 0) return
   const i = Math.floor(((event.clientX - rect.left) / rect.width) * count)
   cursor.value = { track: trackIndex, cell: Math.min(count - 1, Math.max(0, i)) }
+}
+
+function onTrackDown(event: PointerEvent, trackIndex: number) {
+  dragMoved = false
+  if (event.pointerType === 'mouse') return
+  dragging = true
+  const el = event.currentTarget as HTMLElement
+  if (typeof el.setPointerCapture === 'function') {
+    try {
+      el.setPointerCapture(event.pointerId)
+    } catch {
+      // Synthetic or already-released pointer: selection still works uncaptured.
+    }
+  }
+  selectAt(event, trackIndex)
+}
+
+function onTrackMove(event: PointerEvent, trackIndex: number) {
+  if (event.pointerType === 'mouse') {
+    selectAt(event, trackIndex)
+  } else if (dragging) {
+    dragMoved = true
+    selectAt(event, trackIndex)
+  }
+}
+
+function onTrackUp() {
+  dragging = false
+}
+
+function onTrackCancel() {
+  dragging = false
+  dragMoved = false
+}
+
+function onTrackLeave(event: PointerEvent) {
+  if (event.pointerType === 'mouse') cursor.value = null
+}
+
+/** A touch scrub is exploration, not a tap: don't navigate when it ends. */
+function onTrackClick() {
+  if (dragMoved) {
+    dragMoved = false
+    return
+  }
+  openCell(activeCell.value)
 }
 
 /** Keyboard parity without 512 tab stops: the track itself takes focus and the
@@ -394,7 +444,7 @@ function pct(n: number): string {
       <p class="text-base text-plate-fg-muted">{{ t('dashboard.band.empty') }}</p>
       <RouterLink
         to="/subnets/new"
-        class="inline-flex items-center gap-1.5 mt-3 h-8 px-3 rounded-md bg-primary-600 hover:bg-primary-500 text-white text-base font-medium transition-colors duration-150 ease-panel"
+        class="inline-flex items-center gap-1.5 mt-3 h-8 max-md:min-h-11 px-3 rounded-md bg-primary-600 hover:bg-primary-500 text-white text-base font-medium transition-colors duration-150 ease-panel"
       >
         {{ t('dashboard.band.emptyCta') }}
       </RouterLink>
@@ -421,7 +471,7 @@ function pct(n: number): string {
                arrow keys, and a focusable, clickable element must not claim a
                non-interactive role. -->
           <div
-            class="flex gap-px h-14 cursor-crosshair outline-offset-4 border-b border-plate-border"
+            class="flex gap-px h-14 touch-pan-y cursor-crosshair outline-offset-4 border-b border-plate-border"
             role="group"
             tabindex="0"
             :aria-label="
@@ -431,12 +481,15 @@ function pct(n: number): string {
                 pct: pct(track.carvedPct),
               })
             "
-            @mousemove="onTrackMove($event, ti)"
-            @mouseleave="cursor = null"
+            @pointerdown="onTrackDown($event, ti)"
+            @pointermove="onTrackMove($event, ti)"
+            @pointerup="onTrackUp"
+            @pointercancel="onTrackCancel"
+            @pointerleave="onTrackLeave"
             @focus="onTrackFocus(ti)"
             @blur="cursor = null"
             @keydown="onTrackKey($event, ti)"
-            @click="openCell(activeCell)"
+            @click="onTrackClick"
           >
             <span
               v-for="(cell, ci) in track.cells"

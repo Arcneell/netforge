@@ -23,7 +23,7 @@ const options = [
       :aria-label="$t(opt.key)"
       :title="$t(opt.key)"
       :class="[
-        'nf-segmented-item w-7 justify-center px-0',
+        'nf-segmented-item w-7 max-md:min-w-11 justify-center px-0',
         theme === opt.value ? 'nf-segmented-item-active' : '',
       ]"
       @click="ui.setTheme(opt.value)"

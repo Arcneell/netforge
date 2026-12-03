@@ -16,12 +16,14 @@ import type { Port, PortOccupancy, Switch, Vlan } from '@/api'
 import { useIpPanel } from '@/composables/useIpPanel'
 import { useManagementIp } from '@/composables/useManagementIp'
 import { useAuth } from '@/composables/useAuth'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import { useStoredRef } from '@/composables/useStoredRef'
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const { isMobile } = useBreakpoint()
 const { isAdmin } = useAuth()
 const { notify } = useApiErrorMessage()
 
@@ -115,6 +117,12 @@ const tabOptions = computed<SegmentedOption<'rack' | 'table'>[]>(() => [
 function onPortSelect(p: Port) {
   if (!isAdmin.value) return
   router.push({ name: 'port-edit', params: { switchId: id.value, id: p.id } })
+}
+
+// Rack: on desktop a click edits the port, as in the table; on mobile it only
+// selects (details shown under the rack).
+function onRackSelect(p: Port) {
+  if (!isMobile.value) onPortSelect(p)
 }
 
 function onEditSwitch() {
@@ -235,8 +243,20 @@ function onEditSwitch() {
           v-if="tab === 'rack'"
           :ports="ports"
           :vlans="vlansById"
-          @select="onPortSelect"
-        />
+          :occupancy="occupancy"
+          @select="onRackSelect"
+        >
+          <!-- On touch a tap shows the port's details in the live line; the
+               edit page is one explicit step further. -->
+          <template v-if="isMobile && isAdmin" #selected="{ port }">
+            <RouterLink
+              :to="{ name: 'port-edit', params: { switchId: id, id: port.id } }"
+              class="inline-flex items-center min-h-11 text-primary-700 hover:underline"
+            >
+              {{ t('port.edit') }}
+            </RouterLink>
+          </template>
+        </SwitchRackView>
         <PortTable
           v-else
           :ports="ports"

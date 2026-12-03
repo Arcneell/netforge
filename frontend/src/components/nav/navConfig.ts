@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import {
+  Building2,
   Database,
   Hash,
   LayoutGrid,
@@ -47,6 +48,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     legendKey: 'nav.sections.infrastructure',
     items: [
+      { to: '/sites', icon: Building2, labelKey: 'nav.sites' },
       { to: '/switches', icon: RouterIcon, labelKey: 'nav.switches' },
       { to: '/devices', icon: Server, labelKey: 'nav.devices' },
       { to: '/topology', icon: Share2, labelKey: 'nav.topology' },
@@ -74,4 +76,16 @@ export function mobilePrimaryItems(isAdmin: boolean): NavItem[] {
     .flatMap((g) => g.items)
     .filter((i) => i.mobilePrimary)
     .slice(0, MOBILE_PRIMARY_MAX)
+}
+
+/** True when `path` belongs to a visible nav item that lives under "More" (not mobile-primary). */
+export function isMoreActive(path: string, isAdmin: boolean): boolean {
+  const primary = new Set(mobilePrimaryItems(isAdmin).map((i) => i.to))
+  return visibleNavGroups(isAdmin)
+    .flatMap((g) => g.items)
+    .some(
+      (i) =>
+        !primary.has(i.to) &&
+        (i.to === '/' ? path === '/' : path === i.to || path.startsWith(i.to + '/')),
+    )
 }

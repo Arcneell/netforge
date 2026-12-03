@@ -127,7 +127,9 @@ watch(
               // floating dialog on desktop. Radius matches the rest of the
               // design system (`rounded-lg`, same as `.nf-card`) instead of
               // the larger `2xl`/`xl` this used to carry on its own.
-              'bg-surface w-full focus:outline-clear shadow-xl',
+              'bg-surface w-full focus:outline-clear shadow-xl flex flex-col',
+              // Never taller than the screen: the body scrolls instead.
+              'max-h-[calc(100dvh-2rem)] max-md:max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)]',
               'rounded-t-lg sm:rounded-lg',
               'border-t border-x sm:border border-border',
               sizeClass[size],
@@ -135,7 +137,7 @@ watch(
           >
             <header
               v-if="title || closable"
-              class="flex items-start justify-between gap-4 px-6 pt-5 pb-1"
+              class="shrink-0 flex items-start justify-between gap-4 px-6 pt-5 pb-1"
             >
               <h2 :id="titleId" class="text-lg font-semibold text-fg tracking-[-0.01em]">
                 {{ title }}
@@ -143,19 +145,19 @@ watch(
               <button
                 v-if="closable"
                 type="button"
-                class="-mr-1.5 -mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-soft"
+                class="-mr-1.5 -mt-0.5 inline-flex items-center justify-center w-8 h-8 max-md:min-h-11 max-md:min-w-11 rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-soft"
                 :aria-label="$t('common.close')"
                 @click="$emit('close')"
               >
                 <X class="w-4 h-4" />
               </button>
             </header>
-            <div class="px-6 py-5">
+            <div data-testid="modal-body" class="flex-1 min-h-0 overflow-y-auto px-6 py-5">
               <slot />
             </div>
             <footer
               v-if="$slots.footer"
-              class="px-6 py-4 border-t border-border bg-bg/60 rounded-b-lg"
+              class="shrink-0 px-6 py-4 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border bg-bg/60 rounded-b-lg"
             >
               <slot name="footer" />
             </footer>

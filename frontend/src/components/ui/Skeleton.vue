@@ -11,7 +11,7 @@ withDefaults(
 
 <template>
   <span
-    class="nf-skeleton inline-block align-middle"
+    class="nf-skeleton inline-block align-middle max-w-full"
     :class="{
       'rounded-xs': rounded === 'sm',
       'rounded-md': rounded === 'md',

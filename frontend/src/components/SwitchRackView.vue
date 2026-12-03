@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Port, Vlan } from '@/api'
+import type { Port, PortOccupancy, Vlan } from '@/api'
 
 const props = defineProps<{
   ports: Port[]
   vlans: Map<number, Vlan>
+  /** Occupant per port, for the live line (tooltips do not exist on touch). */
+  occupancy?: PortOccupancy[]
 }>()
 
-defineEmits<{ (e: 'select', port: Port): void }>()
+const emit = defineEmits<{ (e: 'select', port: Port): void }>()
+
+// Tapped port: its details go in a text line under the rack.
+const selectedId = ref<number | null>(null)
+const selected = computed(() => props.ports.find((p) => p.id === selectedId.value) ?? null)
+function onSelect(port: Port) {
+  selectedId.value = port.id
+  emit('select', port)
+}
 
 const { t } = useI18n()
 
@@ -55,6 +65,19 @@ const stateLabel = computed<Record<PortState, string>>(() => ({
   disabled: t('port.modes.disabled'),
 }))
 
+const liveLine = computed(() => {
+  const port = selected.value
+  if (!port) return ''
+  const parts = [`${t('port.label')} ${port.number}`]
+  if (port.label) parts.push(port.label)
+  parts.push(t(`port.modes.${port.mode}`).toLowerCase())
+  const vlan = port.native_vlan_id ? props.vlans.get(port.native_vlan_id) : null
+  if (vlan) parts.push(`VLAN ${vlan.vlan_id}`)
+  const occupant = props.occupancy?.find((o) => o.port_id === port.id)?.occupant
+  parts.push(occupant ? occupant.label : stateLabel.value[stateOf(port)])
+  return parts.join(' · ')
+})
+
 const stateCounts = computed<Record<PortState, number>>(() => {
   const out: Record<PortState, number> = { connected: 0, free: 0, disabled: 0 }
   for (const port of props.ports) out[stateOf(port)] += 1
@@ -96,7 +119,7 @@ function titleFor(port: Port): string {
         :key="port.id"
         type="button"
         :class="[
-          'h-10 rounded-md border flex flex-col items-center justify-center',
+          'h-10 max-md:h-11 rounded-md border flex flex-col items-center justify-center',
           'font-mono text-xs tabular-nums font-semibold',
           'transition-colors duration-150 ease-soft',
           stateClass[stateOf(port)],
@@ -104,10 +127,18 @@ function titleFor(port: Port): string {
         :style="colorFor(port) ? { boxShadow: `inset 0 -3px 0 ${colorFor(port)}` } : undefined"
         :title="titleFor(port)"
         :aria-label="`${t('port.label')} ${port.number} · ${stateLabel[stateOf(port)]}`"
-        @click="$emit('select', port)"
+        @click="onSelect(port)"
       >
         {{ port.number }}
       </button>
+    </div>
+
+    <div
+      class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 min-h-6 text-sm text-fg"
+      aria-live="polite"
+    >
+      <span v-if="liveLine" class="font-mono">{{ liveLine }}</span>
+      <slot v-if="selected" name="selected" :port="selected" />
     </div>
   </div>
 </template>

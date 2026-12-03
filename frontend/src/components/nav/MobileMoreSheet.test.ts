@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
 import MobileMoreSheet from './MobileMoreSheet.vue'
-import { mountAt, stubViewport } from './mobileHarness'
+import { mountAt, stubViewport } from '@/test/mobileHarness'
 
 enableAutoUnmount(afterEach)
 afterEach(() => {
@@ -18,7 +18,7 @@ describe('MobileMoreSheet', () => {
   it('lists the non-primary entries for a viewer and hides admin tools', async () => {
     stubViewport(true)
     await mountAt(MobileMoreSheet, { props: { open: true } })
-    expect(entries()).toEqual(['Overview', 'Switches', 'Devices', 'Topology'])
+    expect(entries()).toEqual(['Overview', 'Sites', 'Switches', 'Devices', 'Topology'])
     expect(dialog().textContent).not.toContain('Tools')
   })
 
@@ -27,6 +27,7 @@ describe('MobileMoreSheet', () => {
     await mountAt(MobileMoreSheet, { admin: true, props: { open: true } })
     expect(entries()).toEqual([
       'Overview',
+      'Sites',
       'Switches',
       'Devices',
       'Topology',
@@ -56,5 +57,21 @@ describe('MobileMoreSheet', () => {
     await mountAt(MobileMoreSheet, { props: { open: true } })
     expect(dialog().querySelector('[role="group"]')).not.toBeNull()
     expect(dialog().textContent).toContain('Sign out')
+  })
+})
+
+describe('MobileMoreSheet current route', () => {
+  it('flags the current route link with aria-current', async () => {
+    stubViewport(true)
+    await mountAt(MobileMoreSheet, { path: '/switches', props: { open: true } })
+    const cur = Array.from(dialog().querySelectorAll('a[aria-current="page"]'))
+    expect(cur.map((a) => a.textContent?.trim())).toEqual(['Switches'])
+  })
+
+  it('keeps aria-current on the parent entry of a detail route', async () => {
+    stubViewport(true)
+    await mountAt(MobileMoreSheet, { path: '/switches/3', props: { open: true } })
+    const cur = Array.from(dialog().querySelectorAll('a[aria-current="page"]'))
+    expect(cur.map((a) => a.textContent?.trim())).toEqual(['Switches'])
   })
 })

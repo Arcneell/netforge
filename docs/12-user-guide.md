@@ -33,10 +33,11 @@ to promote you (Settings → Users).
 | **VLANs** | Tagged VLANs, their colors, their description. | Mostly admins; viewers consult. |
 | **Switches** | Switch inventory + per-switch rack view of ports, native VLAN per port, link to neighbour. | Anyone troubleshooting cabling. |
 | **Devices** | Servers, APs, printers — anything that holds an IP. | Inventory keepers. |
+| **Sites** | One card per site with its rooms, counts of prefixes, IPs, VLANs, switches and devices (each count links to the matching list, filtered by site or room). Admins add, edit and delete sites and rooms here. | Org structure; jump to a site's inventory. |
 | **Topology** | Live graph of switches and their inter-switch links. PNG export. | Everyone — share the PNG in tickets. |
 | **Import** *(admin)* | Bulk-load any entity from a CSV file. Dry-run first. | Initial bootstrap and yearly cleanups. |
 | **Audit log** *(admin)* | Every create / update / delete, with a diff and a timestamp. | Forensics, post-incident reviews. |
-| **Settings** *(admin)* | Sites, rooms. | Org structure. |
+| **Settings** *(admin)* | Application settings. | Org structure. |
 
 ## The two flows you'll do most often
 

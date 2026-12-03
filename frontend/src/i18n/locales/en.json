@@ -98,6 +98,7 @@
     "UNKNOWN": "Something went wrong."
   },
   "nav": {
+    "sites": "Sites",
     "dashboard": "Overview",
     "prefixes": "Prefixes",
     "ips": "IP addresses",
@@ -234,6 +235,24 @@
     }
   },
   "site": {
+    "page": {
+      "sites": "{n} site | {n} sites",
+      "rooms": "{n} room | {n} rooms"
+    },
+    "counts": {
+      "prefixes": "Prefixes",
+      "ips": "IP addresses",
+      "vlans": "VLANs",
+      "switches": "Switches",
+      "devices": "Devices"
+    },
+    "roomCounts": {
+      "switches": "{n} switch | {n} switches",
+      "devices": "{n} device | {n} devices"
+    },
+    "rooms": "Rooms",
+    "noRooms": "No rooms yet.",
+    "addRoom": "Add room",
     "label": "Site",
     "labelPlural": "Sites",
     "fields": {
@@ -802,16 +821,12 @@
     }
   },
   "settings": {
-    "subtitle": "Sites, rooms, integrations and access.",
-    "sitesTab": "Sites",
-    "roomsTab": "Rooms",
+    "subtitle": "Integrations and access.",
     "tokensTab": "API tokens",
     "aiTab": "AI",
     "webhooksTab": "Webhooks",
     "vrfsTab": "VRFs",
-    "tabsLabel": "Settings sections",
-    "sitesDescription": "Physical locations. Every room, switch and subnet is filed under a site.",
-    "roomsDescription": "Rooms inside a site — where switches and patch panels physically live."
+    "tabsLabel": "Settings sections"
   },
   "webhooks": {
     "subtitle": "Notify your own systems when inventory changes.",
@@ -1113,6 +1128,8 @@
       "help": "Show this list",
       "goDashboard": "Go to Dashboard",
       "goSubnets": "Go to Prefixes",
+      "goSites": "Go to Sites",
+      "goIps": "Go to IP addresses",
       "goVlans": "Go to VLANs",
       "goSwitches": "Go to Switches",
       "goDevices": "Go to Devices",

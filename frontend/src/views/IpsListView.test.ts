@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ipsApi, sitesApi, subnetsApi, vlansApi } from '@/api'
 import { __resetIpPanelForTests, useIpPanel } from '@/composables/useIpPanel'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
-import { stubViewport } from '@/components/nav/mobileHarness'
+import { stubViewport } from '@/test/mobileHarness'
 import { mountView, settle, stubMatchMedia } from '@/test/viewHarness'
 import IpsListView from './IpsListView.vue'
 

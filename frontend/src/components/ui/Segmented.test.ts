@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
-import { stubViewport } from '@/components/nav/mobileHarness'
+import { stubViewport } from '@/test/mobileHarness'
 import Segmented from './Segmented.vue'
 
 const options = [

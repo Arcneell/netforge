@@ -21,9 +21,10 @@ router = APIRouter(prefix="/switches", tags=["switches"])
 async def list_switches(
     page: PageParams = Depends(),
     room_id: int | None = Query(default=None, gt=0),
+    site_id: int | None = Query(default=None, gt=0),
     db: AsyncSession = Depends(get_db),
 ) -> Page[SwitchRead]:
-    items, total = await service.list_switches(db, page, room_id=room_id)
+    items, total = await service.list_switches(db, page, room_id=room_id, site_id=site_id)
     return Page[SwitchRead](
         items=[SwitchRead.model_validate(s) for s in items],
         total=total,

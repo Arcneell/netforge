@@ -34,3 +34,24 @@ class SiteRead(SiteBase):
     id: int
     created_at: datetime
     updated_at: datetime
+
+
+class RoomOverview(BaseModel):
+    id: int
+    code: str
+    description: str | None
+    switch_count: int
+    device_count: int
+
+
+class SiteOverview(BaseModel):
+    id: int
+    code: str
+    name: str
+    address: str | None
+    rooms: list[RoomOverview]
+    subnet_count: int
+    ip_count: int
+    vlan_count: int
+    switch_count: int
+    device_count: int

@@ -172,6 +172,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sites/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sites Overview */
+        get: operations["sites_overview_api_sites_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sites/{site_id}": {
         parameters: {
             query?: never;
@@ -3093,6 +3110,19 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /** RoomOverview */
+        RoomOverview: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string | null;
+            /** Switch Count */
+            switch_count: number;
+            /** Device Count */
+            device_count: number;
+        };
         /** RoomRead */
         RoomRead: {
             /** Site Id */
@@ -3173,6 +3203,29 @@ export interface components {
             name: string;
             /** Address */
             address?: string | null;
+        };
+        /** SiteOverview */
+        SiteOverview: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Address */
+            address: string | null;
+            /** Rooms */
+            rooms: components["schemas"]["RoomOverview"][];
+            /** Subnet Count */
+            subnet_count: number;
+            /** Ip Count */
+            ip_count: number;
+            /** Vlan Count */
+            vlan_count: number;
+            /** Switch Count */
+            switch_count: number;
+            /** Device Count */
+            device_count: number;
         };
         /** SiteRead */
         SiteRead: {
@@ -4510,6 +4563,26 @@ export interface operations {
             };
         };
     };
+    sites_overview_api_sites_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOverview"][];
+                };
+            };
+        };
+    };
     get_site_api_sites__site_id__get: {
         parameters: {
             query?: never;
@@ -5703,6 +5776,7 @@ export interface operations {
             query?: {
                 type?: components["schemas"]["DeviceType"] | null;
                 room_id?: number | null;
+                site_id?: number | null;
                 q?: string | null;
                 page?: number;
                 page_size?: number;
@@ -5865,6 +5939,7 @@ export interface operations {
         parameters: {
             query?: {
                 room_id?: number | null;
+                site_id?: number | null;
                 page?: number;
                 page_size?: number;
             };

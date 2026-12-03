@@ -13,6 +13,8 @@ const props = withDefaults(
     disabled?: boolean
     loading?: boolean
     block?: boolean
+    /** No text content: also gets a 44px minimum width on mobile. */
+    iconOnly?: boolean
     ariaLabel?: string
   }>(),
   {
@@ -22,6 +24,7 @@ const props = withDefaults(
     disabled: false,
     loading: false,
     block: false,
+    iconOnly: false,
     ariaLabel: undefined,
   },
 )
@@ -59,6 +62,8 @@ const classes = computed(() => [
   'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
   variantClasses[props.variant],
   sizeClasses[props.size],
+  'max-md:min-h-11',
+  props.iconOnly ? 'max-md:min-w-11' : '',
   props.block ? 'w-full' : '',
 ])
 </script>

@@ -735,3 +735,18 @@
     animation: none;
   }
 }
+
+/* Mobile primitives. Same breakpoint as `useBreakpoint`'s mobile query.
+   16px stops iOS Safari zooming into a focused field; the segmented item
+   grows to a 44px touch target. */
+@media (max-width: 767.98px) {
+  .nf-input,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .nf-segmented-item {
+    min-height: 2.75rem;
+  }
+}

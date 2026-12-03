@@ -16,6 +16,8 @@ import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 const props = defineProps<{
   open: boolean
   room?: Room | null
+  /** Preselected site when creating. */
+  siteId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -38,7 +40,7 @@ watch(
   () => props.open,
   async (open) => {
     if (!open) return
-    form.site_id = props.room?.site_id ?? null
+    form.site_id = props.room?.site_id ?? props.siteId ?? null
     form.code = props.room?.code ?? ''
     form.description = props.room?.description ?? ''
     errors.site_id = errors.code = null
