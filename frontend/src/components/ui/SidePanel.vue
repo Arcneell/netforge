@@ -144,7 +144,7 @@ const dragStyle = computed(() =>
           </div>
           <footer
             v-if="$slots.footer"
-            class="shrink-0 px-5 py-3 border-t border-border flex gap-2 [&>*]:flex-1 md:[&>*]:flex-none md:justify-end"
+            class="shrink-0 px-5 py-3 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border flex gap-2 [&>*]:flex-1 md:[&>*]:flex-none md:justify-end"
           >
             <slot name="footer" />
           </footer>

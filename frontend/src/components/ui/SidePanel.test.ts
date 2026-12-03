@@ -65,6 +65,12 @@ function touch(el: Element, type: string, y: number) {
 }
 
 describe('SidePanel', () => {
+  it('footer pads for the bottom safe area on mobile', () => {
+    mountPanel()
+    const footer = document.body.querySelector('footer')!
+    expect(footer.classList).toContain('max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]')
+  })
+
   it('renders nothing when closed', () => {
     mountPanel(false, false)
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()

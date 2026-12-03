@@ -50,7 +50,7 @@ const assertiveToasts = computed(() =>
        end up at the bottom (most visually prominent).
   -->
   <div
-    class="fixed z-60 bottom-4 max-md:bottom-[calc(var(--nf-tabbar-h)+1rem)] right-4 flex flex-col-reverse gap-2 w-full max-w-sm pointer-events-none"
+    class="fixed z-60 bottom-4 max-md:bottom-[calc(var(--nf-tabbar-h)+1rem)] right-4 max-md:left-4 flex flex-col-reverse gap-2 w-full max-w-sm max-md:max-w-none pointer-events-none"
   >
     <!-- Assertive region (rendered first so it sits at the bottom
          under `flex-col-reverse`) for warnings + errors. -->

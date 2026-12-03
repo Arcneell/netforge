@@ -37,7 +37,7 @@ function go(p: number) {
     <div class="flex items-center gap-1">
       <button
         type="button"
-        class="inline-flex items-center justify-center w-8 h-8 rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-35 disabled:pointer-events-none transition-colors duration-150 ease-soft"
+        class="inline-flex items-center justify-center w-8 h-8 max-md:min-h-11 max-md:min-w-11 rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-35 disabled:pointer-events-none transition-colors duration-150 ease-soft"
         :disabled="!canPrev"
         :aria-label="t('common.pagination.previous')"
         @click="go(page - 1)"
@@ -49,7 +49,7 @@ function go(p: number) {
       </span>
       <button
         type="button"
-        class="inline-flex items-center justify-center w-8 h-8 rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-35 disabled:pointer-events-none transition-colors duration-150 ease-soft"
+        class="inline-flex items-center justify-center w-8 h-8 max-md:min-h-11 max-md:min-w-11 rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-35 disabled:pointer-events-none transition-colors duration-150 ease-soft"
         :disabled="!canNext"
         :aria-label="t('common.pagination.next')"
         @click="go(page + 1)"

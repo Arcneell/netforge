@@ -16,4 +16,13 @@ describe('Toast container', () => {
     const w = mount(Toast, { global: { plugins: [createPinia(), i18n] } })
     expect(w.find('.fixed').classes()).toContain('max-md:bottom-[calc(var(--nf-tabbar-h)+1rem)]')
   })
+
+  it('spans the screen width minus gutters on mobile', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    )
+    const w = mount(Toast, { global: { plugins: [createPinia(), i18n] } })
+    expect(w.find('.fixed').classes()).toContain('max-md:left-4')
+  })
 })
