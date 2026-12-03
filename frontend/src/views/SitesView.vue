@@ -119,7 +119,7 @@ const deleteLabel = computed(() => siteToDelete.value?.code ?? roomToDelete.valu
       :subtitle="
         loading
           ? undefined
-          : t('site.page.subtitle', { n: sites.length, r: roomTotal }, sites.length)
+          : `${t('site.page.sites', { n: sites.length }, sites.length)}, ${t('site.page.rooms', { n: roomTotal }, roomTotal)}`
       "
     >
       <template #actions>
@@ -242,10 +242,10 @@ const deleteLabel = computed(() => siteToDelete.value?.code ?? roomToDelete.valu
                     :to="`/switches?room=${r.id}`"
                     class="inline-flex items-center max-md:min-h-11 underline decoration-plate-border underline-offset-4 hover:text-primary-400"
                   >
-                    {{ r.switch_count }} {{ t('site.counts.switches').toLowerCase() }}
+                    {{ t('site.roomCounts.switches', { n: r.switch_count }, r.switch_count) }}
                   </RouterLink>
                   <span v-else class="text-plate-fg-muted">
-                    0 {{ t('site.counts.switches').toLowerCase() }}
+                    {{ t('site.roomCounts.switches', { n: 0 }, 0) }}
                   </span>
                   <span aria-hidden="true">·</span>
                   <RouterLink
@@ -253,10 +253,10 @@ const deleteLabel = computed(() => siteToDelete.value?.code ?? roomToDelete.valu
                     :to="`/devices?room=${r.id}`"
                     class="inline-flex items-center max-md:min-h-11 underline decoration-plate-border underline-offset-4 hover:text-primary-400"
                   >
-                    {{ r.device_count }} {{ t('site.counts.devices').toLowerCase() }}
+                    {{ t('site.roomCounts.devices', { n: r.device_count }, r.device_count) }}
                   </RouterLink>
                   <span v-else class="text-plate-fg-muted">
-                    0 {{ t('site.counts.devices').toLowerCase() }}
+                    {{ t('site.roomCounts.devices', { n: 0 }, 0) }}
                   </span>
                 </span>
                 <template v-if="isAdmin">

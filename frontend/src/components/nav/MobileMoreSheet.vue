@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { LogOut } from '@lucide/vue'
 import { useAuth } from '@/composables/useAuth'
 import SidePanel from '@/components/ui/SidePanel.vue'
@@ -12,6 +12,11 @@ defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const { isAdmin, user, logout } = useAuth()
+const route = useRoute()
+
+// Same prefix rule as isMoreActive, so /switches/3 marks "Switches".
+const isCurrent = (to: string) =>
+  to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(to + '/')
 
 // Everything reachable on desktop stays reachable here: the tab bar already
 // carries the primary entries, so list the rest, group legends included.
@@ -39,6 +44,7 @@ async function onLogout() {
         <li v-for="item in group.items" :key="item.to">
           <RouterLink
             :to="item.to"
+            :aria-current="isCurrent(item.to) ? 'page' : undefined"
             class="flex items-center gap-3 min-h-11 text-base text-plate-fg hover:bg-plate-raised transition-colors duration-150 ease-panel"
             @click="emit('close')"
           >

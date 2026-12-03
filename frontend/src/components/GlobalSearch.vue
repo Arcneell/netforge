@@ -231,7 +231,7 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
             <button
               v-if="query"
               type="button"
-              class="p-1 rounded-md hover:bg-surface-hover text-fg-subtle hover:text-fg transition-colors duration-150 ease-soft"
+              class="p-1 max-md:min-h-11 max-md:min-w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-hover text-fg-subtle hover:text-fg transition-colors duration-150 ease-soft"
               :aria-label="t('common.reset')"
               @click="query = ''"
             >

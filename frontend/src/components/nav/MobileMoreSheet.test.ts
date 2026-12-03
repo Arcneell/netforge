@@ -67,4 +67,11 @@ describe('MobileMoreSheet current route', () => {
     const cur = Array.from(dialog().querySelectorAll('a[aria-current="page"]'))
     expect(cur.map((a) => a.textContent?.trim())).toEqual(['Switches'])
   })
+
+  it('keeps aria-current on the parent entry of a detail route', async () => {
+    stubViewport(true)
+    await mountAt(MobileMoreSheet, { path: '/switches/3', props: { open: true } })
+    const cur = Array.from(dialog().querySelectorAll('a[aria-current="page"]'))
+    expect(cur.map((a) => a.textContent?.trim())).toEqual(['Switches'])
+  })
 })

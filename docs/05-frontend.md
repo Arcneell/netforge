@@ -292,7 +292,7 @@ No aggressive cache like TanStack Query for v1 — just plain Pinia with manual 
 - ARIA labels on every action.
 - Visible focus.
 - Full keyboard navigation (Tab, Enter, Esc for modals).
-- Shortcuts: `cmd/ctrl+k` opens the global search, `g s` → subnets, `g t` → topology, etc.
+- Shortcuts: `cmd/ctrl+k` opens the global search, `g s` → subnets, `g t` → topology, `g l` → sites, `g p` → IP addresses, etc.
 
 ## Build
 

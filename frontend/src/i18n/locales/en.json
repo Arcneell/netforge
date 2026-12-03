@@ -236,7 +236,8 @@
   },
   "site": {
     "page": {
-      "subtitle": "{n} site, {r} rooms | {n} sites, {r} rooms"
+      "sites": "{n} site | {n} sites",
+      "rooms": "{n} room | {n} rooms"
     },
     "counts": {
       "prefixes": "Prefixes",
@@ -244,6 +245,10 @@
       "vlans": "VLANs",
       "switches": "Switches",
       "devices": "Devices"
+    },
+    "roomCounts": {
+      "switches": "{n} switch | {n} switches",
+      "devices": "{n} device | {n} devices"
     },
     "rooms": "Rooms",
     "noRooms": "No rooms yet.",

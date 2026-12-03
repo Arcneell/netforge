@@ -119,7 +119,7 @@ function titleFor(port: Port): string {
         :key="port.id"
         type="button"
         :class="[
-          'h-10 rounded-md border flex flex-col items-center justify-center',
+          'h-10 max-md:h-11 rounded-md border flex flex-col items-center justify-center',
           'font-mono text-xs tabular-nums font-semibold',
           'transition-colors duration-150 ease-soft',
           stateClass[stateOf(port)],

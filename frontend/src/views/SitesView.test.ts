@@ -103,6 +103,32 @@ describe('SitesView', () => {
     expect(hrefs).not.toContain('/switches?room=8')
   })
 
+  it('pluralises room counts and the subtitle correctly for 1', async () => {
+    overview.mockResolvedValue([
+      {
+        ...fixture()[0],
+        rooms: [{ id: 7, code: 'MDF-01', description: null, switch_count: 1, device_count: 1 }],
+      },
+    ])
+    const { wrapper } = await mountPage()
+    const text = wrapper.text()
+    expect(text).toContain('1 site, 1 room')
+    expect(text).not.toContain('1 rooms')
+    expect(text).toContain('1 switch')
+    expect(text).not.toContain('1 switches')
+    expect(text).toContain('1 device')
+    expect(text).not.toContain('1 devices')
+  })
+
+  it('pluralises room counts for 2 and 0', async () => {
+    const { wrapper } = await mountPage()
+    const text = card(wrapper, 'PAR').text()
+    expect(text).toContain('3 switches')
+    expect(text).toContain('5 devices')
+    expect(text).toContain('0 switches')
+    expect(text).toContain('0 devices')
+  })
+
   it('hides admin actions from a viewer', async () => {
     const { wrapper } = await mountPage('/sites', false)
     const text = wrapper.text()

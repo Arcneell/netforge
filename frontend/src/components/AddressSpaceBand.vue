@@ -286,9 +286,9 @@ function selectAt(event: PointerEvent, trackIndex: number) {
 }
 
 function onTrackDown(event: PointerEvent, trackIndex: number) {
+  dragMoved = false
   if (event.pointerType === 'mouse') return
   dragging = true
-  dragMoved = false
   const el = event.currentTarget as HTMLElement
   if (typeof el.setPointerCapture === 'function') {
     try {
@@ -311,6 +311,11 @@ function onTrackMove(event: PointerEvent, trackIndex: number) {
 
 function onTrackUp() {
   dragging = false
+}
+
+function onTrackCancel() {
+  dragging = false
+  dragMoved = false
 }
 
 function onTrackLeave(event: PointerEvent) {
@@ -479,7 +484,7 @@ function pct(n: number): string {
             @pointerdown="onTrackDown($event, ti)"
             @pointermove="onTrackMove($event, ti)"
             @pointerup="onTrackUp"
-            @pointercancel="onTrackUp"
+            @pointercancel="onTrackCancel"
             @pointerleave="onTrackLeave"
             @focus="onTrackFocus(ti)"
             @blur="cursor = null"

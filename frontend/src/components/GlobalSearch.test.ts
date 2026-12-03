@@ -122,6 +122,28 @@ describe('GlobalSearch mobile', () => {
     wrapper.unmount()
     __resetBreakpointForTests()
   })
+
+  it('gives the inner clear button a 44px touch target', async () => {
+    const { stubViewport } = await import('@/test/mobileHarness')
+    const { __resetBreakpointForTests } = await import('@/composables/useBreakpoint')
+    __resetBreakpointForTests()
+    stubViewport(true)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    await wrapper.find('input').setValue('ab')
+    const clear = wrapper.find(`button[aria-label="${i18n.global.t('common.reset')}"]`)
+    expect(clear.exists()).toBe(true)
+    expect(clear.classes()).toContain('max-md:min-h-11')
+    expect(clear.classes()).toContain('max-md:min-w-11')
+    wrapper.unmount()
+    __resetBreakpointForTests()
+  })
 })
 
 describe('GlobalSearch sites and rooms', () => {
