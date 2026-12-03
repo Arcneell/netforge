@@ -129,6 +129,47 @@ describe('VlansListView', () => {
     expect(shownMatrix(wrapper).sites.map((s) => s.code)).toEqual(['LYO'])
   })
 
+  it('?site=<id> prunes the mobile accordion to that site', async () => {
+    stubViewport(true)
+    const { wrapper } = await mountPage('/vlans?site=1')
+    const li = wrapper.findComponent(VlanMobileList).findAll('li')[0]!
+    expect(li.text()).toContain('1 site')
+    expect(li.text()).not.toContain('2 sites')
+    await li.find('button').trigger('click')
+    const open = wrapper.findComponent(VlanMobileList).findAll('li')[0]!
+    expect(open.text()).toContain('PAR')
+    expect(open.text()).not.toContain('LYO')
+  })
+
+  it('?site=<id> list mode counts only that site', async () => {
+    const { wrapper } = await mountPage('/vlans?site=1')
+    await clickList(wrapper)
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.findAll('td').filter((c) => c.text() === '1')).toHaveLength(2)
+  })
+
+  it('list mode Edit/Delete and search clear are 44 px on mobile', async () => {
+    stubViewport(true)
+    const { wrapper } = await mountPage()
+    await clickList(wrapper)
+    for (const label of ['Edit', 'Delete']) {
+      const b = wrapper.find(`button[aria-label="${label}"]`)
+      expect(b.classes()).toEqual(expect.arrayContaining(['min-h-11', 'min-w-11']))
+    }
+    await wrapper.find('input[type="search"]').setValue('x')
+    const clear = wrapper.find(`button[aria-label="${i18n.global.t('common.reset')}"]`)
+    expect(clear.classes()).toContain('min-h-11')
+  })
+
+  it('summary says 1 site for a single-site matrix', async () => {
+    const one = fixture()
+    one.sites = one.sites.slice(0, 1)
+    matrix.mockResolvedValue(one)
+    const { wrapper } = await mountPage()
+    expect(wrapper.text()).toContain('4 VLANs on 1 site, 1 to watch')
+  })
+
   it('ignores junk filters and keeps All pressed', async () => {
     const { wrapper } = await mountPage('/vlans?site=abc&usage=bogus')
     expect(shownMatrix(wrapper).vlans).toHaveLength(4)
@@ -177,9 +218,7 @@ describe('VlansListView', () => {
     await settle()
     const dialog = wrapper.findComponent(ConfirmDialog)
     expect(dialog.props('open')).toBe(true)
-    expect(dialog.props('message')).toContain(
-      i18n.global.t('vlan.deleteInUse', { subnets: 2, ports: 3 }),
-    )
+    expect(dialog.props('message')).toContain('2 prefixes and 3 ports use this VLAN')
     dialog.vm.$emit('confirm')
     await settle()
     expect(del).toHaveBeenCalledWith(10)
@@ -213,6 +252,7 @@ describe('VlansListView', () => {
     mount(VlansListView, { global: { plugins: [pinia, i18n, router] } })
     await settle()
     expect(replace).toHaveBeenCalledWith({ name: 'vlan-detail', params: { id: 5 } })
+    expect(matrix).not.toHaveBeenCalled()
   })
 
   it('renders the mobile list on mobile', async () => {

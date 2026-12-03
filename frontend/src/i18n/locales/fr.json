@@ -291,7 +291,9 @@
       "color": "Couleur d'affichage des badges VLAN dans l'interface. Aucun impact réseau — purement visuel."
     },
     "sitesCount": "{n} site | {n} sites",
-    "deleteInUse": "{subnets} préfixes et {ports} ports utilisent ce VLAN ; ils le perdront.",
+    "deleteInUse": "{subnets} et {ports} utilisent ce VLAN ; ils le perdront.",
+    "inUsePrefixes": "{n} préfixe | {n} préfixes",
+    "inUsePorts": "{n} port | {n} ports",
     "detail": {
       "sites": "Sites",
       "prefixes": "Préfixes",
@@ -301,11 +303,12 @@
       "tagged": "Tagué",
       "notFound": "VLAN introuvable",
       "noSubnets": "Aucun préfixe n'utilise ce VLAN.",
+      "noSites": "Aucun site pour ce VLAN.",
       "noPorts": "Aucun port n'utilise ce VLAN.",
       "portsTruncated": "{shown} ports affichés sur {total}",
       "siteCounts": "{subnets} préfixes · {ports} ports"
     },
-    "summary": "{n} VLAN sur {sites} sites, {watch} à surveiller | {n} VLAN sur {sites} sites, {watch} à surveiller",
+    "summary": "{n} VLAN sur {sites}, {watch} à surveiller | {n} VLAN sur {sites}, {watch} à surveiller",
     "searchPlaceholder": "Chercher ID, nom, description…",
     "views": {
       "watch": "À surveiller"

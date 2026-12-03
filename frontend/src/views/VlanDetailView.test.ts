@@ -88,6 +88,13 @@ async function mountAtId(admin = false, rid = '5') {
 const mountWithId = async (admin = false) => (await mountAtId(admin)).wrapper
 
 describe('VlanDetailView', () => {
+  it('shows a dedicated empty text when no site uses the VLAN', async () => {
+    vi.mocked(vlansApi.detail).mockResolvedValue(detail({ sites: [] }))
+    const wrapper = await mountWithId()
+    await settle()
+    expect(wrapper.text()).toContain('No site for this VLAN.')
+  })
+
   it('renders the title, band, links, roles and truncation note', async () => {
     vi.mocked(vlansApi.detail).mockResolvedValue(detail({ ports_total: 250 }))
     const wrapper = await mountWithId()
@@ -128,7 +135,7 @@ describe('VlanDetailView', () => {
     const del = wrapper.findAll('button').find((b) => b.text() === t('common.delete'))!
     await del.trigger('click')
     await settle()
-    expect(document.body.textContent).toContain(t('vlan.deleteInUse', { subnets: 1, ports: 2 }))
+    expect(document.body.textContent).toContain('1 prefix and 2 ports use this VLAN')
     const confirm = Array.from(document.body.querySelectorAll('button')).filter(
       (b) => b.textContent?.trim() === t('common.confirm'),
     )

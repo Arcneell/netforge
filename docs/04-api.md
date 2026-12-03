@@ -58,7 +58,9 @@ for the full contract.
 |---------|--------|-------------|
 | GET | `/api/vlans` | List |
 | POST | `/api/vlans` | Create (admin) |
-| GET | `/api/vlans/{id}` | Detail + subnets + using ports |
+| GET | `/api/vlans/matrix` | VLAN x site matrix: every VLAN with, per site, its subnets and their usage |
+| GET | `/api/vlans/{id}` | Read one VLAN |
+| GET | `/api/vlans/{id}/detail` | VLAN detail: sites, subnets with usage, and using ports |
 | PUT | `/api/vlans/{id}` | Update (admin) |
 | DELETE | `/api/vlans/{id}` | Delete if unused (admin) |
 

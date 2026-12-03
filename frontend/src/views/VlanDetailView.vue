@@ -15,6 +15,7 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { ApiError, vlansApi } from '@/api'
 import type { VlanDetail, VlanDetailSubnet, VlanPortRef } from '@/api'
 import { usageRatio } from '@/utils/usage'
+import { deleteInUseText } from '@/utils/vlanMatrix'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
@@ -121,7 +122,7 @@ function editVlan() {
 const deleteMessage = computed(() => {
   const base = t('common.confirmDelete.message')
   if (!subnets.value.length && !portsTotal.value) return base
-  const warn = t('vlan.deleteInUse', { subnets: subnets.value.length, ports: portsTotal.value })
+  const warn = deleteInUseText(t, subnets.value.length, portsTotal.value)
   return `${warn}\n${base}`
 })
 
@@ -214,7 +215,7 @@ async function confirmDelete() {
       <section class="mb-8">
         <h2 class="nf-section-title mb-3">{{ t('vlan.detail.sites') }}</h2>
         <p v-if="!sites.length" class="text-base text-fg-muted">
-          {{ t('vlan.detail.noSubnets') }}
+          {{ t('vlan.detail.noSites') }}
         </p>
         <ul v-else class="nf-card divide-y divide-border">
           <li

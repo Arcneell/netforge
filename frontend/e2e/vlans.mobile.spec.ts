@@ -17,7 +17,7 @@ test('VLANs page works on a phone', async ({ page, request }) => {
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'VLANs' })
     .tap()
-  await expect(page).toHaveURL(/\/vlans/)
+  await expect(page).toHaveURL(/\/vlans$/)
 
   const item = page.locator('li').filter({ hasText: 'E2E-MATRIX' }).first()
   const header = item.getByRole('button', { name: /E2E-MATRIX/ })

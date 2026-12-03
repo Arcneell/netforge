@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
+import { i18n } from '@/i18n'
 import type { VlanMatrix, VlanMatrixCell, VlanMatrixRow } from '@/api'
 import {
   cellAt,
   cellLink,
   cellUsage,
+  deleteInUseText,
   filterMatrix,
   isOrphan,
   isWatchedVlan,
   matchesVlanText,
   siteCount,
   subnetCount,
+  summaryText,
   worstUsage,
 } from './vlanMatrix'
 
@@ -96,6 +99,31 @@ describe('vlanMatrix helpers', () => {
     const m = filterMatrix(matrix, { siteId: 2 })
     expect(m.sites.map((s) => s.code)).toEqual(['PAR'])
     expect(m.vlans.map((v) => v.id)).toEqual([1])
+  })
+
+  it('filterMatrix by site prunes cells to that site', () => {
+    const m = filterMatrix(matrix, { siteId: 2 })
+    expect(m.vlans[0]!.cells.map((c) => c.site_id)).toEqual([2])
+    expect(siteCount(m.vlans[0]!)).toBe(1)
+    expect(matrix.vlans[0]!.cells).toHaveLength(2)
+  })
+
+  it('filterMatrix watch is evaluated on the pruned cells', () => {
+    const hot = row({ id: 5, cells: [cell(1, sub(1, 95, 100)), cell(2, sub(2, 1, 100))] })
+    const m: VlanMatrix = { sites: matrix.sites, vlans: [hot] }
+    expect(filterMatrix(m, { watch: true }).vlans).toHaveLength(1)
+    expect(filterMatrix(m, { siteId: 1, watch: true }).vlans).toHaveLength(1)
+    expect(filterMatrix(m, { siteId: 2, watch: true }).vlans).toHaveLength(0)
+  })
+
+  it('summaryText and deleteInUseText pluralise every count', () => {
+    const t = i18n.global.t as never
+    expect(summaryText(t, 1, 1, 0)).toBe('1 VLAN on 1 site, 0 to watch')
+    expect(summaryText(t, 4, 2, 1)).toBe('4 VLANs on 2 sites, 1 to watch')
+    expect(deleteInUseText(t, 1, 1)).toBe('1 prefix and 1 port use this VLAN; they will lose it.')
+    expect(deleteInUseText(t, 2, 3)).toBe(
+      '2 prefixes and 3 ports use this VLAN; they will lose it.',
+    )
   })
 
   it('filterMatrix unknown site keeps sites', () => {

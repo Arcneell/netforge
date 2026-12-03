@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
-import type { Component } from 'vue'
+import { computed, type Component } from 'vue'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 /**
  * Two-or-three-way view switch. The subnet, switch, insights and settings
@@ -21,6 +22,10 @@ defineProps<{
 }>()
 
 defineEmits<{ (e: 'update:modelValue', v: T): void }>()
+
+// 44 px touch targets below `md`; the compact h-7 pill stays on desktop.
+const { isMobile } = useBreakpoint()
+const touch = computed(() => (isMobile.value ? 'min-h-11' : ''))
 </script>
 
 <template>
@@ -30,7 +35,11 @@ defineEmits<{ (e: 'update:modelValue', v: T): void }>()
       :key="String(opt.value)"
       type="button"
       :aria-pressed="modelValue === opt.value"
-      :class="['nf-segmented-item', modelValue === opt.value ? 'nf-segmented-item-active' : '']"
+      :class="[
+        'nf-segmented-item',
+        touch,
+        modelValue === opt.value ? 'nf-segmented-item-active' : '',
+      ]"
       @click="$emit('update:modelValue', opt.value)"
     >
       <component

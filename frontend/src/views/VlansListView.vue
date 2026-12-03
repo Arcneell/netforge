@@ -28,11 +28,13 @@ import { useStoredRef } from '@/composables/useStoredRef'
 import { useToast } from '@/composables/useToast'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import {
+  deleteInUseText,
   filterMatrix,
   isOrphan,
   isWatchedVlan,
   siteCount,
   subnetCount,
+  summaryText,
   worstUsage,
 } from '@/utils/vlanMatrix'
 
@@ -45,11 +47,13 @@ const router = useRouter()
 const { isMobile } = useBreakpoint()
 
 // Legacy deep link (`?highlight=<id>`, old search results): the VLAN now has
-// its own page. Done before the matrix loads.
+// its own page. Done before the matrix loads, which is then skipped.
+let redirected = false
 {
   const raw = route.query.highlight
   const id = Number(Array.isArray(raw) ? raw[0] : raw)
   if (Number.isInteger(id) && id > 0) {
+    redirected = true
     void router.replace({ name: 'vlan-detail', params: { id } })
   }
 }
@@ -124,7 +128,9 @@ async function load() {
     if (seq === loadSeq) loading.value = false
   }
 }
-onMounted(load)
+onMounted(() => {
+  if (!redirected) void load()
+})
 
 const displayed = computed<VlanMatrix>(() =>
   matrix.value
@@ -136,7 +142,7 @@ const watchCount = computed(() => matrix.value?.vlans.filter(isWatchedVlan).leng
 const subtitle = computed(() => {
   if (!matrix.value) return t('vlan.subtitle')
   const n = matrix.value.vlans.length
-  return t('vlan.summary', { n, sites: matrix.value.sites.length, watch: watchCount.value }, n)
+  return summaryText(t, n, matrix.value.sites.length, watchCount.value)
 })
 
 // Saved views.
@@ -188,7 +194,7 @@ const deleteMessage = computed(() => {
   if (!row) return base
   const subnets = subnetCount(row)
   if (!subnets && !row.port_count) return base
-  return `${t('vlan.deleteInUse', { subnets, ports: row.port_count })}\n${base}`
+  return `${deleteInUseText(t, subnets, row.port_count)}\n${base}`
 })
 
 async function confirmDelete() {
@@ -274,7 +280,8 @@ const columns = computed<DataTableColumn[]>(() => [
         <button
           v-if="searchInput"
           type="button"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-6 h-6 rounded text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-soft"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-soft"
+          :class="isMobile ? 'min-h-11 min-w-11' : 'w-6 h-6'"
           :aria-label="t('common.reset')"
           @click="searchInput = ''"
         >
@@ -407,6 +414,7 @@ const columns = computed<DataTableColumn[]>(() => [
           <Button
             variant="ghost"
             size="sm"
+            :class="isMobile ? 'min-h-11 min-w-11' : ''"
             :aria-label="t('common.edit')"
             @click.stop="onEdit(row)"
           >
@@ -415,6 +423,7 @@ const columns = computed<DataTableColumn[]>(() => [
           <Button
             variant="ghost"
             size="sm"
+            :class="isMobile ? 'min-h-11 min-w-11' : ''"
             :aria-label="t('common.delete')"
             @click.stop="deleteTarget = row"
           >

@@ -71,6 +71,7 @@ interface Subnet {
   id: number
   cidr: string
   site_id: number
+  vlan_id?: number | null
 }
 
 interface Vlan {
@@ -196,12 +197,15 @@ async function getOrCreateVlan(
   vlanId: number,
   name: string,
 ): Promise<Vlan> {
-  const existing = await findByList<Vlan>(
-    request,
-    '/api/vlans?page_size=200',
-    (v) => v.vlan_id === vlanId,
-  )
-  if (existing) return existing
+  // Walk every page: a busy instance can hold more than 200 VLANs.
+  for (let page = 1; ; page++) {
+    const res = await request.get(`/api/vlans?page_size=200&page=${page}`)
+    if (!res.ok()) break
+    const body = (await res.json()) as { items: Vlan[] }
+    const found = body.items.find((v) => v.vlan_id === vlanId)
+    if (found) return found
+    if (body.items.length < 200) break
+  }
   const res = await request.post('/api/vlans', { data: { vlan_id: vlanId, name } })
   if (!res.ok()) throw new Error(`create vlan failed: ${res.status()} ${await res.text()}`)
   return res.json()
@@ -223,7 +227,12 @@ export async function ensureVlanMatrixData(
     `/api/subnets?q=${encodeURIComponent(E2E_VLAN_SUBNET_CIDR)}&page_size=200`,
     (s) => s.cidr === E2E_VLAN_SUBNET_CIDR,
   )
-  if (existing) return { vlan, orphan, subnet: existing }
+  if (existing) {
+    if (existing.vlan_id === vlan.id) return { vlan, orphan, subnet: existing }
+    const put = await request.put(`/api/subnets/${existing.id}`, { data: { vlan_id: vlan.id } })
+    if (!put.ok()) throw new Error(`update subnet failed: ${put.status()} ${await put.text()}`)
+    return { vlan, orphan, subnet: await put.json() }
+  }
   const res = await request.post('/api/subnets', {
     data: {
       cidr: E2E_VLAN_SUBNET_CIDR,
