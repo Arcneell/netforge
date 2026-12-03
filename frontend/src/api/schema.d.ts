@@ -246,6 +246,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vlans/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vlan Matrix */
+        get: operations["vlan_matrix_api_vlans_matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vlans/{vlan_pk}": {
         parameters: {
             query?: never;
@@ -3900,6 +3917,57 @@ export interface components {
             /** Color */
             color?: string | null;
         };
+        /** VlanMatrix */
+        VlanMatrix: {
+            /** Sites */
+            sites: components["schemas"]["VlanMatrixSite"][];
+            /** Vlans */
+            vlans: components["schemas"]["VlanMatrixRow"][];
+        };
+        /** VlanMatrixCell */
+        VlanMatrixCell: {
+            /** Site Id */
+            site_id: number;
+            /** Subnets */
+            subnets: components["schemas"]["VlanMatrixSubnet"][];
+        };
+        /** VlanMatrixRow */
+        VlanMatrixRow: {
+            /** Id */
+            id: number;
+            /** Vlan Id */
+            vlan_id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string | null;
+            /** Description */
+            description: string | null;
+            /** Port Count */
+            port_count: number;
+            /** Cells */
+            cells: components["schemas"]["VlanMatrixCell"][];
+        };
+        /** VlanMatrixSite */
+        VlanMatrixSite: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** VlanMatrixSubnet */
+        VlanMatrixSubnet: {
+            /** Id */
+            id: number;
+            /** Cidr */
+            cidr: string;
+            /** Used */
+            used: number;
+            /** Usable */
+            usable: number;
+        };
         /** VlanRead */
         VlanRead: {
             /** Vlan Id */
@@ -4679,6 +4747,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vlan_matrix_api_vlans_matrix_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VlanMatrix"];
                 };
             };
         };

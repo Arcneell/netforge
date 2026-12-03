@@ -30,3 +30,36 @@ class VlanUpdate(PatchModel):
 class VlanRead(VlanBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
+
+
+class VlanMatrixSite(BaseModel):
+    id: int
+    code: str
+    name: str
+
+
+class VlanMatrixSubnet(BaseModel):
+    id: int
+    cidr: str
+    used: int
+    usable: int
+
+
+class VlanMatrixCell(BaseModel):
+    site_id: int
+    subnets: list[VlanMatrixSubnet]
+
+
+class VlanMatrixRow(BaseModel):
+    id: int
+    vlan_id: int
+    name: str
+    color: str | None
+    description: str | None
+    port_count: int
+    cells: list[VlanMatrixCell]
+
+
+class VlanMatrix(BaseModel):
+    sites: list[VlanMatrixSite]
+    vlans: list[VlanMatrixRow]

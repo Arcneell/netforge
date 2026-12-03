@@ -84,6 +84,11 @@ export type RoomUpdate = S['RoomUpdate']
 export type Vlan = S['VlanRead']
 export type VlanCreate = S['VlanCreate']
 export type VlanUpdate = S['VlanUpdate']
+export type VlanMatrix = S['VlanMatrix']
+export type VlanMatrixRow = S['VlanMatrixRow']
+export type VlanMatrixCell = S['VlanMatrixCell']
+export type VlanMatrixSubnet = S['VlanMatrixSubnet']
+export type VlanMatrixSite = S['VlanMatrixSite']
 
 // ---------------------------------------------------------------------------
 // Subnets
