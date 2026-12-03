@@ -24,6 +24,7 @@ describe('navConfig', () => {
       '/subnets',
       '/ips',
       '/vlans',
+      '/sites',
       '/switches',
       '/devices',
       '/topology',

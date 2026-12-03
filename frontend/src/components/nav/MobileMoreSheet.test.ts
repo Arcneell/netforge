@@ -18,7 +18,7 @@ describe('MobileMoreSheet', () => {
   it('lists the non-primary entries for a viewer and hides admin tools', async () => {
     stubViewport(true)
     await mountAt(MobileMoreSheet, { props: { open: true } })
-    expect(entries()).toEqual(['Overview', 'Switches', 'Devices', 'Topology'])
+    expect(entries()).toEqual(['Overview', 'Sites', 'Switches', 'Devices', 'Topology'])
     expect(dialog().textContent).not.toContain('Tools')
   })
 
@@ -27,6 +27,7 @@ describe('MobileMoreSheet', () => {
     await mountAt(MobileMoreSheet, { admin: true, props: { open: true } })
     expect(entries()).toEqual([
       'Overview',
+      'Sites',
       'Switches',
       'Devices',
       'Topology',

@@ -127,12 +127,10 @@ function routeFor(r: SearchResult): {
     case 'vlan':
       return { name: 'vlan-detail', params: { id: r.id } }
     case 'site':
-      // Sites aren't owners of a dedicated detail page; they live in the
-      // Sites tab of SettingsView. `?tab=` opens the right tab, `?highlight=`
-      // rings the matching row once it's loaded.
-      return { name: 'settings', query: { tab: 'sites', highlight: String(r.id) } }
+      // No detail page: the Sites page rings the matching card.
+      return { name: 'sites', query: { highlight: `site-${r.id}` } }
     case 'room':
-      return { name: 'settings', query: { tab: 'rooms', highlight: String(r.id) } }
+      return { name: 'sites', query: { highlight: `room-${r.id}` } }
     default:
       return null
   }

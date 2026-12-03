@@ -123,3 +123,26 @@ describe('GlobalSearch mobile', () => {
     __resetBreakpointForTests()
   })
 })
+
+describe('GlobalSearch sites and rooms', () => {
+  it.each([
+    ['site' as const, 3, 'site-3'],
+    ['room' as const, 4, 'room-4'],
+  ])('routes a %s result to the Sites page', async (type, id, key) => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    search.mockResolvedValueOnce({ results: [{ type, id, label: 'X' }] })
+    await wrapper.find('input').setValue('par')
+    await wait(DEBOUNCE_MS)
+    await settle()
+    await wrapper.find('[role="option"]').trigger('click')
+    expect(push).toHaveBeenCalledWith({ name: 'sites', query: { highlight: key } })
+  })
+})

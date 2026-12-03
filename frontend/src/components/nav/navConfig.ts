@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import {
+  Building2,
   Database,
   Hash,
   LayoutGrid,
@@ -47,6 +48,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     legendKey: 'nav.sections.infrastructure',
     items: [
+      { to: '/sites', icon: Building2, labelKey: 'nav.sites' },
       { to: '/switches', icon: RouterIcon, labelKey: 'nav.switches' },
       { to: '/devices', icon: Server, labelKey: 'nav.devices' },
       { to: '/topology', icon: Share2, labelKey: 'nav.topology' },
