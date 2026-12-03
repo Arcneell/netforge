@@ -185,7 +185,7 @@
   "dashboard": {
     "subtitle": "Where your blocks sit, which ones are filling up, and what changed.",
     "stats": {
-      "subnets": "Subnets",
+      "subnets": "Prefixes",
       "vlans": "VLANs",
       "switches": "Switches",
       "devices": "Devices",
@@ -292,7 +292,7 @@
   },
   "subnet": {
     "label": "Subnet",
-    "labelPlural": "Subnets",
+    "labelPlural": "Prefixes",
     "formSubtitle": "A subnet is a range of addresses attached to a site. The CIDR can't be changed once created.",
     "section": {
       "addressing": "Addressing",
@@ -319,7 +319,7 @@
       "used": "Used",
       "free": "Free"
     },
-    "new": "New subnet",
+    "new": "New prefix",
     "edit": "Edit subnet",
     "empty": "No subnets yet — create one to start planning your IP space.",
     "viewGrid": "Grid view",
@@ -414,7 +414,22 @@
     },
     "freeCount": "{n} free",
     "expand": "Expand {cidr}",
-    "collapse": "Collapse {cidr}"
+    "collapse": "Collapse {cidr}",
+    "views": {
+      "watch": "Watch list"
+    },
+    "usage": {
+      "watch": "Watch list (≥ 90 %)",
+      "warning": "≥ 80 %",
+      "empty": "Empty (0 IP)"
+    },
+    "chips": {
+      "site": "Site",
+      "vlan": "VLAN",
+      "vrf": "VRF",
+      "usage": "Usage"
+    },
+    "summary": "{n} prefixes, {watch} to watch"
   },
   "usage": {
     "legend": {
@@ -1053,7 +1068,7 @@
       "search": "Open the search palette",
       "help": "Show this list",
       "goDashboard": "Go to Dashboard",
-      "goSubnets": "Go to Subnets",
+      "goSubnets": "Go to Prefixes",
       "goVlans": "Go to VLANs",
       "goSwitches": "Go to Switches",
       "goDevices": "Go to Devices",

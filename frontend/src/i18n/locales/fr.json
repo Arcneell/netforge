@@ -185,7 +185,7 @@
   "dashboard": {
     "subtitle": "Où sont vos blocs, lesquels se remplissent, et ce qui a changé.",
     "stats": {
-      "subnets": "Sous-réseaux",
+      "subnets": "Préfixes",
       "vlans": "VLAN",
       "switches": "Commutateurs",
       "devices": "Équipements",
@@ -292,7 +292,7 @@
   },
   "subnet": {
     "label": "Sous-réseau",
-    "labelPlural": "Sous-réseaux",
+    "labelPlural": "Préfixes",
     "formSubtitle": "Un sous-réseau est une plage d'adresses rattachée à un site. Le CIDR n'est plus modifiable après création.",
     "section": {
       "addressing": "Adressage",
@@ -319,7 +319,7 @@
       "used": "Utilisées",
       "free": "Libres"
     },
-    "new": "Nouveau sous-réseau",
+    "new": "Nouveau préfixe",
     "edit": "Modifier le sous-réseau",
     "empty": "Aucun sous-réseau — créez-en un pour planifier votre plan d'adressage.",
     "viewGrid": "Vue grille",
@@ -414,7 +414,22 @@
     },
     "freeCount": "{n} libres",
     "expand": "Déplier {cidr}",
-    "collapse": "Replier {cidr}"
+    "collapse": "Replier {cidr}",
+    "views": {
+      "watch": "À surveiller"
+    },
+    "usage": {
+      "watch": "À surveiller (≥ 90 %)",
+      "warning": "≥ 80 %",
+      "empty": "Vides (0 IP)"
+    },
+    "chips": {
+      "site": "Site",
+      "vlan": "VLAN",
+      "vrf": "VRF",
+      "usage": "Utilisation"
+    },
+    "summary": "{n} préfixes, {watch} à surveiller"
   },
   "usage": {
     "legend": {
@@ -1053,7 +1068,7 @@
       "search": "Ouvrir la palette de recherche",
       "help": "Afficher cette liste",
       "goDashboard": "Aller au tableau de bord",
-      "goSubnets": "Aller aux sous-réseaux",
+      "goSubnets": "Aller aux préfixes",
       "goVlans": "Aller aux VLANs",
       "goSwitches": "Aller aux commutateurs",
       "goDevices": "Aller aux équipements",
