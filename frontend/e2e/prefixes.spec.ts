@@ -42,17 +42,17 @@ test('admin creates a prefix from a free-space row', async ({ page, request }) =
 
   await freeRow.getByRole('button', { name: 'Create a prefix here' }).click()
 
-  await expect(page).toHaveURL(/\/subnets\/new\?.*cidr=10\.251\.0\.0%2F24/)
+  await expect(page).toHaveURL(/\/subnets\/new\?.*cidr=10\.251\.0\.0(%2F|\/)24/)
   await expect(page.getByLabel(/^CIDR/)).toHaveValue(BLOCK)
 
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
   // Back on the prefixes page (`from`): the new prefix replaces the free row.
-  await expect(page).toHaveURL(/\/subnets(\?.*)?$/)
-  await expect(
-    table.getByRole('row').filter({ hasText: BLOCK }).filter({ hasText: 'Free space' }),
-  ).toHaveCount(0)
-  await expect(table.getByRole('row').filter({ hasText: BLOCK })).toHaveCount(1)
+  await expect(page).toHaveURL((u) => u.pathname === '/subnets')
+  await expect(table).toBeVisible()
+  const blockRows = table.getByRole('row').filter({ hasText: BLOCK })
+  await expect(blockRows.filter({ hasNotText: 'Free space' })).toHaveCount(1)
+  await expect(blockRows.filter({ hasText: 'Free space' })).toHaveCount(0)
 
   // Built-in "Watch list" view sets the usage filter.
   const watch = page.getByRole('button', { name: /^Watch list/ })

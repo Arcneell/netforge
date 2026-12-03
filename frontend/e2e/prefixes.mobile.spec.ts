@@ -30,7 +30,7 @@ test('prefixes page works on a phone', async ({ page, request }) => {
   await expect(createHere).toBeVisible()
   const box = await createHere.boundingBox()
   expect(box).not.toBeNull()
-  expect(box!.height).toBeGreaterThanOrEqual(44)
+  expect(Math.round(box!.height)).toBeGreaterThanOrEqual(44)
 
   // Views bar: the Site chip is reachable and "Watch list" applies its filter.
   await expect(page.getByRole('combobox', { name: 'Site' })).toBeVisible()

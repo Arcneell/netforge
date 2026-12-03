@@ -180,6 +180,14 @@ describe('PrefixTreeTable mobile', () => {
     expect(w.text()).toContain('Create here')
   })
 
+  it('renders the CIDR as a link to the prefix, none for synthetic rows', () => {
+    const w = setup([prefixRow(child), prefixRow(synthetic)])
+    const links = w.findAll('a')
+    expect(links).toHaveLength(1)
+    expect(links[0]!.attributes('href')).toBe('/subnets/2')
+    expect(links[0]!.text()).toBe('10.10.0.0/24')
+  })
+
   it('hides create button when canCreate=false', () => {
     const w = setup([freeRow], false)
     expect(w.text()).not.toContain('Create here')

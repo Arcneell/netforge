@@ -101,8 +101,10 @@ function onSelect(chip: FilterChip, event: Event) {
       {{ view.name }}
       <span
         v-if="typeof counts?.[view.id] === 'number'"
-        class="px-1 rounded-sm bg-muted text-fg-muted text-xs tabular-nums"
-        :class="view.id === activeId ? 'bg-plate-fg/15 text-plate-fg' : ''"
+        :class="[
+          'px-1 rounded-sm text-xs tabular-nums',
+          view.id === activeId ? 'bg-plate-fg/15 text-plate-fg' : 'bg-muted text-fg-muted',
+        ]"
       >
         {{ counts?.[view.id] }}
       </span>

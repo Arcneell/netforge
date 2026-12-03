@@ -317,14 +317,14 @@ const chips = computed<FilterChip[]>(() => {
     {
       key: 'site',
       label: t('prefix.chips.site'),
-      value: filters.site.value,
+      value: siteId.value === undefined ? null : String(siteId.value),
       valueLabel: sitesById.value.get(siteId.value ?? -1)?.code ?? null,
       options: sites.value.map((x) => ({ value: String(x.id), label: x.code })),
     },
     {
       key: 'vlan',
       label: t('prefix.chips.vlan'),
-      value: filters.vlan.value,
+      value: vlanId.value === undefined ? null : String(vlanId.value),
       valueLabel: vlansById.value.has(vlanId.value ?? -1)
         ? vlanLabel(vlansById.value.get(vlanId.value ?? -1)!)
         : null,
@@ -333,7 +333,7 @@ const chips = computed<FilterChip[]>(() => {
     {
       key: 'vrf',
       label: t('prefix.chips.vrf'),
-      value: filters.vrf.value,
+      value: vrfId.value === undefined ? null : String(vrfId.value),
       valueLabel:
         vrfId.value === 0
           ? t('subnet.vrfFilterGlobal')
@@ -348,7 +348,7 @@ const chips = computed<FilterChip[]>(() => {
     list.push({
       key: 'usage',
       label: t('prefix.chips.usage'),
-      value: filters.usage.value,
+      value: usageFilter.value,
       valueLabel: usageFilter.value ? t(`prefix.usage.${usageFilter.value}`) : null,
       options: (['watch', 'warning', 'empty'] as const).map((u) => ({
         value: u,
@@ -361,7 +361,11 @@ const chips = computed<FilterChip[]>(() => {
 
 const subtitle = computed(() =>
   mode.value === 'tree' && treeLoaded.value
-    ? t('prefix.summary', { n: countReal(tree.value), watch: countWatched(tree.value) })
+    ? t(
+        'prefix.summary',
+        { n: countReal(tree.value), watch: countWatched(tree.value) },
+        countReal(tree.value),
+      )
     : t('subnet.subtitle'),
 )
 

@@ -386,7 +386,7 @@
       "dhcp": "Délimite un pool DHCP. NetForge marquera ces adresses comme DHCP et les exclura des assignations manuelles.",
       "dhcpRange": "Première et dernière IP du pool DHCP. Les deux doivent appartenir au subnet."
     },
-    "pageHelp": "Chaque carte montre le taux de remplissage, le VLAN et la passerelle. Filtrez avec la recherche par CIDR, description, passerelle ou VLAN. La vue arbre regroupe les subnets par parent."
+    "pageHelp": "Les préfixes s'affichent en arbre : chaque ligne a une barre d'usage (découpé en subnets / utilisé par des IP). Les lignes d'espace libre permettent de créer un préfixe directement. Choisissez une vue (Tous, À surveiller, vos vues enregistrées) et affinez avec les puces Site, VLAN, VRF et Usage. La recherche texte passe en liste à plat."
   },
   "prefix": {
     "columns": {
@@ -429,7 +429,7 @@
       "vrf": "VRF",
       "usage": "Utilisation"
     },
-    "summary": "{n} préfixes, {watch} à surveiller"
+    "summary": "{n} préfixe, {watch} à surveiller | {n} préfixes, {watch} à surveiller"
   },
   "usage": {
     "legend": {

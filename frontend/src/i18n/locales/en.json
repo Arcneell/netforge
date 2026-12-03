@@ -386,7 +386,7 @@
       "dhcp": "Marks part of the range as a DHCP pool. NetForge tags these addresses as DHCP and excludes them from manual assignment.",
       "dhcpRange": "First and last IP of the DHCP pool. Both must belong to this subnet."
     },
-    "pageHelp": "Each card shows fill rate, VLAN and gateway. Use the search to filter by CIDR, description, gateway or VLAN. The tree view groups subnets by parent."
+    "pageHelp": "Prefixes shown as a tree: each row has a usage bar (carved into subnets / used by IPs). Free-space rows let you create a prefix right there. Pick a view (All, Watch list, your saved views) and narrow with the Site, VLAN, VRF and Usage chips. Typing in the search switches to the flat list."
   },
   "prefix": {
     "columns": {
@@ -429,7 +429,7 @@
       "vrf": "VRF",
       "usage": "Usage"
     },
-    "summary": "{n} prefixes, {watch} to watch"
+    "summary": "{n} prefix, {watch} to watch | {n} prefixes, {watch} to watch"
   },
   "usage": {
     "legend": {

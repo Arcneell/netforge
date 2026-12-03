@@ -126,6 +126,9 @@ describe('SubnetsListView', () => {
     expect(btn(wrapper, t('views.all'))!.attributes('aria-pressed')).toBe('true')
     expect(btn(wrapper, t('views.save'))).toBeUndefined()
     expect(wrapper.findComponent(PrefixTreeTable).exists()).toBe(true)
+    expect(wrapper.findAll('button[aria-label^="Remove filter"]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('bogus')
+    expect(wrapper.text()).not.toContain('abc')
   })
 
   it('picking a VLAN chip writes the query and reloads the tree', async () => {

@@ -108,14 +108,17 @@ function mobilePad(depth: number): string {
             <ChevronDown v-if="row.expanded" class="w-4 h-4" />
             <ChevronRight v-else class="w-4 h-4" />
           </button>
-          <span
-            :class="[
-              'font-mono text-base truncate',
-              row.node.synthetic ? 'italic text-fg-muted' : 'font-medium text-fg',
-            ]"
-          >
+          <span v-if="row.node.synthetic" class="font-mono text-base truncate italic text-fg-muted">
             {{ row.node.cidr }}
           </span>
+          <RouterLink
+            v-else
+            :to="`/subnets/${row.node.id}`"
+            class="font-mono text-base truncate font-medium text-fg min-h-11 inline-flex items-center"
+            @click.stop
+          >
+            {{ row.node.cidr }}
+          </RouterLink>
           <Badge v-if="row.node.synthetic" tone="neutral" class="shrink-0">
             {{ t('subnet.tree.autoGroup') }}
           </Badge>
