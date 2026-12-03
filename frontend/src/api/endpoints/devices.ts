@@ -4,6 +4,7 @@ import type { Device, DeviceCreate, DeviceType, DeviceUpdate, Page, PageParams }
 export interface DeviceFilters extends PageParams {
   type?: DeviceType
   room_id?: number
+  site_id?: number
   q?: string
 }
 

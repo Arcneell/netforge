@@ -20,10 +20,11 @@ async def list_devices(
     page: PageParams = Depends(),
     type_: DeviceType | None = Query(default=None, alias="type"),
     room_id: int | None = Query(default=None, gt=0),
+    site_id: int | None = Query(default=None, gt=0),
     q: str | None = Query(default=None, min_length=1, max_length=120),
     db: AsyncSession = Depends(get_db),
 ) -> Page[DeviceRead]:
-    items, total = await service.list_devices(db, page, type_=type_, room_id=room_id, q=q)
+    items, total = await service.list_devices(db, page, type_=type_, room_id=room_id, site_id=site_id, q=q)
     return Page[DeviceRead](
         items=[DeviceRead.model_validate(d) for d in items],
         total=total,

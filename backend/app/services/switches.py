@@ -10,6 +10,7 @@ from __future__ import annotations
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.core import Room
 from app.models.link import Link
 from app.models.port import Port, PortAdminStatus, PortMode
 from app.models.switch import Switch
@@ -23,12 +24,17 @@ async def list_switches(
     db: AsyncSession,
     page: PageParams,
     room_id: int | None = None,
+    site_id: int | None = None,
 ) -> tuple[list[Switch], int]:
     base = select(Switch)
     count_q = select(func.count()).select_from(Switch)
     if room_id is not None:
         base = base.where(Switch.room_id == room_id)
         count_q = count_q.where(Switch.room_id == room_id)
+    if site_id is not None:
+        in_site = Switch.room_id.in_(select(Room.id).where(Room.site_id == site_id))
+        base = base.where(in_site)
+        count_q = count_q.where(in_site)
 
     total = (await db.execute(count_q)).scalar() or 0
     result = await db.execute(

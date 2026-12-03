@@ -3,6 +3,7 @@ import type { Page, PageParams, Switch, SwitchCreate, SwitchUpdate } from '@/api
 
 export interface SwitchFilters extends PageParams {
   room_id?: number
+  site_id?: number
 }
 
 export const switchesApi = {

@@ -1,9 +1,12 @@
 import { request } from '@/api/client'
-import type { Page, PageParams, Site, SiteCreate, SiteUpdate } from '@/api/types'
+import type { Page, PageParams, Site, SiteCreate, SiteOverview, SiteUpdate } from '@/api/types'
 
 export const sitesApi = {
   list(params: PageParams = {}): Promise<Page<Site>> {
     return request<Page<Site>>({ method: 'GET', url: '/sites', params })
+  },
+  overview(): Promise<SiteOverview[]> {
+    return request<SiteOverview[]>({ method: 'GET', url: '/sites/overview' })
   },
   get(id: number): Promise<Site> {
     return request<Site>({ method: 'GET', url: `/sites/${id}` })
