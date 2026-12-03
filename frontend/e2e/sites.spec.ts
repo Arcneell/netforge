@@ -49,7 +49,7 @@ test('Sites page lists the seed site and links to filtered lists', async ({ page
     .locator('li')
     .filter({ hasText: room.code })
     .first()
-    .getByRole('link', { name: /switches/i })
+    .getByRole('link', { name: /switch/i })
     .click()
   await expect(page).toHaveURL((url) => {
     return url.pathname === '/switches' && url.searchParams.get('room') === String(room.id)
