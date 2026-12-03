@@ -32,8 +32,13 @@ const columns = computed<DataTableColumn[]>(() => [
   { key: 'mode', label: t('port.fields.mode'), cellClass: 'w-24' },
   { key: 'native_vlan_id', label: t('port.fields.nativeVlan'), cellClass: 'w-40' },
   { key: 'occupant', label: t('port.fields.occupant') },
-  { key: 'admin_status', label: t('port.fields.adminStatus'), cellClass: 'w-24' },
-  { key: 'notes', label: t('port.fields.notes'), hideOnSm: true },
+  {
+    key: 'admin_status',
+    label: t('port.fields.adminStatus'),
+    cellClass: 'w-24',
+    hideOnMobile: true,
+  },
+  { key: 'notes', label: t('port.fields.notes'), hideOnSm: true, hideOnMobile: true },
 ])
 
 const modeBadge: Record<string, 'primary' | 'neutral' | 'warning' | 'muted'> = {

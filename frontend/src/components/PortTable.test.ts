@@ -74,3 +74,16 @@ describe('PortTable occupant column', () => {
     auth.isAdmin.value = true
   })
 })
+
+describe('PortTable mobile cards', () => {
+  it('keeps port, label, mode, VLAN and occupant; hides status and notes', () => {
+    const labels = setup()
+      .findAll('dt')
+      .map((d) => d.text())
+    expect(labels).toContain(i18n.global.t('port.fields.mode'))
+    expect(labels).toContain(i18n.global.t('port.fields.nativeVlan'))
+    expect(labels).toContain(i18n.global.t('port.fields.occupant'))
+    expect(labels).not.toContain(i18n.global.t('port.fields.adminStatus'))
+    expect(labels).not.toContain(i18n.global.t('port.fields.notes'))
+  })
+})

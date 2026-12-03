@@ -12,11 +12,14 @@ import HelpTooltip from '@/components/ui/HelpTooltip.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ViewsBar from '@/components/views/ViewsBar.vue'
 import { devicesApi } from '@/api'
 import type { Device, DeviceType } from '@/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
+import { useQueryFilters } from '@/composables/useQueryFilters'
+import { useSiteRoomFilter } from '@/composables/useSiteRoomFilter'
 import { useDebounce } from '@/composables/useDebounce'
 
 const { t } = useI18n()
@@ -27,14 +30,50 @@ const router = useRouter()
 
 const items = ref<Device[]>([])
 const total = ref(0)
-const page = ref(1)
+const { filters, page, setFilters } = useQueryFilters(['site', 'room', 'type', 'q'] as const)
+const { siteId, roomId, chips, updateFilter } = useSiteRoomFilter(filters, setFilters)
+const allView = computed(() => [
+  { id: 'all', name: t('views.all'), query: {} as Record<string, string>, builtIn: true },
+])
 const pageSize = 50
 const loading = ref(false)
 const loadError = ref(false)
 
-const query = ref('')
-const typeFilter = ref<DeviceType | ''>('')
+const DEVICE_TYPES = [
+  'server',
+  'desktop',
+  'laptop',
+  'printer',
+  'phone',
+  'ap',
+  'camera',
+  'ups',
+  'other',
+] as DeviceType[]
+
+// Junk in the URL is ignored: `type` must be a known device type.
+const typeFilter = computed<DeviceType | ''>(() => {
+  const raw = filters.type.value
+  return DEVICE_TYPES.find((tp) => tp === raw) ?? ''
+})
+const textFilter = computed(() => filters.q.value?.trim() ?? '')
+
+// Search: the input is local, the URL only gets the debounced value.
+const query = ref(filters.q.value ?? '')
 const debouncedQuery = useDebounce(query, 300)
+watch(debouncedQuery, (v) => {
+  const next = v.trim() || null
+  if (next !== filters.q.value) setFilters({ q: next })
+})
+watch(
+  () => filters.q.value,
+  (v) => {
+    if ((v ?? '') !== query.value.trim()) {
+      query.value = v ?? ''
+      debouncedQuery.flush()
+    }
+  },
+)
 
 const deleteTarget = ref<Device | null>(null)
 const deleting = ref(false)
@@ -52,8 +91,10 @@ async function load() {
     const res = await devicesApi.list({
       page: page.value,
       page_size: pageSize,
-      q: debouncedQuery.value || undefined,
+      q: textFilter.value || undefined,
       type: typeFilter.value || undefined,
+      site_id: siteId.value,
+      room_id: roomId.value,
     })
     if (seq !== loadSeq) return
     items.value = res.items
@@ -68,37 +109,25 @@ async function load() {
 }
 
 onMounted(load)
-watch([debouncedQuery, typeFilter], () => {
-  page.value = 1
-  load()
-})
+watch([textFilter, typeFilter, siteId, roomId, page], load)
 
-const hasActiveFilters = computed(() => query.value.trim().length > 0 || typeFilter.value !== '')
+const hasActiveFilters = computed(
+  () =>
+    textFilter.value !== '' ||
+    typeFilter.value !== '' ||
+    siteId.value !== undefined ||
+    roomId.value !== undefined,
+)
 
 function clearFilters() {
   query.value = ''
-  // Settle the debounce immediately so the watcher that follows reads the
-  // empty query instead of the 300ms-stale one and re-issues the request
-  // with the previous term still attached.
   debouncedQuery.flush()
-  typeFilter.value = ''
+  setFilters({ q: null, type: null, site: null, room: null })
 }
 
 const typeOptions = computed(() => [
   { value: '', label: t('common.all') },
-  ...(
-    [
-      'server',
-      'desktop',
-      'laptop',
-      'printer',
-      'phone',
-      'ap',
-      'camera',
-      'ups',
-      'other',
-    ] as DeviceType[]
-  ).map((tp) => ({ value: tp, label: t(`device.types.${tp}`) })),
+  ...DEVICE_TYPES.map((tp) => ({ value: tp, label: t(`device.types.${tp}`) })),
 ])
 
 // Create and edit are full pages, not modals — see components/FormPage.vue.
@@ -149,6 +178,16 @@ const columns = computed<DataTableColumn[]>(() => [
       </template>
     </PageHeader>
 
+    <ViewsBar
+      class="mb-3"
+      :views="allView"
+      active-id="all"
+      :chips="chips"
+      :can-save="false"
+      @select="clearFilters"
+      @update-filter="updateFilter"
+    />
+
     <!-- Same toolbar shape as the other list pages: search first, then the
          filters, then the result count pushed right. -->
     <div class="nf-toolbar">
@@ -169,7 +208,7 @@ const columns = computed<DataTableColumn[]>(() => [
         <button
           v-if="query"
           type="button"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-6 h-6 rounded text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-soft"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-6 h-6 max-md:min-h-11 max-md:min-w-11 rounded text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors duration-150 ease-soft"
           :aria-label="t('common.reset')"
           @click="query = ''"
         >
@@ -182,7 +221,7 @@ const columns = computed<DataTableColumn[]>(() => [
           :model-value="typeFilter"
           :options="typeOptions"
           :aria-label="t('device.fields.type')"
-          @update:model-value="(v) => (typeFilter = v as DeviceType | '')"
+          @update:model-value="(v) => setFilters({ type: (v as string) || null })"
         />
       </div>
 
@@ -259,12 +298,7 @@ const columns = computed<DataTableColumn[]>(() => [
           :page="page"
           :page-size="pageSize"
           :total="total"
-          @update:page="
-            (p) => {
-              page = p
-              load()
-            }
-          "
+          @update:page="(p) => (page = p)"
         />
       </template>
     </DataTable>
