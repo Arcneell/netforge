@@ -388,6 +388,42 @@
     },
     "pageHelp": "Each card shows fill rate, VLAN and gateway. Use the search to filter by CIDR, description, gateway or VLAN. The tree view groups subnets by parent."
   },
+  "prefix": {
+    "columns": {
+      "prefix": "Prefix",
+      "site": "Site",
+      "vlan": "VLAN",
+      "usage": "Usage",
+      "free": "Free",
+      "state": "State",
+      "description": "Description"
+    },
+    "tags": {
+      "container": "Container",
+      "active": "Active",
+      "nearlyFull": "Nearly full",
+      "saturatedChildren": "{n} saturated child | {n} saturated children"
+    },
+    "free": {
+      "label": "Free space",
+      "addresses": "{n} addresses",
+      "fit": "room for {count} × /{prefix}",
+      "createHere": "Create a prefix here",
+      "createHereShort": "Create here",
+      "truncated": "Smaller free blocks not shown"
+    },
+    "freeCount": "{n} free",
+    "expand": "Expand {cidr}",
+    "collapse": "Collapse {cidr}"
+  },
+  "usage": {
+    "legend": {
+      "carved": "Carved into subnets",
+      "used": "Used by IPs",
+      "danger": "Over 90 %",
+      "free": "Free"
+    }
+  },
   "ip": {
     "label": "IP",
     "labelPlural": "IPs",

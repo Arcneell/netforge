@@ -388,6 +388,42 @@
     },
     "pageHelp": "Chaque carte montre le taux de remplissage, le VLAN et la passerelle. Filtrez avec la recherche par CIDR, description, passerelle ou VLAN. La vue arbre regroupe les subnets par parent."
   },
+  "prefix": {
+    "columns": {
+      "prefix": "Préfixe",
+      "site": "Site",
+      "vlan": "VLAN",
+      "usage": "Utilisation",
+      "free": "Libres",
+      "state": "État",
+      "description": "Description"
+    },
+    "tags": {
+      "container": "Conteneur",
+      "active": "Actif",
+      "nearlyFull": "Presque plein",
+      "saturatedChildren": "{n} enfant saturé | {n} enfants saturés"
+    },
+    "free": {
+      "label": "Espace libre",
+      "addresses": "{n} adresses",
+      "fit": "de quoi créer {count} × /{prefix}",
+      "createHere": "Créer un préfixe ici",
+      "createHereShort": "Créer ici",
+      "truncated": "Blocs libres plus petits non affichés"
+    },
+    "freeCount": "{n} libres",
+    "expand": "Déplier {cidr}",
+    "collapse": "Replier {cidr}"
+  },
+  "usage": {
+    "legend": {
+      "carved": "Découpé en sous-réseaux",
+      "used": "Occupé par des IPs",
+      "danger": "Au-delà de 90 %",
+      "free": "Libre"
+    }
+  },
   "ip": {
     "label": "IP",
     "labelPlural": "IP",
