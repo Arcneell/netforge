@@ -123,7 +123,8 @@ describe('SubnetsListView', () => {
     const { wrapper } = await mountView(SubnetsListView, { query: { usage: 'bogus', site: 'abc' } })
     await settle()
     expect(tree).toHaveBeenCalledWith({ vrf_id: 0, site_id: undefined, vlan_id: undefined })
-    expect(btn(wrapper, t('views.all'))!.attributes('aria-pressed')).toBe('false')
+    expect(btn(wrapper, t('views.all'))!.attributes('aria-pressed')).toBe('true')
+    expect(btn(wrapper, t('views.save'))).toBeUndefined()
     expect(wrapper.findComponent(PrefixTreeTable).exists()).toBe(true)
   })
 
@@ -217,6 +218,25 @@ describe('SubnetsListView', () => {
     expect(ui.toasts.some((x) => x.kind === 'error')).toBe(true)
     expect(wrapper.text()).not.toContain(t('common.empty.title'))
     expect(wrapper.text()).toContain(t('errors.unknown'))
+  })
+
+  it('switching to list clears usage', async () => {
+    const { wrapper } = await mountView(SubnetsListView, { query: { usage: 'watch' } })
+    await settle()
+    await btn(wrapper, t('subnet.viewList'))!.trigger('click')
+    await settle()
+    expect(wrapper.vm.$route.query.usage).toBeUndefined()
+    expect(list).toHaveBeenCalled()
+    expect(wrapper.find('select[aria-label="Usage"]').exists()).toBe(false)
+  })
+
+  it('switching to tree clears q', async () => {
+    const { wrapper } = await mountView(SubnetsListView, { query: { q: '10.' } })
+    await settle()
+    await btn(wrapper, t('subnet.viewTree'))!.trigger('click')
+    await settle()
+    expect(wrapper.vm.$route.query.q).toBeUndefined()
+    expect(wrapper.findComponent(PrefixTreeTable).exists()).toBe(true)
   })
 
   it('saves the current filters as a view', async () => {

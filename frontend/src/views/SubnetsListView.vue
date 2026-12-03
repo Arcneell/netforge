@@ -81,13 +81,16 @@ const siteId = computed(() => toId(filters.site.value))
 const vlanId = computed(() => toId(filters.vlan.value))
 const usageFilter = computed<UsageFilter | null>(() => parseUsageFilter(filters.usage.value))
 
-// The view's current query: raw filter values, nulls dropped.
+// The view's current query: the normalised filters the page actually uses
+// (junk dropped; it may stay in the URL).
 const currentQuery = computed(() => {
   const q: Record<string, string> = {}
-  for (const key of FILTER_KEYS) {
-    const v = filters[key].value
-    if (v !== null) q[key] = v
-  }
+  if (vrfId.value !== undefined) q.vrf = String(vrfId.value)
+  if (siteId.value !== undefined) q.site = String(siteId.value)
+  if (vlanId.value !== undefined) q.vlan = String(vlanId.value)
+  if (usageFilter.value !== null) q.usage = usageFilter.value
+  const text = filters.q.value?.trim()
+  if (text) q.q = text
   return q
 })
 const hasActiveFilters = computed(() => Object.keys(currentQuery.value).length > 0)
