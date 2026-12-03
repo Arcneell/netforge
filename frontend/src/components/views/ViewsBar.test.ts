@@ -58,6 +58,12 @@ describe('ViewsBar', () => {
     expect(w.emitted('update-filter')![0]).toEqual(['site', '3'])
   })
 
+  it('chip selects use 16px text on mobile', () => {
+    const cls = make().find('select[aria-label="Site"]').classes()
+    expect(cls).toContain('text-base')
+    expect(cls).toContain('md:text-sm')
+  })
+
   it('shows an active chip and removes it', async () => {
     const w = make({ chips: [{ ...chips[0], value: '3', valueLabel: 'PAR-DC1' }] })
     expect(w.text()).toContain('Site : PAR-DC1')

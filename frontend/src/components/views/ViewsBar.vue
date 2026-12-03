@@ -39,7 +39,7 @@ const { isMobile } = useBreakpoint()
 const touch = computed(() => (isMobile.value ? 'min-h-11' : 'min-h-7'))
 const control = computed(
   () =>
-    `${touch.value} inline-flex items-center gap-1.5 px-2.5 rounded text-sm whitespace-nowrap shrink-0`,
+    `${touch.value} inline-flex items-center gap-1.5 px-2.5 rounded text-base md:text-sm whitespace-nowrap shrink-0`,
 )
 
 const activeUserView = computed(() =>
