@@ -130,7 +130,7 @@ async def subnet_tree(
     # the inventory (see services/read_cache.py), never on invalidation.
     return await cached_read(
         db,
-        name="subnet_tree",
+        name="subnet_tree_v2",
         params={
             "vrf_id": scope,
             "site_id": site_id,

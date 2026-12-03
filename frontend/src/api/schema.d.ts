@@ -3334,6 +3334,13 @@ export interface components {
             /** Dhcp Range End */
             dhcp_range_end?: string | null;
         };
+        /** SubnetFreeBlock */
+        SubnetFreeBlock: {
+            /** Cidr */
+            cidr: string;
+            /** Size */
+            size: number;
+        };
         /**
          * SubnetIpEntry
          * @description One row in the GET /api/subnets/{id}/ips response.
@@ -3466,6 +3473,26 @@ export interface components {
              * @default 0
              */
             used: number;
+            /**
+             * Size
+             * @default 0
+             */
+            size: number;
+            /**
+             * Allocated
+             * @default 0
+             */
+            allocated: number;
+            /**
+             * Free Blocks
+             * @default []
+             */
+            free_blocks: components["schemas"]["SubnetFreeBlock"][];
+            /**
+             * Free Blocks Truncated
+             * @default false
+             */
+            free_blocks_truncated: boolean;
             /**
              * Synthetic
              * @default false

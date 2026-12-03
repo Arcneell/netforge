@@ -381,3 +381,72 @@ async def test_cidr_shrink_allowed_when_subnet_has_no_children() -> None:
     await service._reject_cidr_shrink_with_orphaned_children(
         db, parent, new_cidr="10.0.0.0/24"
     )
+
+
+# --- size / allocated / free blocks ----------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_tree_reports_size_allocated_and_free_blocks() -> None:
+    root = _subnet(id=1, cidr="10.0.0.0/24")
+    a = _subnet(id=2, cidr="10.0.0.0/26", parent_subnet_id=1)
+    b = _subnet(id=3, cidr="10.0.0.128/27", parent_subnet_id=1)
+    db = _mock_db_with_subnets([root, a, b])
+
+    tree = await service.build_subnet_tree(db, vrf_id=None, auto_group_prefix=None)
+    r = tree[0]
+    assert r["size"] == 256
+    assert r["allocated"] == 96
+    assert r["free_blocks"] == [
+        {"cidr": "10.0.0.64/26", "size": 64},
+        {"cidr": "10.0.0.160/27", "size": 32},
+        {"cidr": "10.0.0.192/26", "size": 64},
+    ]
+    assert r["free_blocks_truncated"] is False
+    leaf = r["children"][0]
+    assert leaf["size"] == 64
+    assert leaf["allocated"] == 0
+    assert leaf["free_blocks"] == []
+
+
+@pytest.mark.asyncio
+async def test_tree_site_filter_keeps_allocation_of_all_children() -> None:
+    root = _subnet(id=1, cidr="10.0.0.0/24", site_id=1)
+    a = _subnet(id=2, cidr="10.0.0.0/25", parent_subnet_id=1, site_id=1)
+    b = _subnet(id=3, cidr="10.0.0.128/25", parent_subnet_id=1, site_id=2)
+    db = _mock_db_with_subnets([root, a, b])
+
+    tree = await service.build_subnet_tree(
+        db, vrf_id=None, auto_group_prefix=None, site_id=1
+    )
+    r = tree[0]
+    assert [c["id"] for c in r["children"]] == [2]
+    assert r["allocated"] == 256
+    assert r["free_blocks"] == []
+
+
+@pytest.mark.asyncio
+async def test_tree_sorts_siblings_numerically() -> None:
+    root = _subnet(id=1, cidr="10.0.0.0/16")
+    a = _subnet(id=2, cidr="10.0.100.0/24", parent_subnet_id=1)
+    b = _subnet(id=3, cidr="10.0.20.0/24", parent_subnet_id=1)
+    db = _mock_db_with_subnets([root, a, b])
+
+    tree = await service.build_subnet_tree(db, vrf_id=None, auto_group_prefix=None)
+    assert [c["cidr"] for c in tree[0]["children"]] == [
+        "10.0.20.0/24",
+        "10.0.100.0/24",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_auto_group_synthetic_size_and_allocated() -> None:
+    a = _subnet(id=1, cidr="10.10.10.0/24")
+    b = _subnet(id=2, cidr="10.10.20.0/24")
+    db = _mock_db_with_subnets([a, b])
+
+    tree = await service.build_subnet_tree(db, vrf_id=None, auto_group_prefix=16)
+    node = tree[0]
+    assert node["size"] == 65536
+    assert node["allocated"] == 512
+    assert node["free_blocks"] == []
