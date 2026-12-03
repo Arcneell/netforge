@@ -42,6 +42,12 @@ async function load() {
   const seq = ++loadSeq
   loading.value = true
   notFound.value = false
+  if (!Number.isInteger(id.value) || id.value <= 0) {
+    data.value = null
+    notFound.value = true
+    loading.value = false
+    return
+  }
   try {
     const res = await vlansApi.detail(id.value)
     if (seq !== loadSeq) return
@@ -68,7 +74,16 @@ const portsTotal = computed(() => data.value?.ports_total ?? 0)
 // Worst fill: the fullest prefix carrying this VLAN.
 const worstFill = computed<number | null>(() => {
   if (!subnets.value.length) return null
-  return Math.round(Math.max(...subnets.value.map((s) => usageRatio(s.used, s.usable))) * 100)
+  // A cell is one site: sum its subnets before taking the ratio (as the matrix does).
+  const bySite = new Map<number, { used: number; usable: number }>()
+  for (const s of subnets.value) {
+    const cell = bySite.get(s.site_id) ?? { used: 0, usable: 0 }
+    cell.used += s.used
+    cell.usable += s.usable
+    bySite.set(s.site_id, cell)
+  }
+  const ratios = [...bySite.values()].map((c) => usageRatio(c.used, c.usable))
+  return Math.round(Math.max(...ratios) * 100)
 })
 
 const crumbs = computed<BreadcrumbItem[]>(() => [

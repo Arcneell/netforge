@@ -11,6 +11,7 @@ import HelpTooltip from '@/components/ui/HelpTooltip.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { vlansApi } from '@/api'
 import type { VlanCreate, VlanUpdate } from '@/api'
+import { safeReturnPath } from '@/utils/returnPath'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import { useToast } from '@/composables/useToast'
 
@@ -89,8 +90,8 @@ function validate(): boolean {
 
 // `?from=` (an in-app path) returns the user to the page they came from.
 function goBack() {
-  const from = route.query.from
-  if (typeof from === 'string' && from.startsWith('/')) {
+  const from = safeReturnPath(route.query.from)
+  if (from) {
     router.push(from)
     return
   }

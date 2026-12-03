@@ -14,6 +14,7 @@ import { fetchAllPages, sitesApi, subnetsApi, vlansApi } from '@/api'
 import type { Site, Subnet, SubnetCreate, SubnetUpdate, Vlan } from '@/api'
 import { vrfsApi } from '@/api/endpoints/vrfs'
 import type { Vrf } from '@/api/endpoints/vrfs'
+import { safeReturnPath } from '@/utils/returnPath'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
 import { useToast } from '@/composables/useToast'
 import { isValidCidr, isValidIpv4 } from '@/utils/cidr'
@@ -201,8 +202,8 @@ function validate(): boolean {
 // `?from=` carries whichever it was so saving returns you where you were,
 // instead of always dumping you back on the list.
 function goBack() {
-  const from = route.query.from
-  if (typeof from === 'string' && from.startsWith('/')) {
+  const from = safeReturnPath(route.query.from)
+  if (from) {
     router.push(from)
     return
   }
