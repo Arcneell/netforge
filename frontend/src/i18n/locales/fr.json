@@ -288,6 +288,15 @@
     "help": {
       "vlanId": "Tag VLAN, entre 1 et 4094. Doit être unique. Les IDs 1, 1002–1005 sont généralement réservés sur du matériel Cisco.",
       "color": "Couleur d'affichage des badges VLAN dans l'interface. Aucun impact réseau — purement visuel."
+    },
+    "sitesCount": "{n} site | {n} sites",
+    "viewVlan": "Voir le VLAN",
+    "matrix": {
+      "subnets": "{n} subnet | {n} subnets",
+      "orphan": "Aucun subnet sur aucun site",
+      "orphanDelete": "à supprimer ?",
+      "orphanInUse": "utilisé par {n} port | utilisé par {n} ports",
+      "vlanColumn": "VLAN"
     }
   },
   "subnet": {
