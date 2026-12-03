@@ -90,6 +90,11 @@ class SubnetRead(SubnetBase):
     used: int = 0
 
 
+class SubnetFreeBlock(BaseModel):
+    cidr: str
+    size: int
+
+
 class SubnetTreeNode(BaseModel):
     """One node of the subnet hierarchy tree.
 
@@ -113,6 +118,12 @@ class SubnetTreeNode(BaseModel):
     gateway: str | None = None
     usable: int = 0
     used: int = 0
+    # Address-space accounting: `size` is num_addresses, `allocated` the
+    # space covered by direct children, `free_blocks` the CIDR gaps left.
+    size: int = 0
+    allocated: int = 0
+    free_blocks: list[SubnetFreeBlock] = []
+    free_blocks_truncated: bool = False
     # True when this node is a virtual supernet synthesised by
     # `_auto_group_roots`: it has no DB row, can't be opened in the
     # editor, and its `id` is negative.

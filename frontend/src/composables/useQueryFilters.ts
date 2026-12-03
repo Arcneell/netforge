@@ -1,4 +1,4 @@
-import { computed, type Ref, type WritableComputedRef } from 'vue'
+import { computed, watch, type Ref, type WritableComputedRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 function first(raw: unknown): string | null {
@@ -10,21 +10,46 @@ function first(raw: unknown): string | null {
  * Filters and page kept in the URL query, so a filtered list survives reload,
  * back / forward and sharing. Writes use `router.replace` and spread the
  * current query, so every other param (notably the panel's `?ip=`) is kept.
- * Changing a filter drops `page` (back to page 1).
+ * Changing a filter drops `page` (back to page 1). Writes are synchronous but
+ * accumulate in a pending patch until the route query changes, so several
+ * writes in one tick (or `setFilters`) all land instead of the last one only.
  */
 export function useQueryFilters<K extends string>(
   keys: readonly K[],
-): { filters: { [P in K]: Ref<string | null> }; page: Ref<number> } {
+): {
+  filters: { [P in K]: Ref<string | null> }
+  page: Ref<number>
+  setFilters: (patch: Partial<Record<K, string | null>>) => void
+} {
   const route = useRoute()
   const router = useRouter()
 
+  let pending: Record<string, string | null> = {}
+  watch(
+    () => route.query,
+    () => {
+      pending = {}
+    },
+  )
+
   function write(patch: Record<string, string | null>) {
+    pending = { ...pending, ...patch }
     const query = { ...route.query }
-    for (const [key, value] of Object.entries(patch)) {
+    for (const [key, value] of Object.entries(pending)) {
       if (value === null) delete query[key]
       else query[key] = value
     }
     void router.replace({ query })
+  }
+
+  function setFilters(patch: Partial<Record<K, string | null>>) {
+    const next: Record<string, string | null> = { page: null }
+    for (const key of keys) {
+      if (!(key in patch)) continue
+      const value = patch[key]
+      next[key] = value === undefined || value === '' ? null : value
+    }
+    write(next)
   }
 
   const filters = {} as { [P in K]: WritableComputedRef<string | null> }
@@ -43,5 +68,5 @@ export function useQueryFilters<K extends string>(
     set: (value) => write({ page: value > 1 ? String(value) : null }),
   })
 
-  return { filters, page }
+  return { filters, page, setFilters }
 }

@@ -59,6 +59,11 @@ export interface BulkIpResult {
   skipped: number
 }
 
+export interface SubnetFreeBlock {
+  cidr: string
+  size: number
+}
+
 export interface SubnetTreeNode {
   id: number
   cidr: string
@@ -72,6 +77,13 @@ export interface SubnetTreeNode {
   usable: number
   /** Number of `Ip` rows actually recorded in this subnet. */
   used: number
+  /** Total addresses in the CIDR (num_addresses). */
+  size: number
+  /** Addresses covered by direct children (all sites / VLANs in the VRF scope). */
+  allocated: number
+  /** CIDR gaps left inside the prefix, in address order (capped). */
+  free_blocks: SubnetFreeBlock[]
+  free_blocks_truncated: boolean
   /** True for virtual supernets synthesised by the backend's auto-group:
    * no DB row, can't be opened in the editor, and `id` is negative. */
   synthetic?: boolean

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { List, Network, Plus, Pencil, Search, Trash2, X } from '@lucide/vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -12,76 +12,127 @@ import Badge from '@/components/ui/Badge.vue'
 import HelpTooltip from '@/components/ui/HelpTooltip.vue'
 import Input from '@/components/ui/Input.vue'
 import Segmented from '@/components/ui/Segmented.vue'
-import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import VlanBadge from '@/components/VlanBadge.vue'
-import SubnetTreeRow from '@/components/SubnetTreeRow.vue'
 import UsageBar from '@/components/UsageBar.vue'
+import UsageLegend from '@/components/UsageLegend.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import PrefixTreeTable from '@/components/prefixes/PrefixTreeTable.vue'
+import ViewsBar, { type FilterChip } from '@/components/views/ViewsBar.vue'
 import { fetchAllPages, sitesApi, subnetsApi, vlansApi } from '@/api'
 import type { Site, Subnet, Vlan } from '@/api'
-import type { SubnetTreeNode } from '@/api/endpoints/subnets'
+import type { SubnetFreeBlock, SubnetTreeNode } from '@/api/endpoints/subnets'
 import { vrfsApi } from '@/api/endpoints/vrfs'
 import type { Vrf } from '@/api/endpoints/vrfs'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
+import { useQueryFilters } from '@/composables/useQueryFilters'
+import { useSavedViews, type SavedView } from '@/composables/useSavedViews'
+import { useStoredRef } from '@/composables/useStoredRef'
 import { useToast } from '@/composables/useToast'
 import { useApiErrorMessage } from '@/composables/useApiErrorMessage'
+import {
+  countReal,
+  countWatched,
+  defaultExpanded,
+  expandableIds,
+  filterTree,
+  flattenPrefixTree,
+  matchesUsage,
+  parseUsageFilter,
+  type UsageFilter,
+} from '@/utils/prefixTree'
 
 const { t } = useI18n()
 const { isAdmin } = useAuth()
 const { success } = useToast()
 const { notify } = useApiErrorMessage()
+const route = useRoute()
 const router = useRouter()
+
+const FILTER_KEYS = ['vrf', 'site', 'vlan', 'usage', 'q'] as const
+type FilterKey = (typeof FILTER_KEYS)[number]
+const { filters, page, setFilters } = useQueryFilters(FILTER_KEYS)
+const pageSize = 50
 
 const items = ref<Subnet[]>([])
 const total = ref(0)
-const page = ref(1)
-const pageSize = 50
 const loading = ref(false)
 const loadError = ref(false)
 
 const vlans = ref<Vlan[]>([])
 const vlansById = ref<Map<number, Vlan>>(new Map())
 const sites = ref<Site[]>([])
+const sitesById = computed(() => new Map(sites.value.map((s) => [s.id, s])))
 const vrfs = ref<Vrf[]>([])
-// Filter chip values:
-//   undefined → show every subnet across all VRFs (default list mode)
-//   0         → show only the global-scope subnets (vrf_id IS NULL)
-//   N (>0)    → show only the subnets in VRF N
-// The tree view re-uses the same filter; it always shows a single scope at
-// a time (global by default, or a specific VRF when picked).
-//
-// The dropdown always holds a concrete value, so "no filter" travels through
-// it as a sentinel. 0 is already spoken for (global scope) and every real id
-// is positive, which leaves -1 as the only free slot. It never escapes the
-// template: the change handlers map it straight back to `undefined`.
-const FILTER_ALL = -1
-const vrfFilter = ref<number | undefined>(undefined)
-const siteFilter = ref<number | undefined>(undefined)
-const vlanFilter = ref<number | undefined>(undefined)
-// Free-text search — `searchInput` is what the user types, `searchQuery`
-// is debounced and the value that actually hits the API. Server-side
-// search is trigram-indexed (migration 0012), so even on large bases the
-// 200ms debounce is enough to keep keystrokes responsive without
-// hammering the backend on every key.
-const searchInput = ref('')
-const searchQuery = useDebounce(searchInput, 200)
 
-const viewMode = ref<'list' | 'tree'>('list')
+// URL values are strings and may be junk (hand-edited, stale link): anything
+// that is not a positive integer is ignored, but left in the URL untouched.
+function toId(raw: string | null, allowZero = false): number | undefined {
+  if (raw === null) return undefined
+  const n = Number(raw)
+  if (!Number.isInteger(n)) return undefined
+  return n > 0 || (allowZero && n === 0) ? n : undefined
+}
+
+// vrf: undefined = every VRF (list) / global (tree), 0 = global only, N = VRF N.
+const vrfId = computed(() => toId(filters.vrf.value, true))
+const siteId = computed(() => toId(filters.site.value))
+const vlanId = computed(() => toId(filters.vlan.value))
+const usageFilter = computed<UsageFilter | null>(() => parseUsageFilter(filters.usage.value))
+
+// The view's current query: the normalised filters the page actually uses
+// (junk dropped; it may stay in the URL).
+const currentQuery = computed(() => {
+  const q: Record<string, string> = {}
+  if (vrfId.value !== undefined) q.vrf = String(vrfId.value)
+  if (siteId.value !== undefined) q.site = String(siteId.value)
+  if (vlanId.value !== undefined) q.vlan = String(vlanId.value)
+  if (usageFilter.value !== null) q.usage = usageFilter.value
+  const text = filters.q.value?.trim()
+  if (text) q.q = text
+  return q
+})
+const hasActiveFilters = computed(() => Object.keys(currentQuery.value).length > 0)
+
+// Mode: a search forces the list, a usage filter forces the tree, otherwise
+// the user's last manual choice (tree by default).
+const storedMode = useStoredRef<'list' | 'tree'>('netforge.prefixes.mode', 'tree')
+const mode = computed<'list' | 'tree'>(() => {
+  if (filters.q.value !== null) return 'list'
+  if (usageFilter.value !== null) return 'tree'
+  return storedMode.value === 'list' ? 'list' : 'tree'
+})
+
+// Search: the input is local, the URL only gets the debounced value.
+const searchInput = ref(filters.q.value ?? '')
+const searchQuery = useDebounce(searchInput, 200)
+watch(searchQuery, (v) => {
+  const next = v.trim() || null
+  if (next !== filters.q.value) setFilters({ q: next })
+})
+// Back / forward or "clear filters" change the URL: mirror it in the input.
+watch(
+  () => filters.q.value,
+  (v) => {
+    if ((v ?? '') !== searchInput.value.trim()) {
+      searchInput.value = v ?? ''
+      searchQuery.flush()
+    }
+  },
+)
+
 const tree = ref<SubnetTreeNode[]>([])
+const treeLoaded = ref(false)
 const treeLoading = ref(false)
 const treeError = ref(false)
-const collapsed = ref<Set<number>>(new Set())
+const expanded = ref<Set<number>>(new Set())
 
 const deleteTarget = ref<Subnet | null>(null)
 const deleting = ref(false)
 
-// Monotonic sequence counter so a stale in-flight response from an earlier
-// filter combination can't overwrite the fresh data. Each load() call snapshots
-// the next sequence id; the response is only applied when our token is still
-// the latest. Without this, toggling filters quickly on a slow backend lets
-// older responses win and the visible rows lag the active filter.
+// Monotonic sequence counters so a stale in-flight response from an earlier
+// filter combination can't overwrite the fresh data.
 let listLoadSeq = 0
 let treeLoadSeq = 0
 
@@ -93,10 +144,10 @@ async function load() {
     const res = await subnetsApi.list({
       page: page.value,
       page_size: pageSize,
-      vrf_id: vrfFilter.value,
-      site_id: siteFilter.value,
-      vlan_id: vlanFilter.value,
-      q: searchQuery.value.trim() || undefined,
+      vrf_id: vrfId.value,
+      site_id: siteId.value,
+      vlan_id: vlanId.value,
+      q: filters.q.value?.trim() || undefined,
     })
     if (seq !== listLoadSeq) return // a newer call has been issued — discard.
     items.value = res.items
@@ -115,18 +166,19 @@ async function loadTree() {
   treeLoading.value = true
   treeError.value = false
   try {
-    // Map the chip back to the tree endpoint: undefined / 0 = global.
-    // Site + VLAN narrow the result; the backend handles the orphan
-    // promotion so filtering by a leaf VLAN still surfaces matches.
+    // The tree always shows one scope: global unless a VRF is picked.
     const res = await subnetsApi.tree({
-      vrf_id: vrfFilter.value && vrfFilter.value > 0 ? vrfFilter.value : 0,
-      site_id: siteFilter.value,
-      vlan_id: vlanFilter.value,
+      vrf_id: vrfId.value !== undefined && vrfId.value > 0 ? vrfId.value : 0,
+      site_id: siteId.value,
+      vlan_id: vlanId.value,
     })
     if (seq !== treeLoadSeq) return
     tree.value = res
+    treeLoaded.value = true
+    resetExpanded()
   } catch (err) {
     if (seq !== treeLoadSeq) return
+    tree.value = []
     treeError.value = true
     notify(err)
   } finally {
@@ -135,19 +187,12 @@ async function loadTree() {
 }
 
 async function loadVlans() {
-  // VLANs feed two things: the badge lookup map for each subnet row AND the
-  // VLAN filter chip. Pull the full list once and share it.
-  //
-  // The server hard-caps `page_size` at 200 (`PageParams`,
-  // backend/app/schemas/common.py) — asking for 500 returned 422 on every
-  // load, which left the VLAN filter permanently empty and every row's VLAN
-  // badge unresolved. `fetchAllPages` walks the pages so deployments past
-  // 200 VLANs still resolve every badge. Failure is non-fatal: the list
-  // still renders without VLAN context.
+  // `fetchAllPages` walks the server's 200-row pages. Failure is non-fatal:
+  // the page still renders without VLAN context.
   try {
-    const items = await fetchAllPages((p) => vlansApi.list(p))
-    vlans.value = items
-    vlansById.value = new Map(items.map((v) => [v.id, v]))
+    const all = await fetchAllPages((p) => vlansApi.list(p))
+    vlans.value = all
+    vlansById.value = new Map(all.map((v) => [v.id, v]))
   } catch {
     vlans.value = []
     vlansById.value = new Map()
@@ -166,153 +211,192 @@ async function loadVrfs() {
   try {
     vrfs.value = await vrfsApi.list()
   } catch {
-    // Non-blocking — UI just hides the picker if the call failed.
     vrfs.value = []
   }
 }
 
-function reloadCurrentView() {
-  page.value = 1
-  if (viewMode.value === 'tree') {
-    loadTree()
-  } else {
-    load()
-  }
-}
-
-function onVrfFilterChange(value: number | undefined) {
-  vrfFilter.value = value
-  reloadCurrentView()
-}
-
-function onSiteFilterChange(value: number | undefined) {
-  siteFilter.value = value
-  // Both views now respect site/vlan filters — list passes them as
-  // query params, tree passes them to `/subnets/tree` which prunes
-  // non-matching nodes and floats matching descendants to root level.
-  reloadCurrentView()
-}
-
-function onVlanFilterChange(value: number | undefined) {
-  vlanFilter.value = value
-  reloadCurrentView()
-}
-
-function clearFilters() {
-  searchInput.value = ''
-  // Force-settle the debounced search so the subsequent load() sees the
-  // empty query, not the 200ms-stale value. Without this, the load fired
-  // by reloadCurrentView reads the OLD `searchQuery` and re-issues the
-  // request with the previous query still attached; the debounce fires a
-  // second load 200ms later and the two race — older response wins ⇒ the
-  // user sees the previously-filtered subset after explicitly clearing.
-  searchQuery.flush()
-  siteFilter.value = undefined
-  vlanFilter.value = undefined
-  vrfFilter.value = undefined
-  reloadCurrentView()
-}
-
-const hasActiveFilters = computed(
-  () =>
-    searchInput.value.trim().length > 0 ||
-    siteFilter.value !== undefined ||
-    vlanFilter.value !== undefined ||
-    vrfFilter.value !== undefined,
+// One key per data request: the usage filter is applied client side, so it
+// is not part of it.
+const loadKey = computed(() =>
+  mode.value === 'tree'
+    ? `tree|${vrfId.value}|${siteId.value}|${vlanId.value}`
+    : `list|${vrfId.value}|${siteId.value}|${vlanId.value}|${filters.q.value ?? ''}|${page.value}`,
+)
+watch(
+  loadKey,
+  () => {
+    if (mode.value === 'tree') void loadTree()
+    else void load()
+  },
+  { immediate: true },
 )
 
-// React to debounced search input. We re-fire on every change including
-// the empty string so clearing the field restores the full list — the
-// `q?: undefined` in `load()` strips it from the params.
-watch(searchQuery, () => {
-  // Search affects the list view only — the tree builder doesn't take
-  // `q` (would break the parent/child hierarchy). Switch the user back
-  // to list view automatically the moment they start typing.
-  if (viewMode.value !== 'list') viewMode.value = 'list'
-  page.value = 1
-  load()
+onMounted(() => {
+  void loadVlans()
+  void loadVrfs()
+  void loadSites()
 })
 
-function switchView(mode: 'list' | 'tree') {
-  viewMode.value = mode
-  if (mode === 'tree') {
-    loadTree()
-  } else {
-    load()
+const displayedTree = computed(() => {
+  const f = usageFilter.value
+  return f === null ? tree.value : filterTree(tree.value, (n) => matchesUsage(n, f))
+})
+
+function resetExpanded() {
+  expanded.value =
+    usageFilter.value === null ? defaultExpanded(tree.value) : expandableIds(displayedTree.value)
+}
+watch(usageFilter, resetExpanded)
+
+function toggleNode(id: number) {
+  const next = new Set(expanded.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expanded.value = next
+}
+
+const rows = computed(() =>
+  flattenPrefixTree(displayedTree.value, expanded.value, { showFree: usageFilter.value === null }),
+)
+
+function switchMode(next: 'list' | 'tree') {
+  storedMode.value = next
+  if (next === 'list' && filters.usage.value !== null) setFilters({ usage: null })
+  if (next === 'tree' && filters.q.value !== null) {
+    searchInput.value = ''
+    searchQuery.flush()
+    setFilters({ q: null })
   }
 }
 
-const viewOptions = computed(() => [
+const modeOptions = computed(() => [
   { value: 'list' as const, label: t('subnet.viewList'), icon: List },
   { value: 'tree' as const, label: t('subnet.viewTree'), icon: Network },
 ])
 
-// Filter dropdowns. Computed so the labels re-render on a locale switch —
-// same reason `columns` below is computed.
-//
-// The first entry means "don't filter"; in tree view that is the global
-// scope, which is why its label changes with the view mode. The explicit
-// `0` row stays regardless: in list view it narrows to global-scope subnets
-// only, which is a different result from "every VRF".
-const vrfFilterOptions = computed(() => [
-  {
-    value: FILTER_ALL,
-    label: viewMode.value === 'list' ? t('subnet.vrfFilterAll') : t('subnet.vrfFilterGlobal'),
-  },
-  { value: 0, label: t('subnet.vrfFilterGlobal') },
-  ...vrfs.value.map((v) => ({ value: v.id, label: v.name })),
-])
-
-const siteFilterOptions = computed(() => [
-  { value: FILTER_ALL, label: t('subnet.allSites') },
-  ...sites.value.map((s) => ({ value: s.id, label: s.code })),
-])
-
-const vlanFilterOptions = computed(() => [
-  { value: FILTER_ALL, label: t('subnet.allVlans') },
-  ...vlans.value.map((v) => ({ value: v.id, label: `${v.vlan_id} — ${v.name}` })),
-])
-
-// The tree endpoint returns a nested structure rather than a page, so the
-// honest "how many am I looking at" number is the count of real subnets in
-// it — synthetic auto-group supernets have no DB row and aren't counted.
-function countRealNodes(nodes: SubnetTreeNode[]): number {
-  return nodes.reduce((n, node) => n + (node.synthetic ? 0 : 1) + countRealNodes(node.children), 0)
+function clearFilters() {
+  searchInput.value = ''
+  searchQuery.flush()
+  setFilters({ vrf: null, site: null, vlan: null, usage: null, q: null })
 }
 
-const resultCount = computed(() =>
-  viewMode.value === 'tree' ? countRealNodes(tree.value) : total.value,
+// Saved views.
+const builtIns = computed<SavedView[]>(() => [
+  { id: 'all', name: t('views.all'), query: {} as Record<string, string>, builtIn: true },
+  { id: 'watch', name: t('prefix.views.watch'), query: { usage: 'watch' }, builtIn: true },
+])
+const { views, save, remove, activeId } = useSavedViews('prefixes', builtIns)
+const activeViewId = computed(() => activeId(currentQuery.value))
+const counts = computed(() => (treeLoaded.value ? { watch: countWatched(tree.value) } : undefined))
+const canSave = computed(() => hasActiveFilters.value && activeViewId.value === null)
+
+function selectView(view: SavedView) {
+  const patch: Record<FilterKey, string | null> = {
+    vrf: null,
+    site: null,
+    vlan: null,
+    usage: null,
+    q: null,
+  }
+  for (const key of FILTER_KEYS) patch[key] = view.query[key] ?? null
+  setFilters(patch)
+}
+
+function saveView(name: string) {
+  save(name, currentQuery.value)
+}
+
+function updateFilter(key: string, value: string | null) {
+  if ((FILTER_KEYS as readonly string[]).includes(key)) setFilters({ [key]: value })
+}
+
+const vlanLabel = (v: Vlan) => `${v.vlan_id} — ${v.name}`
+
+const chips = computed<FilterChip[]>(() => {
+  const list: FilterChip[] = [
+    {
+      key: 'site',
+      label: t('prefix.chips.site'),
+      value: siteId.value === undefined ? null : String(siteId.value),
+      valueLabel: sitesById.value.get(siteId.value ?? -1)?.code ?? null,
+      options: sites.value.map((x) => ({ value: String(x.id), label: x.code })),
+    },
+    {
+      key: 'vlan',
+      label: t('prefix.chips.vlan'),
+      value: vlanId.value === undefined ? null : String(vlanId.value),
+      valueLabel: vlansById.value.has(vlanId.value ?? -1)
+        ? vlanLabel(vlansById.value.get(vlanId.value ?? -1)!)
+        : null,
+      options: vlans.value.map((v) => ({ value: String(v.id), label: vlanLabel(v) })),
+    },
+    {
+      key: 'vrf',
+      label: t('prefix.chips.vrf'),
+      value: vrfId.value === undefined ? null : String(vrfId.value),
+      valueLabel:
+        vrfId.value === 0
+          ? t('subnet.vrfFilterGlobal')
+          : (vrfs.value.find((v) => v.id === vrfId.value)?.name ?? null),
+      options: [
+        { value: '0', label: t('subnet.vrfFilterGlobal') },
+        ...vrfs.value.map((v) => ({ value: String(v.id), label: v.name })),
+      ],
+    },
+  ]
+  if (mode.value === 'tree') {
+    list.push({
+      key: 'usage',
+      label: t('prefix.chips.usage'),
+      value: usageFilter.value,
+      valueLabel: usageFilter.value ? t(`prefix.usage.${usageFilter.value}`) : null,
+      options: (['watch', 'warning', 'empty'] as const).map((u) => ({
+        value: u,
+        label: t(`prefix.usage.${u}`),
+      })),
+    })
+  }
+  return list
+})
+
+const subtitle = computed(() =>
+  mode.value === 'tree' && treeLoaded.value
+    ? t(
+        'prefix.summary',
+        { n: countReal(tree.value), watch: countWatched(tree.value) },
+        countReal(tree.value),
+      )
+    : t('subnet.subtitle'),
 )
 
-function toggleNode(id: number) {
-  if (collapsed.value.has(id)) collapsed.value.delete(id)
-  else collapsed.value.add(id)
-  // Force reactivity — Set mutations don't auto-trigger.
-  collapsed.value = new Set(collapsed.value)
-}
-
 function openSubnet(id: number) {
-  router.push(`/subnets/${id}`)
+  void router.push(`/subnets/${id}`)
 }
 
-onMounted(() => {
-  load()
-  loadVlans()
-  loadVrfs()
-  loadSites()
-})
+function createHere(block: SubnetFreeBlock, parent: SubnetTreeNode) {
+  void router.push({
+    name: 'subnet-new',
+    query: {
+      cidr: block.cidr,
+      parent: String(parent.id),
+      site: String(parent.site_id),
+      vrf: parent.vrf_id ? String(parent.vrf_id) : undefined,
+      from: route.fullPath,
+    },
+  })
+}
 
 // Create and edit are full pages, not modals — see components/FormPage.vue.
 function onNew() {
-  router.push({ name: 'subnet-new' })
+  void router.push({ name: 'subnet-new' })
 }
 
 function onEdit(s: Subnet) {
-  router.push({ name: 'subnet-edit', params: { id: s.id } })
+  void router.push({ name: 'subnet-edit', params: { id: s.id } })
 }
 
 function onRowClick(s: Subnet) {
-  router.push(`/subnets/${s.id}`)
+  void router.push(`/subnets/${s.id}`)
 }
 
 async function confirmDelete() {
@@ -322,7 +406,7 @@ async function confirmDelete() {
     await subnetsApi.delete(deleteTarget.value.id)
     success(t('common.success'))
     deleteTarget.value = null
-    load()
+    void load()
   } catch (err) {
     notify(err)
   } finally {
@@ -330,23 +414,21 @@ async function confirmDelete() {
   }
 }
 
-// Wrap in computed so `t()` re-runs when the user switches the UI
-// locale via LocaleSwitcher — otherwise the column header labels stay
-// frozen at the language active when the component mounted. Matches
-// the pattern PortTable.vue already uses correctly.
+// Computed so `t()` re-runs when the UI locale is switched.
 const columns = computed<DataTableColumn[]>(() => [
-  { key: 'cidr', label: t('subnet.fields.cidr') },
-  { key: 'vlan_id', label: t('subnet.fields.vlan'), cellClass: 'w-40' },
-  { key: 'gateway', label: t('subnet.fields.gateway'), hideOnSm: true, cellClass: 'font-mono' },
-  { key: 'description', label: t('subnet.fields.description'), hideOnSm: true },
-  { key: 'usage', label: t('subnet.fields.usage'), cellClass: 'w-40' },
+  { key: 'cidr', label: t('prefix.columns.prefix') },
+  { key: 'site_id', label: t('prefix.columns.site'), hideOnSm: true },
+  { key: 'vlan_id', label: t('prefix.columns.vlan'), cellClass: 'w-40' },
+  { key: 'usage', label: t('prefix.columns.usage'), cellClass: 'w-40' },
+  { key: 'free', label: t('prefix.columns.free'), hideOnSm: true, cellClass: 'tabular-nums' },
+  { key: 'description', label: t('prefix.columns.description'), hideOnSm: true },
   { key: 'actions', label: t('common.actions'), align: 'right', cellClass: 'w-32' },
 ])
 </script>
 
 <template>
   <div class="px-4 py-8 sm:px-8 max-w-[1400px] mx-auto nf-stagger">
-    <PageHeader :title="t('subnet.labelPlural')" :subtitle="t('subnet.subtitle')">
+    <PageHeader :title="t('subnet.labelPlural')" :subtitle="subtitle">
       <template #help>
         <HelpTooltip :text="t('subnet.pageHelp')" placement="bottom" />
       </template>
@@ -358,10 +440,19 @@ const columns = computed<DataTableColumn[]>(() => [
       </template>
     </PageHeader>
 
-    <!-- Toolbar — the same shape on every list page: search first, then the
-         scope filters, then the result count and the view switch pushed to
-         the right. "Clear filters" only appears once something is filtering
-         so the bar stays calm by default. -->
+    <ViewsBar
+      class="mb-3"
+      :views="views"
+      :active-id="activeViewId"
+      :counts="counts"
+      :chips="chips"
+      :can-save="canSave"
+      @select="selectView"
+      @save="saveView"
+      @remove-view="remove"
+      @update-filter="updateFilter"
+    />
+
     <div class="nf-toolbar">
       <div class="relative flex-1 min-w-56 max-w-sm">
         <Search
@@ -388,104 +479,72 @@ const columns = computed<DataTableColumn[]>(() => [
         </button>
       </div>
 
-      <!-- Scope filters. Each one is hidden when there's nothing to pick
-           from (single-site / no-VLAN deployments) instead of rendering an
-           empty dropdown. -->
-      <div class="min-w-36">
-        <Select
-          :model-value="vrfFilter ?? FILTER_ALL"
-          :options="vrfFilterOptions"
-          :aria-label="t('subnet.vrfFilter')"
-          @update:model-value="(v) => onVrfFilterChange(v === FILTER_ALL ? undefined : v)"
-        />
-      </div>
-
-      <div v-if="sites.length > 0" class="min-w-36">
-        <Select
-          :model-value="siteFilter ?? FILTER_ALL"
-          :options="siteFilterOptions"
-          :aria-label="t('subnet.fields.site')"
-          @update:model-value="(v) => onSiteFilterChange(v === FILTER_ALL ? undefined : v)"
-        />
-      </div>
-
-      <div v-if="vlans.length > 0" class="min-w-36">
-        <Select
-          :model-value="vlanFilter ?? FILTER_ALL"
-          :options="vlanFilterOptions"
-          :aria-label="t('subnet.fields.vlan')"
-          @update:model-value="(v) => onVlanFilterChange(v === FILTER_ALL ? undefined : v)"
-        />
-      </div>
-
-      <Button v-if="hasActiveFilters" variant="ghost" size="sm" @click="clearFilters">
-        <X class="w-3.5 h-3.5" aria-hidden="true" />
-        {{ t('common.clearFilters') }}
-      </Button>
-
       <div class="ml-auto flex items-center gap-3">
-        <span class="text-sm text-fg-muted tabular-nums whitespace-nowrap" aria-live="polite">
-          {{ t('common.resultCount', resultCount) }}
+        <span
+          v-if="mode === 'list'"
+          class="text-sm text-fg-muted tabular-nums whitespace-nowrap"
+          aria-live="polite"
+        >
+          {{ t('common.resultCount', total) }}
         </span>
         <Segmented
-          :model-value="viewMode"
-          :options="viewOptions"
+          :model-value="mode"
+          :options="modeOptions"
           :aria-label="t('subnet.labelPlural')"
-          @update:model-value="switchView"
+          @update:model-value="switchMode"
         />
       </div>
     </div>
 
-    <!-- Tree view. Read-only hierarchical view — `parent_subnet_id` is
-         editable from the subnet form, not by dragging rows. -->
-    <div v-if="viewMode === 'tree'" class="nf-card overflow-hidden">
-      <div v-if="treeLoading" class="divide-y divide-border/50">
-        <div v-for="i in 6" :key="`sk-tree-${i}`" class="px-4 py-3.5" :aria-busy="true">
-          <Skeleton :width="`${70 - i * 6}%`" height="0.875rem" rounded="sm" />
+    <!-- Tree view. Read-only hierarchy; free blocks offer "create here". -->
+    <div v-if="mode === 'tree'">
+      <div class="nf-card overflow-hidden">
+        <div v-if="treeLoading" class="divide-y divide-border/50">
+          <div v-for="i in 6" :key="`sk-tree-${i}`" class="px-4 py-3.5" :aria-busy="true">
+            <Skeleton :width="`${70 - i * 6}%`" height="0.875rem" rounded="sm" />
+          </div>
         </div>
-      </div>
-      <EmptyState
-        v-else-if="tree.length === 0"
-        :icon="Network"
-        :title="
-          treeError
-            ? t('errors.unknown')
-            : hasActiveFilters
-              ? t('common.noMatch.title')
-              : t('common.empty.title')
-        "
-        :description="
-          treeError
-            ? undefined
-            : hasActiveFilters
-              ? t('common.noMatch.description')
-              : t('subnet.treeEmpty')
-        "
-      >
-        <template v-if="!treeError" #action>
-          <Button v-if="hasActiveFilters" variant="secondary" @click="clearFilters">
-            <X class="w-4 h-4" aria-hidden="true" />
-            {{ t('common.clearFilters') }}
-          </Button>
-          <Button v-else-if="isAdmin" variant="primary" @click="onNew">
-            <Plus class="w-4 h-4" aria-hidden="true" />
-            {{ t('subnet.new') }}
-          </Button>
-        </template>
-      </EmptyState>
-      <ul v-else class="divide-y divide-border/50">
-        <SubnetTreeRow
-          v-for="(node, idx) in tree"
-          :key="node.id"
-          :node="node"
-          :collapsed="collapsed"
-          :depth="0"
-          :is-last="idx === tree.length - 1"
+        <EmptyState
+          v-else-if="rows.length === 0"
+          :icon="Network"
+          :title="
+            treeError
+              ? t('errors.unknown')
+              : hasActiveFilters
+                ? t('common.noMatch.title')
+                : t('common.empty.title')
+          "
+          :description="
+            treeError
+              ? undefined
+              : hasActiveFilters
+                ? t('common.noMatch.description')
+                : t('subnet.treeEmpty')
+          "
+        >
+          <template v-if="!treeError" #action>
+            <Button v-if="hasActiveFilters" variant="secondary" @click="clearFilters">
+              <X class="w-4 h-4" aria-hidden="true" />
+              {{ t('common.clearFilters') }}
+            </Button>
+            <Button v-else-if="isAdmin" variant="primary" @click="onNew">
+              <Plus class="w-4 h-4" aria-hidden="true" />
+              {{ t('subnet.new') }}
+            </Button>
+          </template>
+        </EmptyState>
+        <PrefixTreeTable
+          v-else
+          :rows="rows"
+          :sites-by-id="sitesById"
           :vlans-by-id="vlansById"
+          :can-create="isAdmin"
           @toggle="toggleNode"
           @open="openSubnet"
+          @create-here="createHere"
         />
-      </ul>
+      </div>
+      <UsageLegend class="mt-3" />
     </div>
 
     <DataTable
@@ -509,6 +568,9 @@ const columns = computed<DataTableColumn[]>(() => [
           {{ t('subnet.new') }}
         </Button>
       </template>
+      <template #cell-site_id="{ row }">
+        <span class="text-fg-muted">{{ sitesById.get(row.site_id)?.code ?? '—' }}</span>
+      </template>
       <template #cell-vlan_id="{ row }">
         <VlanBadge
           v-if="row.vlan_id && vlansById.get(row.vlan_id)"
@@ -525,8 +587,8 @@ const columns = computed<DataTableColumn[]>(() => [
           {{ row.cidr }}
         </span>
       </template>
-      <template #cell-gateway="{ row }">
-        <span class="font-mono text-fg-muted">{{ row.gateway || '—' }}</span>
+      <template #cell-free="{ row }">
+        <span class="text-fg-muted">{{ Math.max(0, (row.usable ?? 0) - (row.used ?? 0)) }}</span>
       </template>
       <template #cell-description="{ row }">
         <span class="text-fg-muted">{{ row.description || '—' }}</span>
@@ -562,12 +624,7 @@ const columns = computed<DataTableColumn[]>(() => [
           :page="page"
           :page-size="pageSize"
           :total="total"
-          @update:page="
-            (p) => {
-              page = p
-              load()
-            }
-          "
+          @update:page="(p) => (page = p)"
         />
       </template>
     </DataTable>

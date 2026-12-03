@@ -35,6 +35,7 @@ from app.services.errors import (
 from app.services.ip_connections import ports_for_ips
 from app.services.like import LIKE_ESCAPE, escape_like
 from app.services.net_text import ip_text as _ip_text
+from app.services.prefix_space import FreeBlock, free_blocks
 
 # Hard cap on /N scans: 4096 host addresses (i.e. /20). Anything larger is a
 # planning error in a documentation tool — surface a 400 rather than try to
@@ -581,6 +582,11 @@ async def compute_utilization(
     }
 
 
+def _cidr_sort_key(cidr: str) -> tuple[int, int]:
+    net = IPv4Network(cidr, strict=False)
+    return int(net.network_address), net.prefixlen
+
+
 def _auto_group_roots(roots: list[dict], supernet_prefix: int) -> list[dict]:
     """Wrap flat root subnets under synthetic supernet parents so the tree
     view shows meaningful hierarchy even when no `parent_subnet_id` is
@@ -612,7 +618,7 @@ def _auto_group_roots(roots: list[dict], supernet_prefix: int) -> list[dict]:
         if len(members) <= 1:
             grouped.extend(members)
             continue
-        members.sort(key=lambda m: m["cidr"])
+        members.sort(key=lambda m: _cidr_sort_key(m["cidr"]))
         super_net = IPv4Network(super_cidr, strict=False)
         super_usable = (
             super_net.num_addresses
@@ -634,10 +640,14 @@ def _auto_group_roots(roots: list[dict], supernet_prefix: int) -> list[dict]:
                 "usable": super_usable,
                 "used": sum(m["used"] for m in members),
                 "synthetic": True,
+                "size": super_net.num_addresses,
+                "allocated": sum(m["size"] for m in members),
+                "free_blocks": [],
+                "free_blocks_truncated": False,
                 "children": members,
             }
         )
-    grouped.sort(key=lambda x: x["cidr"])
+    grouped.sort(key=lambda x: _cidr_sort_key(x["cidr"]))
     return grouped
 
 
@@ -678,12 +688,21 @@ async def build_subnet_tree(
         if vrf_id is None
         else base.where(Subnet.vrf_id == vrf_id)
     )
-    if site_id is not None:
-        base = base.where(Subnet.site_id == site_id)
-    if vlan_id is not None:
-        base = base.where(Subnet.vlan_id == vlan_id)
     result = await db.execute(base)
-    rows: list[Subnet] = list(result.scalars().all())
+    # Every subnet of the VRF scope: allocation and free space of a node
+    # depend on all its children, whatever the site / VLAN filter shows.
+    all_rows: list[Subnet] = list(result.scalars().all())
+    rows: list[Subnet] = [
+        s
+        for s in all_rows
+        if (site_id is None or s.site_id == site_id)
+        and (vlan_id is None or s.vlan_id == vlan_id)
+    ]
+    all_ids = {s.id for s in all_rows}
+    scope_children: dict[int, list[Subnet]] = {}
+    for s in all_rows:
+        if s.parent_subnet_id is not None and s.parent_subnet_id in all_ids:
+            scope_children.setdefault(s.parent_subnet_id, []).append(s)
 
     by_id: dict[int, Subnet] = {s.id: s for s in rows}
     children_of: dict[int | None, list[Subnet]] = {}
@@ -696,10 +715,9 @@ async def build_subnet_tree(
         )
         children_of.setdefault(parent_key, []).append(s)
 
-    # Sort siblings by CIDR (lexicographic on canonical form is fine for
-    # IPv4 — Postgres CIDR stores in canonical form anyway).
+    # Sort siblings numerically (network address, then prefix length).
     for siblings in children_of.values():
-        siblings.sort(key=lambda s: str(s.cidr))
+        siblings.sort(key=lambda s: _cidr_sort_key(str(s.cidr)))
 
     # Per-subnet IP counts so each tree row can show a fill bar without
     # extra round-trips. Same boundary-aware accounting as the list view
@@ -710,7 +728,25 @@ async def build_subnet_tree(
     ip_counts = await _per_subnet_used_counts(db, rows)
 
     def node_for(s: Subnet) -> dict:
+        cidr = str(s.cidr)
+        net = IPv4Network(cidr, strict=False)
+        kids = [
+            str(c.cidr) for c in scope_children.get(s.id, [])
+        ]
+        blocks: list[FreeBlock] = []
+        truncated = False
+        allocated = 0
+        if kids:
+            blocks, truncated = free_blocks(cidr, kids)
+            # Allocated = parent size minus the *uncapped* free space, so
+            # overlapping / outside children are not double counted.
+            full, _ = free_blocks(cidr, kids, cap=net.num_addresses)
+            allocated = net.num_addresses - sum(b["size"] for b in full)
         return {
+            "size": net.num_addresses,
+            "allocated": allocated,
+            "free_blocks": blocks,
+            "free_blocks_truncated": truncated,
             "id": s.id,
             "cidr": str(s.cidr),
             "site_id": s.site_id,

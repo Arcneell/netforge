@@ -99,8 +99,25 @@ async function loadParentCandidates() {
   }
 }
 
+// "Create a prefix here" on the prefixes page lands here with the block in the
+// query. Junk values are dropped silently — the form just stays empty.
+function queryId(key: string): number | null {
+  const raw = route.query[key]
+  const n = Number(typeof raw === 'string' ? raw : NaN)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+function prefillFromQuery() {
+  const cidr = route.query.cidr
+  if (typeof cidr === 'string' && isValidCidr(cidr.trim())) form.cidr = cidr.trim()
+  form.parent_subnet_id = queryId('parent')
+  form.site_id = queryId('site')
+  form.vrf_id = queryId('vrf')
+}
+
 onMounted(async () => {
   loadDropdowns()
+  if (!isEdit.value) prefillFromQuery()
   if (isEdit.value) {
     loading.value = true
     try {

@@ -13,6 +13,8 @@ import type { APIRequestContext } from '@playwright/test'
 
 const E2E_SITE_CODE = 'E2E'
 const E2E_SUBNET_CIDR = '10.250.0.0/24'
+const E2E_PREFIX_CONTAINER_CIDR = '10.251.0.0/16'
+const E2E_PREFIX_CHILD_CIDR = '10.251.1.0/24'
 
 // `createSwitch` below is intentionally non-idempotent (timestamped names,
 // one fresh pair per topology run) — but nothing deleted them afterwards, so
@@ -142,6 +144,58 @@ export async function ensureSubnet(request: APIRequestContext): Promise<Subnet> 
   })
   if (!res.ok()) throw new Error(`ensureSubnet failed: ${res.status()} ${await res.text()}`)
   return res.json()
+}
+
+async function getOrCreateSubnet(
+  request: APIRequestContext,
+  data: { cidr: string; site_id: number; description: string; parent_subnet_id?: number },
+): Promise<Subnet> {
+  const existing = await findByList<Subnet>(
+    request,
+    `/api/subnets?q=${encodeURIComponent(data.cidr)}&page_size=200`,
+    (s) => s.cidr === data.cidr,
+  )
+  if (existing) return existing
+  const res = await request.post('/api/subnets', { data: { ...data, dhcp_enabled: false } })
+  if (!res.ok()) throw new Error(`create subnet failed: ${res.status()} ${await res.text()}`)
+  return res.json()
+}
+
+/**
+ * Prefix-tree fixture: container 10.251.0.0/16 holding one child
+ * 10.251.1.0/24, so the first free block under the container is
+ * 10.251.0.0/24. Idempotent; both are global-VRF on the E2E site.
+ */
+export async function ensurePrefixContainer(
+  request: APIRequestContext,
+): Promise<{ container: Subnet; child: Subnet }> {
+  const site = await ensureSite(request)
+  const container = await getOrCreateSubnet(request, {
+    cidr: E2E_PREFIX_CONTAINER_CIDR,
+    site_id: site.id,
+    description: 'E2E prefix container',
+  })
+  const child = await getOrCreateSubnet(request, {
+    cidr: E2E_PREFIX_CHILD_CIDR,
+    site_id: site.id,
+    description: 'E2E prefix child',
+    parent_subnet_id: container.id,
+  })
+  return { container, child }
+}
+
+/** Best-effort delete of a subnet by CIDR; no-op when absent (or already gone). */
+export async function deleteSubnetByCidr(request: APIRequestContext, cidr: string): Promise<void> {
+  const existing = await findByList<Subnet>(
+    request,
+    `/api/subnets?q=${encodeURIComponent(cidr)}&page_size=200`,
+    (s) => s.cidr === cidr,
+  )
+  if (!existing) return
+  const res = await request.delete(`/api/subnets/${existing.id}`)
+  if (!res.ok() && res.status() !== 404) {
+    throw new Error(`deleteSubnetByCidr failed for ${cidr}: ${res.status()} ${await res.text()}`)
+  }
 }
 
 /**

@@ -17,7 +17,7 @@ import { test, expect } from '@playwright/test'
  */
 
 const TARGETS = [
-  { label: 'Subnets', path: '/subnets' },
+  { label: 'Prefixes', path: '/subnets' },
   { label: 'VLANs', path: '/vlans' },
   { label: 'Switches', path: '/switches' },
   { label: 'Devices', path: '/devices' },
