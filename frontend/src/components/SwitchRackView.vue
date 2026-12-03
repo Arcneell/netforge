@@ -20,19 +20,6 @@ function onSelect(port: Port) {
   emit('select', port)
 }
 
-const liveLine = computed(() => {
-  const port = selected.value
-  if (!port) return ''
-  const parts = [`${t('port.label')} ${port.number}`]
-  if (port.label) parts.push(port.label)
-  parts.push(t(`port.modes.${port.mode}`).toLowerCase())
-  const vlan = port.native_vlan_id ? props.vlans.get(port.native_vlan_id) : null
-  if (vlan) parts.push(`VLAN ${vlan.vlan_id}`)
-  const occupant = props.occupancy?.find((o) => o.port_id === port.id)?.occupant
-  parts.push(occupant ? occupant.label : stateLabel.value[stateOf(port)])
-  return parts.join(' � ')
-})
-
 const { t } = useI18n()
 
 // Stable order by port number. Backend should already be ordered but we don't
@@ -77,6 +64,19 @@ const stateLabel = computed<Record<PortState, string>>(() => ({
   free: t('port.adminStatus.up'),
   disabled: t('port.modes.disabled'),
 }))
+
+const liveLine = computed(() => {
+  const port = selected.value
+  if (!port) return ''
+  const parts = [`${t('port.label')} ${port.number}`]
+  if (port.label) parts.push(port.label)
+  parts.push(t(`port.modes.${port.mode}`).toLowerCase())
+  const vlan = port.native_vlan_id ? props.vlans.get(port.native_vlan_id) : null
+  if (vlan) parts.push(`VLAN ${vlan.vlan_id}`)
+  const occupant = props.occupancy?.find((o) => o.port_id === port.id)?.occupant
+  parts.push(occupant ? occupant.label : stateLabel.value[stateOf(port)])
+  return parts.join(' · ')
+})
 
 const stateCounts = computed<Record<PortState, number>>(() => {
   const out: Record<PortState, number> = { connected: 0, free: 0, disabled: 0 }

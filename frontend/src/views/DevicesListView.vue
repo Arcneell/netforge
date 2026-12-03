@@ -181,7 +181,7 @@ const columns = computed<DataTableColumn[]>(() => [
     <ViewsBar
       class="mb-3"
       :views="allView"
-      active-id="all"
+      :active-id="hasActiveFilters ? null : 'all'"
       :chips="chips"
       :can-save="false"
       @select="clearFilters"

@@ -28,6 +28,7 @@ const items = ref<Switch[]>([])
 const total = ref(0)
 const { filters, page, setFilters } = useQueryFilters(['site', 'room'] as const)
 const { siteId, roomId, chips, updateFilter } = useSiteRoomFilter(filters, setFilters)
+const hasActiveFilters = computed(() => siteId.value !== undefined || roomId.value !== undefined)
 const allView = computed(() => [
   { id: 'all', name: t('views.all'), query: {} as Record<string, string>, builtIn: true },
 ])
@@ -124,7 +125,7 @@ const columns = computed<DataTableColumn[]>(() => [
     <ViewsBar
       class="mb-3"
       :views="allView"
-      active-id="all"
+      :active-id="hasActiveFilters ? null : 'all'"
       :chips="chips"
       :can-save="false"
       @select="() => setFilters({ site: null, room: null })"

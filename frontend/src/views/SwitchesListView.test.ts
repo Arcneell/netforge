@@ -95,4 +95,25 @@ describe('SwitchesListView', () => {
     expect((list.mock.calls.at(-1)![0] as { site_id?: number }).site_id).toBeUndefined()
     expect(wrapper.text()).not.toContain('Site : ')
   })
+
+  it('presses All only when no filter is active', async () => {
+    const pressed = (w: { find: (s: string) => { text: () => string } }) =>
+      w.find('button[aria-pressed="true"]').text()
+    const a = await mountView(SwitchesListView)
+    await settle()
+    expect(pressed(a.wrapper)).toBe('All')
+    const b = await mountView(SwitchesListView, { query: { site: '3' } })
+    await settle()
+    expect(b.wrapper.find('button[aria-pressed="true"]').exists()).toBe(false)
+  })
+
+  it('picking a site drops a room from another site in the same write', async () => {
+    const { wrapper } = await mountView(SwitchesListView, { query: { room: '8' } })
+    await settle()
+    const sel = wrapper.find('select[aria-label="Site"]')
+    ;(sel.element as HTMLSelectElement).value = '3'
+    await sel.trigger('change')
+    await settle()
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({ site: '3' })
+  })
 })

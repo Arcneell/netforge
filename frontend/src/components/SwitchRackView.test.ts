@@ -40,7 +40,7 @@ describe('SwitchRackView live line', () => {
       .find((b) => b.text() === '12')!
       .trigger('click')
     const live = wrapper.find('[aria-live="polite"]').text()
-    expect(live).toContain('12')
+    expect(live).toContain('Port 12 · access · VLAN 21 · pc-it-047')
     expect(live).toContain('21')
     expect(live).toContain('pc-it-047')
     expect(wrapper.emitted('select')).toHaveLength(1)

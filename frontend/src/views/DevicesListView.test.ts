@@ -82,4 +82,10 @@ describe('DevicesListView', () => {
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'cam' }))
     expect((wrapper.find('input[type="search"]').element as HTMLInputElement).value).toBe('cam')
   })
+
+  it('does not press All while a room filter is active', async () => {
+    const { wrapper } = await mountView(DevicesListView, { query: { room: '7' } })
+    await settle()
+    expect(wrapper.find('button[aria-pressed="true"]').exists()).toBe(false)
+  })
 })
