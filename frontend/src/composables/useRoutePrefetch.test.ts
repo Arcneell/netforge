@@ -191,3 +191,26 @@ describe('prefetchRoutesWhenIdle', () => {
     expect(view).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('prefetchRoutesWhenIdle teardown', () => {
+  it('cancels the pending timer when its scope is disposed', async () => {
+    const { effectScope } = await import('vue')
+    vi.useFakeTimers()
+    vi.stubGlobal('requestIdleCallback', undefined)
+    const loader = vi.fn().mockResolvedValue({})
+    resolve.mockReturnValue({ matched: [record({ default: loader })] })
+
+    const scope = effectScope()
+    scope.run(() => prefetchRoutesWhenIdle(['/a']))
+    scope.stop()
+    vi.advanceTimersByTime(1000)
+
+    expect(loader).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when window is unavailable', () => {
+    vi.stubGlobal('window', undefined)
+    resolve.mockReturnValue({ matched: [] })
+    expect(() => prefetchRoutesWhenIdle(['/a'])).not.toThrow()
+  })
+})

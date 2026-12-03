@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { Search, Ellipsis } from '@lucide/vue'
 import { useAuth } from '@/composables/useAuth'
 import { prefetchRoute } from '@/composables/useRoutePrefetch'
-import { mobilePrimaryItems } from './navConfig'
+import { isMoreActive, mobilePrimaryItems } from './navConfig'
 
 defineEmits<{ (e: 'open-search'): void; (e: 'open-more'): void }>()
 
 const { isAdmin } = useAuth()
+const route = useRoute()
 const items = computed(() => mobilePrimaryItems(isAdmin.value))
+const moreActive = computed(() => isMoreActive(route.path, isAdmin.value))
 
 // Same shape for every cell so the row reads as one strip of labelled keys.
 const cell =
@@ -61,7 +63,13 @@ const cell =
 
     <button
       type="button"
-      :class="[cell, 'border-transparent text-plate-fg-muted hover:text-plate-fg']"
+      :class="[
+        cell,
+        moreActive
+          ? 'border-primary-400 text-plate-fg'
+          : 'border-transparent text-plate-fg-muted hover:text-plate-fg',
+      ]"
+      :aria-current="moreActive ? 'page' : undefined"
       @click="$emit('open-more')"
     >
       <Ellipsis class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" />

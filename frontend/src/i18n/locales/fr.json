@@ -1113,6 +1113,8 @@
       "help": "Afficher cette liste",
       "goDashboard": "Aller au tableau de bord",
       "goSubnets": "Aller aux préfixes",
+      "goSites": "Aller aux sites",
+      "goIps": "Aller aux adresses IP",
       "goVlans": "Aller aux VLANs",
       "goSwitches": "Aller aux commutateurs",
       "goDevices": "Aller aux équipements",

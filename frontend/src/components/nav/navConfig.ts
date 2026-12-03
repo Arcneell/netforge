@@ -75,3 +75,15 @@ export function mobilePrimaryItems(isAdmin: boolean): NavItem[] {
     .filter((i) => i.mobilePrimary)
     .slice(0, MOBILE_PRIMARY_MAX)
 }
+
+/** True when `path` belongs to a visible nav item that lives under "More" (not mobile-primary). */
+export function isMoreActive(path: string, isAdmin: boolean): boolean {
+  const primary = new Set(mobilePrimaryItems(isAdmin).map((i) => i.to))
+  return visibleNavGroups(isAdmin)
+    .flatMap((g) => g.items)
+    .some(
+      (i) =>
+        !primary.has(i.to) &&
+        (i.to === '/' ? path === '/' : path === i.to || path.startsWith(i.to + '/')),
+    )
+}

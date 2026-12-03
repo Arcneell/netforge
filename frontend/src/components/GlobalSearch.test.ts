@@ -100,3 +100,26 @@ describe('GlobalSearch', () => {
     expect(push).toHaveBeenCalledWith({ name: 'vlan-detail', params: { id: 9 } })
   })
 })
+
+describe('GlobalSearch mobile', () => {
+  it('renders a full-screen panel with a 44px close button', async () => {
+    const { stubViewport } = await import('@/test/mobileHarness')
+    const { __resetBreakpointForTests } = await import('@/composables/useBreakpoint')
+    __resetBreakpointForTests()
+    stubViewport(true)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    const wrapper = mount(GlobalSearch, {
+      props: { open: true },
+      global: { plugins: [i18n, router], stubs: { teleport: true, transition: false } },
+    })
+    expect(wrapper.find('[data-testid="search-fullscreen"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="search-close"]').classes()).toContain('max-md:min-h-11')
+    await wrapper.find('[data-testid="search-close"]').trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+    __resetBreakpointForTests()
+  })
+})

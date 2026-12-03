@@ -4,7 +4,7 @@ import { createPinia } from 'pinia'
 import { i18n } from '@/i18n'
 import { portsApi, switchesApi } from '@/api'
 import type { PortOccupancy } from '@/api'
-import { stubViewport } from '@/components/nav/mobileHarness'
+import { stubViewport } from '@/test/mobileHarness'
 import PortPicker from './PortPicker.vue'
 
 enableAutoUnmount(afterEach)

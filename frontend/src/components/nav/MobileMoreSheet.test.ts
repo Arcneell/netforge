@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
 import MobileMoreSheet from './MobileMoreSheet.vue'
-import { mountAt, stubViewport } from './mobileHarness'
+import { mountAt, stubViewport } from '@/test/mobileHarness'
 
 enableAutoUnmount(afterEach)
 afterEach(() => {
@@ -56,5 +56,14 @@ describe('MobileMoreSheet', () => {
     await mountAt(MobileMoreSheet, { props: { open: true } })
     expect(dialog().querySelector('[role="group"]')).not.toBeNull()
     expect(dialog().textContent).toContain('Sign out')
+  })
+})
+
+describe('MobileMoreSheet current route', () => {
+  it('flags the current route link with aria-current', async () => {
+    stubViewport(true)
+    await mountAt(MobileMoreSheet, { path: '/switches', props: { open: true } })
+    const cur = Array.from(dialog().querySelectorAll('a[aria-current="page"]'))
+    expect(cur.map((a) => a.textContent?.trim())).toEqual(['Switches'])
   })
 })

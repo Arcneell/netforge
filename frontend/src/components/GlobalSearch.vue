@@ -18,6 +18,7 @@ import { searchApi } from '@/api'
 import type { SearchResult } from '@/api'
 import { useDebounce } from '@/composables/useDebounce'
 import { useIpPanel } from '@/composables/useIpPanel'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
@@ -25,6 +26,7 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const { t } = useI18n()
 const router = useRouter()
 const { openIp } = useIpPanel()
+const { isMobile } = useBreakpoint()
 
 const query = ref('')
 const debounced = useDebounce(query, 200)
@@ -198,14 +200,25 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] bg-plate/70 backdrop-blur-xs"
+        :class="
+          isMobile
+            ? 'fixed inset-0 z-50 flex flex-col bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+            : 'fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] bg-plate/70 backdrop-blur-xs'
+        "
+        :data-testid="isMobile ? 'search-fullscreen' : undefined"
         role="dialog"
         aria-modal="true"
         :aria-label="t('common.search')"
         @click.self="emit('close')"
         @keydown="onKey"
       >
-        <div class="nf-card shadow-xl w-full max-w-xl flex flex-col overflow-hidden nf-enter">
+        <div
+          :class="
+            isMobile
+              ? 'flex flex-1 min-h-0 flex-col'
+              : 'nf-card shadow-xl w-full max-w-xl flex flex-col overflow-hidden nf-enter'
+          "
+        >
           <div class="flex items-center gap-2.5 px-4 border-b border-border">
             <Search class="w-4 h-4 text-fg-subtle shrink-0" aria-hidden="true" />
             <input
@@ -226,14 +239,32 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
             >
               <X class="w-4 h-4" aria-hidden="true" />
             </button>
+            <button
+              v-if="isMobile"
+              type="button"
+              data-testid="search-close"
+              class="inline-flex items-center justify-center rounded-md text-fg-muted hover:text-fg hover:bg-surface-hover max-md:min-h-11 max-md:min-w-11"
+              :aria-label="t('common.close')"
+              @click="emit('close')"
+            >
+              <X class="w-5 h-5" aria-hidden="true" />
+            </button>
             <kbd
+              v-else
               class="hidden sm:inline-block text-2xs font-medium px-1.5 py-0.5 rounded bg-muted text-fg-subtle"
             >
               Esc
             </kbd>
           </div>
 
-          <div class="max-h-[60vh] overflow-y-auto py-1.5" role="listbox">
+          <div
+            :class="
+              isMobile
+                ? 'flex-1 min-h-0 overflow-y-auto py-1.5'
+                : 'max-h-[60vh] overflow-y-auto py-1.5'
+            "
+            role="listbox"
+          >
             <p
               v-if="!loading && query.trim().length < 2"
               class="px-4 py-8 text-sm text-fg-subtle text-center"
@@ -287,6 +318,7 @@ function flatIndex(groupIdx: number, itemIdx: number): number {
           </div>
 
           <div
+            v-if="!isMobile"
             class="px-4 py-2.5 border-t border-border bg-bg/60 text-2xs text-fg-subtle flex items-center gap-4"
           >
             <span class="flex items-center gap-1.5">

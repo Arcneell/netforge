@@ -33,6 +33,7 @@
  * they are on.
  */
 
+import { getCurrentScope, onScopeDispose } from 'vue'
 import { router } from '@/router'
 
 // Paths whose loaders have been invoked. The browser's module cache is what
@@ -90,17 +91,29 @@ export function prefetchRoute(path: string): void {
  * on a 2G tether that trade is the wrong way round.
  */
 export function prefetchRoutesWhenIdle(paths: string[]): void {
-  if (!paths.length || shouldSkipSpeculativeWork()) return
+  if (typeof window === 'undefined' || !paths.length || shouldSkipSpeculativeWork()) return
+
+  // A scheduled callback can outlive the scope that asked for it (an unmounted
+  // shell, a finished test); cancel it rather than touching a gone window.
+  let cancel: (() => void) | null = null
+  let disposed = false
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      disposed = true
+      cancel?.()
+    })
+  }
 
   const warm = () => {
+    if (disposed) return
     // One per idle callback rather than a loop, so a long nav list can never
     // monopolise a single idle window.
     const next = paths.find((p) => !started.has(p))
     if (!next) return
     prefetchRoute(next)
-    schedule(warm)
+    cancel = schedule(warm)
   }
-  schedule(warm)
+  cancel = schedule(warm)
 }
 
 type IdleWindow = Window &
@@ -108,15 +121,18 @@ type IdleWindow = Window &
     requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number
   }
 
-function schedule(cb: () => void): void {
+function schedule(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
   const w = window as IdleWindow
   if (typeof w.requestIdleCallback === 'function') {
-    w.requestIdleCallback(cb, { timeout: 2000 })
-  } else {
-    // Safari had no requestIdleCallback until 17. A plain timeout is a worse
-    // citizen but still keeps this off the critical path after first paint.
-    window.setTimeout(cb, 300)
+    const id = w.requestIdleCallback(cb, { timeout: 2000 })
+    return () =>
+      (w as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id)
   }
+  // Safari had no requestIdleCallback until 17. A plain timeout is a worse
+  // citizen but still keeps this off the critical path after first paint.
+  const id = window.setTimeout(cb, 300)
+  return () => window.clearTimeout(id)
 }
 
 type ConnectionLike = { saveData?: boolean; effectiveType?: string }

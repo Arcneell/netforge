@@ -22,6 +22,8 @@ export const SHORTCUTS: Shortcut[] = [
   { display: '? / F1', descriptionKey: 'shortcuts.descriptions.help' },
   { display: 'g d', descriptionKey: 'shortcuts.descriptions.goDashboard' },
   { display: 'g s', descriptionKey: 'shortcuts.descriptions.goSubnets' },
+  { display: 'g l', descriptionKey: 'shortcuts.descriptions.goSites' },
+  { display: 'g p', descriptionKey: 'shortcuts.descriptions.goIps' },
   { display: 'g v', descriptionKey: 'shortcuts.descriptions.goVlans' },
   { display: 'g w', descriptionKey: 'shortcuts.descriptions.goSwitches' },
   { display: 'g e', descriptionKey: 'shortcuts.descriptions.goDevices' },
@@ -69,6 +71,8 @@ export function useGlobalShortcuts(handlers: Handlers): void {
   const NAV: Record<string, string> = {
     d: '/',
     s: '/subnets',
+    l: '/sites',
+    p: '/ips',
     v: '/vlans',
     w: '/switches',
     e: '/devices',

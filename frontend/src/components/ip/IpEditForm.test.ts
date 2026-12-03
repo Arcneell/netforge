@@ -7,7 +7,7 @@ import { ApiError, devicesApi, ipsApi, portsApi, subnetsApi, switchesApi } from 
 import type { IpContext } from '@/api/types'
 import { __resetIpPanelForTests, useIpPanel } from '@/composables/useIpPanel'
 import { __resetBreakpointForTests } from '@/composables/useBreakpoint'
-import { stubViewport } from '@/components/nav/mobileHarness'
+import { stubViewport } from '@/test/mobileHarness'
 import type { IpCreateRequest } from '@/composables/useIpPanel'
 import IpEditForm from './IpEditForm.vue'
 

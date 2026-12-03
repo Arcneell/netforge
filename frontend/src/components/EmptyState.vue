@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { markRaw, type Component } from 'vue'
 import { Inbox } from '@lucide/vue'
 
 withDefaults(
@@ -9,7 +9,7 @@ withDefaults(
     description?: string
     size?: 'sm' | 'md'
   }>(),
-  { icon: Inbox, description: undefined, size: 'md' },
+  { icon: () => markRaw(Inbox), description: undefined, size: 'md' },
 )
 </script>
 
